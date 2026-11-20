@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Five Nights at Geddes'</title>
+<style>
+  :root { --green:#7dff9a; --red:#ff3b3b; --ink:#e8e8e8; --dim:#8a8a8a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html,body { margin:0; height:100%; background:#000; color:var(--ink); overflow:hidden;
+    font-family: "Courier New", Courier, monospace; }
+  #wrap { position:absolute; left:50%; top:50%; width:1280px; height:720px; transform-origin:center center; background:#000; overflow:hidden; }
+  canvas#view { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .layer { position:absolute; inset:0; }
+  .hidden { display:none !important; }
+  button { font-family:inherit; cursor:pointer; }
+
+  /* ---------- menus ---------- */
+  #menu, #between, #over, #win { display:flex; flex-direction:column; justify-content:center; padding-left:110px; background:transparent; }
+  .title { font-size:64px; line-height:1.05; letter-spacing:2px; text-shadow:0 0 18px rgba(255,255,255,.25); margin:0 0 50px; }
+  .title small { display:block; font-size:20px; color:var(--dim); letter-spacing:6px; margin-top:14px; }
+  .menuBtn { background:none; border:none; color:var(--ink); font-size:34px; text-align:left; padding:6px 0; width:max-content; }
+  .menuBtn:hover, .menuBtn:focus-visible { color:#fff; outline:none; }
+  .menuBtn:hover::before, .menuBtn:focus-visible::before { content:">> "; }
+  .menuBtn[disabled] { color:#444; cursor:default; }
+  .menuBtn[disabled]::before { content:"" !important; }
+  .sub { color:var(--dim); font-size:18px; margin-top:6px; }
+  #help { position:absolute; right:60px; bottom:50px; width:430px; font-size:15px; color:#aaa; line-height:1.5; background:rgba(0,0,0,.55); padding:18px 20px; border:1px solid #333; }
+  #help b { color:#ddd; }
+  .bigCenter { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  .bigCenter h1 { font-size:72px; margin:0; letter-spacing:4px; }
+  .bigCenter h2 { font-size:30px; margin:16px 0 0; color:#bbb; font-weight:normal; }
+  .bigCenter p { color:#999; font-size:18px; max-width:760px; line-height:1.5; }
+
+  /* ---------- HUD ---------- */
+  #hud { pointer-events:none; }
+  #hud .tl, #hud .tr, #hud .bl { position:absolute; text-shadow:0 0 6px #000, 0 0 2px #000; }
+  #hud .tr { right:34px; top:22px; text-align:right; font-size:40px; }
+  #hud .tr small { display:block; font-size:22px; color:#ccc; }
+  #hud .bl { left:30px; bottom:96px; font-size:22px; }
+  #usage { display:inline-flex; gap:4px; vertical-align:middle; margin-left:8px; }
+  #usage i { width:14px; height:24px; display:inline-block; background:#2a2a2a; }
+  #usage i.on:nth-child(1), #usage i.on:nth-child(2) { background:#4ddc6a; }
+  #usage i.on:nth-child(3) { background:#e6d23c; }
+  #usage i.on:nth-child(4), #usage i.on:nth-child(5) { background:#e5463c; }
+
+  .ctrl { position:absolute; top:250px; display:flex; flex-direction:column; gap:14px; }
+  .ctrl.left { left:22px; } .ctrl.right { right:22px; }
+  .ctrl button { width:92px; height:92px; border-radius:10px; border:3px solid #555; background:#2a0f0f; color:#ddd;
+    font-size:16px; font-weight:bold; letter-spacing:1px; box-shadow:inset 0 -6px 0 rgba(0,0,0,.4); }
+  .ctrl button.light { background:#1d1d10; }
+  .ctrl button.on { border-color:#fff; }
+  .ctrl button.door.on { background:#b31d1d; color:#fff; }
+  .ctrl button.light.on { background:#d8d26b; color:#111; }
+  .ctrl button:disabled { opacity:.35; }
+  .ctrl kbd { display:block; font-size:12px; color:#999; font-weight:normal; margin-top:4px; }
+  .ctrl .on kbd { color:inherit; }
+
+  #camBar { position:absolute; left:50%; bottom:14px; transform:translateX(-50%); width:560px; height:56px;
+    border:2px solid rgba(255,255,255,.6); background:rgba(255,255,255,.08); color:#fff; font-size:22px; letter-spacing:6px; }
+  #camBar:hover { background:rgba(255,255,255,.18); }
+
+  /* ---------- camera UI ---------- */
+  #camUI { pointer-events:none; }
+  #camUI > * { pointer-events:auto; }
+  #camName { position:absolute; left:36px; top:26px; font-size:30px; color:#fff; text-shadow:0 0 6px #000; pointer-events:none; }
+  #camRec { position:absolute; left:36px; top:70px; font-size:20px; color:#f55; pointer-events:none; }
+  #map { position:absolute; right:26px; bottom:86px; width:420px; height:290px; }
+  #map svg { position:absolute; inset:0; }
+  .camBtn { position:absolute; width:62px; height:38px; border:2px solid #ccc; background:rgba(40,40,40,.85); color:#ddd; font-size:15px; font-weight:bold; }
+  .camBtn.sel { background:#c8c84a; color:#111; border-color:#fff; }
+  .camBtn .you { }
+  #youTag { position:absolute; font-size:13px; color:#fff; background:#7a1a1a; padding:2px 6px; border:1px solid #fff; pointer-events:none; }
+  #lureBtn { position:absolute; left:36px; top:112px; padding:12px 18px; font-size:18px; border:2px solid #ff7fc8; background:rgba(80,10,50,.85); color:#ffd2ec; }
+  #lureBtn:disabled { opacity:.45; cursor:default; }
+  #lureInfo { position:absolute; left:36px; top:170px; font-size:15px; color:#ffb8e0; text-shadow:0 0 4px #000; pointer-events:none; max-width:420px; }
+
+  /* ---------- phone call ---------- */
+  #call { position:absolute; left:50%; top:110px; transform:translateX(-50%); width:720px; background:rgba(5,5,5,.86);
+    border:1px solid #444; padding:16px 20px 14px; font-size:17px; line-height:1.5; color:#ddd; }
+  #call .who { color:#7dff9a; font-size:14px; letter-spacing:3px; margin-bottom:6px; }
+  #call button { margin-top:10px; background:#222; color:#ddd; border:1px solid #666; padding:6px 14px; font-size:14px; }
+
+  #flash { position:absolute; inset:0; pointer-events:none; background:#fff; opacity:0; }
+  #rotate { position:fixed; inset:0; background:#000; color:#ccc; display:none; align-items:center; justify-content:center; text-align:center; font-size:20px; padding:30px; z-index:10; }
+  @media (orientation:portrait) and (max-width:700px) { #rotate { display:flex; } }
+</style>
+</head>
+<body>
+<div id="rotate">Turn your phone sideways.<br>He's watching you hold it like that.</div>
+<div id="wrap">
+  <canvas id="view" width="1280" height="720"></canvas>
+
+  <!-- MAIN MENU -->
+  <div id="menu" class="layer">
+    <h1 class="title">Five<br>Nights<br>at Geddes'<small>HE JUST WANTS A THIRD VERONICA</small></h1>
+    <button class="menuBtn" id="btnNew">New Game</button>
+    <button class="menuBtn" id="btnCont">Continue</button>
+    <div class="sub" id="contInfo"></div>
+    <div id="help">
+      <b>You are Jess.</b> Your car died outside a stranger's house and he kindly offered you his spare room. Then you saw his bedroom wall. Wall-to-wall posters of The Veronicas. And a third, empty frame with your name on it.<br><br>
+      Survive midnight to 6 AM, five nights running.<br><br>
+      <b>A / D</b> &nbsp;close left / right door<br>
+      <b>Q / E</b> &nbsp;hold for left / right hall light<br>
+      <b>SPACE</b> &nbsp;flip the security cameras<br>
+      <b>L</b> &nbsp;(on cameras) play a Veronicas song in that room to lure him<br><br>
+      Doors, lights and cameras all drain the power. When the power's gone... so are you.
+    </div>
+  </div>
+
+  <!-- NIGHT INTRO -->
+  <div id="between" class="layer hidden">
+    <div class="bigCenter"><h1 id="nightTitle">12:00 AM</h1><h2 id="nightSub">Night 1</h2></div>
+  </div>
+
+  <!-- GAME HUD -->
+  <div id="hud" class="layer hidden">
+    <div class="tr"><span id="clock">12 AM</span><small id="nightLbl">Night 1</small></div>
+    <div class="bl">Power left: <b id="power">100</b>%<br>Usage:<span id="usage"><i></i><i></i><i></i><i></i><i></i></span></div>
+  </div>
+  <div id="controls" class="layer hidden" style="pointer-events:none">
+    <div class="ctrl left" style="pointer-events:auto">
+      <button class="door" id="doorL">DOOR<kbd>A</kbd></button>
+      <button class="light" id="lightL">LIGHT<kbd>hold Q</kbd></button>
+    </div>
+    <div class="ctrl right" style="pointer-events:auto">
+      <button class="door" id="doorR">DOOR<kbd>D</kbd></button>
+      <button class="light" id="lightR">LIGHT<kbd>hold E</kbd></button>
+    </div>
+    <button id="camBar" style="pointer-events:auto">▲ CAMERAS ▲</button>
+  </div>
+
+  <!-- CAMERA UI -->
+  <div id="camUI" class="layer hidden">
+    <div id="camName">CAM 1 · Geddes' Bedroom</div>
+    <div id="camRec">● REC</div>
+    <div id="lureInfo"></div>
+    <button id="lureBtn">♫ Play "The Veronicas" here (L)</button>
+    <div id="map"></div>
+  </div>
+
+  <div id="call" class="hidden"><div class="who">INCOMING VOICEMAIL</div><div id="callText"></div><button id="callMute">Skip message</button></div>
+
+  <!-- GAME OVER -->
+  <div id="over" class="layer hidden">
+    <div class="bigCenter">
+      <h1 style="color:#d33">GAME OVER</h1>
+      <h2 id="overSub">He caught you.</h2>
+      <p id="overText"></p>
+      <button class="menuBtn" id="btnRetry" style="margin-top:20px">Try Night Again</button>
+      <button class="menuBtn" id="btnMenu1">Main Menu</button>
+    </div>
+  </div>
+
+  <!-- 6 AM / WIN -->
+  <div id="win" class="layer hidden">
+    <div class="bigCenter">
+      <h1 id="winTitle">6 AM</h1>
+      <h2 id="winSub">You survived Night 1</h2>
+      <p id="winText"></p>
+      <button class="menuBtn" id="btnNext" style="margin-top:20px">Next Night</button>
+      <button class="menuBtn" id="btnMenu2">Main Menu</button>
+    </div>
+  </div>
+
+  <div id="flash"></div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   FIVE NIGHTS AT GEDDES'  —  a tiny survival-horror parody
+   All art is drawn procedurally on canvas, all sound is Web Audio synth.
+   The only external asset is geddes.jpg (the man himself).
+   ===================================================================== */
+
+const W = 1280, H = 720;
+const cv = document.getElementById('view');
+const ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------------- scaling ---------------- */
+function fit() {
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  $('wrap').style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+
+/* ---------------- save ---------------- */
+const SAVE_KEY = 'fnag_progress_v1';
+function loadNight() { try { return parseInt(localStorage.getItem(SAVE_KEY) || '1', 10) || 1; } catch (e) { return 1; } }
+function saveNight(n) { try { localStorage.setItem(SAVE_KEY, String(n)); } catch (e) {} }
+
+/* =====================================================================
+   THE MAN: cut him out of the photo once, keep colour + night-vision copies
+   ===================================================================== */
+const photo = new Image();
+let fig = null, figNV = null, faceCrop = null; // offscreen canvases
+photo.onload = buildSprites;
+photo.src = 'geddes.jpg';
+
+function maskPath(c, w, h, oy) {
+  // normalised to the source photo; oy = crop top offset (px)
+  c.beginPath();
+  c.ellipse(0.563 * w, 0.492 * h - oy, 0.247 * w, 0.182 * h, 0, 0, Math.PI * 2);
+  c.moveTo(0.42 * w, 0.62 * h - oy);
+  c.lineTo(0.71 * w, 0.62 * h - oy);
+  c.lineTo(0.84 * w, 0.66 * h - oy);
+  c.lineTo(1.00 * w, 0.71 * h - oy);
+  c.lineTo(1.00 * w, 1.00 * h - oy);
+  c.lineTo(0.00 * w, 1.00 * h - oy);
+  c.lineTo(0.00 * w, 0.69 * h - oy);
+  c.lineTo(0.22 * w, 0.645 * h - oy);
+  c.closePath();
+}
+function buildSprites() {
+  const w = photo.width, h = photo.height;
+  const top = Math.round(0.29 * h);
+  // colour cut-out
+  fig = document.createElement('canvas'); fig.width = w; fig.height = h - top;
+  let c = fig.getContext('2d');
+  c.drawImage(photo, 0, -top);
+  c.globalCompositeOperation = 'destination-in';
+  c.filter = 'blur(2px)';
+  maskPath(c, w, h, top); c.fill();
+  c.filter = 'none';
+  // night vision copy: desaturate, tint green, crush blacks
+  figNV = document.createElement('canvas'); figNV.width = fig.width; figNV.height = fig.height;
+  c = figNV.getContext('2d');
+  c.drawImage(fig, 0, 0);
+  c.globalCompositeOperation = 'saturation'; c.fillStyle = '#808080'; c.fillRect(0, 0, w, h);
+  c.globalCompositeOperation = 'multiply'; c.fillStyle = '#9fffb8'; c.fillRect(0, 0, w, h);
+  c.globalCompositeOperation = 'destination-in'; c.drawImage(fig, 0, 0);
+  // face crop for the jumpscare
+  const fx = 0.27 * w, fy = 0.28 * h, fw = 0.58 * w, fh = 0.42 * h;
+  faceCrop = document.createElement('canvas'); faceCrop.width = fw; faceCrop.height = fh;
+  c = faceCrop.getContext('2d');
+  c.drawImage(photo, fx, fy, fw, fh, 0, 0, fw, fh);
+  // feather into black with an oval fade so no square edges show
+  c.globalCompositeOperation = 'destination-in';
+  c.save(); c.translate(fw / 2, fh * 0.52); c.scale(1, fh / fw);
+  const g = c.createRadialGradient(0, 0, fw * 0.28, 0, 0, fw * 0.5);
+  g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.fillRect(-fw, -fw, fw * 2, fw * 2); c.restore();
+}
+// draw the man with his head-top at (x,y), height in px
+function drawGeddes(c, x, y, height, nv, alpha = 1) {
+  const s = nv ? figNV : fig; if (!s) return;
+  const sc = height / s.height, ww = s.width * sc;
+  c.save(); c.globalAlpha = alpha;
+  c.drawImage(s, x - ww / 2, y, ww, height);
+  c.restore();
+}
+
+/* =====================================================================
+   AUDIO (all synthesized)
+   ===================================================================== */
+let AC = null, master = null, ambGain = null, noiseBuf = null;
+function initAudio() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  master = AC.createGain(); master.gain.value = 0.8; master.connect(AC.destination);
+  noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+function noiseSrc() { const s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s; }
+function env(g, t, a, peak, dcy) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dcy); }
+
+const SFX = {
+  ambStart() {
+    if (!AC || ambGain) return;
+    ambGain = AC.createGain(); ambGain.gain.value = 0.0001; ambGain.connect(master);
+    ambGain.gain.exponentialRampToValueAtTime(0.18, AC.currentTime + 2);
+    // fridge / fan hum
+    [55, 110.5, 165].forEach((f, i) => { const o = AC.createOscillator(); o.type = i ? 'sine' : 'sawtooth'; o.frequency.value = f;
+      const g = AC.createGain(); g.gain.value = i ? 0.05 : 0.04; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300;
+      o.connect(lp).connect(g).connect(ambGain); o.start(); });
+    const n = noiseSrc(); const bp = AC.createBiquadFilter(); bp.type = 'lowpass'; bp.frequency.value = 500;
+    const ng = AC.createGain(); ng.gain.value = 0.25; n.connect(bp).connect(ng).connect(ambGain); n.start();
+  },
+  ambStop() { if (ambGain) { const g = ambGain; g.gain.setTargetAtTime(0.0001, AC.currentTime, 0.2); setTimeout(() => g.disconnect(), 1500); ambGain = null; } },
+  click() { if (!AC) return; const t = AC.currentTime; const o = AC.createOscillator(); o.type = 'square'; o.frequency.value = 900;
+    const g = AC.createGain(); env(g, t, 0.002, 0.15, 0.04); o.connect(g).connect(master); o.start(t); o.stop(t + 0.06); },
+  door() { if (!AC) return; const t = AC.currentTime; const n = noiseSrc(); const lp = AC.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(1800, t); lp.frequency.exponentialRampToValueAtTime(120, t + 0.35);
+    const g = AC.createGain(); env(g, t, 0.005, 0.9, 0.4); n.connect(lp).connect(g).connect(master); n.start(t); n.stop(t + 0.5);
+    const o = AC.createOscillator(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.3);
+    const g2 = AC.createGain(); env(g2, t, 0.005, 0.6, 0.3); o.connect(g2).connect(master); o.start(t); o.stop(t + 0.4); },
+  buzz(on) { if (!AC) return; if (on) { if (SFX._buzz) return; const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 120;
+      const g = AC.createGain(); g.gain.value = 0.035; o.connect(g).connect(master); o.start(); SFX._buzz = { o, g }; }
+    else if (SFX._buzz) { SFX._buzz.o.stop(); SFX._buzz = null; } },
+  camFlip() { if (!AC) return; const t = AC.currentTime; const n = noiseSrc(); const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500;
+    const g = AC.createGain(); env(g, t, 0.01, 0.25, 0.18); n.connect(hp).connect(g).connect(master); n.start(t); n.stop(t + 0.25); },
+  staticBurst(dur = 0.5, vol = 0.3) { if (!AC) return; const t = AC.currentTime; const n = noiseSrc(); const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3000; bp.Q.value = 0.5;
+    const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); n.connect(bp).connect(g).connect(master); n.start(t); n.stop(t + dur); },
+  step(vol = 0.5) { if (!AC) return; const t = AC.currentTime;
+    for (let i = 0; i < 2; i++) { const tt = t + i * 0.42; const o = AC.createOscillator(); o.frequency.setValueAtTime(70, tt); o.frequency.exponentialRampToValueAtTime(35, tt + 0.12);
+      const g = AC.createGain(); env(g, tt, 0.004, vol, 0.16); o.connect(g).connect(master); o.start(tt); o.stop(tt + 0.2);
+      const n = noiseSrc(); const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400; const g2 = AC.createGain(); env(g2, tt, 0.003, vol * 0.5, 0.08);
+      n.connect(lp).connect(g2).connect(master); n.start(tt); n.stop(tt + 0.12); } },
+  bang() { if (!AC) return; const t = AC.currentTime; for (let i = 0; i < 3; i++) { const tt = t + i * 0.28;
+      const n = noiseSrc(); const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600; const g = AC.createGain(); env(g, tt, 0.003, 1.0, 0.22);
+      n.connect(lp).connect(g).connect(master); n.start(tt); n.stop(tt + 0.3);
+      const o = AC.createOscillator(); o.frequency.setValueAtTime(110, tt); o.frequency.exponentialRampToValueAtTime(45, tt + 0.2); const g2 = AC.createGain(); env(g2, tt, 0.003, 0.8, 0.22);
+      o.connect(g2).connect(master); o.start(tt); o.stop(tt + 0.3); } },
+  sting() { if (!AC) return; const t = AC.currentTime; [311, 330, 349.2, 466].forEach(f => { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
+      const g = AC.createGain(); env(g, t, 0.01, 0.12, 1.2); o.connect(g).connect(master); o.start(t); o.stop(t + 1.3); }); },
+  scream() { if (!AC) return; const t = AC.currentTime; const dur = 1.6;
+    for (let k = 0; k < 4; k++) { const o = AC.createOscillator(); o.type = k % 2 ? 'sawtooth' : 'square';
+      o.frequency.setValueAtTime(300 + k * 137, t); o.frequency.linearRampToValueAtTime(900 + k * 211, t + 0.15); o.frequency.linearRampToValueAtTime(500 + k * 90, t + dur);
+      const lfo = AC.createOscillator(); lfo.frequency.value = 23 + k * 7; const lg = AC.createGain(); lg.gain.value = 120; lfo.connect(lg).connect(o.frequency); lfo.start(t); lfo.stop(t + dur);
+      const g = AC.createGain(); g.gain.setValueAtTime(0.18, t); g.gain.setValueAtTime(0.18, t + dur - 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(master); o.start(t); o.stop(t + dur); }
+    const n = noiseSrc(); const g = AC.createGain(); g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); n.connect(g).connect(master); n.start(t); n.stop(t + dur); },
+  powerDown() { if (!AC) return; const t = AC.currentTime; const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(20, t + 2);
+    const g = AC.createGain(); g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 2); o.connect(g).connect(master); o.start(t); o.stop(t + 2.1); },
+  // an original, slightly-off pop hook — Geddes "singing along" in the dark
+  hum(duration) { if (!AC) return; const notes = [64, 67, 69, 67, 64, 62, 64, 0, 64, 67, 71, 69, 67, 64, 62, 60];
+    const t0 = AC.currentTime, beat = 0.32; const g = AC.createGain(); g.gain.value = 0.11; g.connect(master);
+    const total = Math.floor(duration / beat);
+    for (let i = 0; i < total; i++) { const m = notes[i % notes.length]; if (!m) continue; const f = 440 * Math.pow(2, (m - 69) / 12) * (1 + (Math.random() - 0.5) * 0.02);
+      const o = AC.createOscillator(); o.type = 'triangle'; o.frequency.value = f; const vib = AC.createOscillator(); vib.frequency.value = 5.5; const vg = AC.createGain(); vg.gain.value = 4;
+      vib.connect(vg).connect(o.frequency); const eg = AC.createGain(); const tt = t0 + i * beat; env(eg, tt, 0.03, 1, beat * 0.9);
+      o.connect(eg).connect(g); o.start(tt); o.stop(tt + beat); vib.start(tt); vib.stop(tt + beat); }
+    SFX._humGain = g; },
+  humStop() { if (SFX._humGain) { SFX._humGain.disconnect(); SFX._humGain = null; } },
+  // lure: bright, tinny pop-chorus through a cheap speaker
+  lure() { if (!AC) return; const t0 = AC.currentTime; const seq = [72, 76, 79, 76, 74, 72, 74, 76, 79, 81, 79, 76];
+    const g = AC.createGain(); g.gain.value = 0.06; const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900; g.connect(hp).connect(master);
+    seq.forEach((m, i) => { const tt = t0 + i * 0.16; const o = AC.createOscillator(); o.type = 'square'; o.frequency.value = 440 * Math.pow(2, (m - 69) / 12);
+      const eg = AC.createGain(); env(eg, tt, 0.01, 1, 0.14); o.connect(eg).connect(g); o.start(tt); o.stop(tt + 0.16); }); },
+  chime() { if (!AC) return; const t0 = AC.currentTime; [[0, 67], [0.5, 72], [1.0, 76], [1.5, 79], [2.2, 84]].forEach(([dt, m]) => {
+      const o = AC.createOscillator(); o.type = 'sine'; o.frequency.value = 440 * Math.pow(2, (m - 69) / 12); const g = AC.createGain(); env(g, t0 + dt, 0.01, 0.25, 1.4);
+      o.connect(g).connect(master); o.start(t0 + dt); o.stop(t0 + dt + 1.5); });
+    // kids cheering = filtered noise swell
+    const n = noiseSrc(); const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1500; const g = AC.createGain();
+    g.gain.setValueAtTime(0.0001, t0 + 2.2); g.gain.exponentialRampToValueAtTime(0.2, t0 + 2.8); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 5);
+    n.connect(bp).connect(g).connect(master); n.start(t0 + 2.2); n.stop(t0 + 5.1); }
+};
+
+/* =====================================================================
+   THE HOUSE
+   ===================================================================== */
+const ROOMS = {
+  bedroom:  { cam: '1', name: "Geddes' Bedroom",  mx: 175, my: 20 },
+  lounge:   { cam: '2', name: 'Lounge',           mx: 60,  my: 95 },
+  kitchen:  { cam: '3', name: 'Kitchen',          mx: 290, my: 95 },
+  garage:   { cam: '4', name: 'Garage',           mx: 0,   my: 175 },
+  bathroom: { cam: '5', name: 'Bathroom',         mx: 350, my: 175 },
+  westhall: { cam: '6', name: 'West Hallway',     mx: 105, my: 220 },
+  easthall: { cam: '7', name: 'East Hallway',     mx: 245, my: 220 },
+};
+// [forward (towards Jess), backward]
+const PATHS = {
+  bedroom:  [['lounge', 'kitchen'], []],
+  lounge:   [['westhall', 'garage'], ['bedroom', 'kitchen']],
+  kitchen:  [['easthall', 'bathroom'], ['bedroom', 'lounge']],
+  garage:   [['westhall'], ['lounge']],
+  bathroom: [['easthall'], ['kitchen']],
+  westhall: [['doorL'], ['lounge', 'garage']],
+  easthall: [['doorR'], ['kitchen', 'bathroom']],
+};
+const ADJ = {}; // undirected adjacency for the lure
+for (const r in PATHS) { ADJ[r] = ADJ[r] || new Set(); [...PATHS[r][0], ...PATHS[r][1]].forEach(n => { if (ROOMS[n]) { ADJ[r].add(n); (ADJ[n] = ADJ[n] || new Set()).add(r); } }); }
+
+const NIGHTS = [
+  null,
+  { ai: 3,  hourGain: 1, drain: 0.085, atDoor: 9.0 },
+  { ai: 6,  hourGain: 1, drain: 0.095, atDoor: 7.5 },
+  { ai: 9,  hourGain: 2, drain: 0.105, atDoor: 6.5 },
+  { ai: 13, hourGain: 2, drain: 0.115, atDoor: 5.5 },
+  { ai: 17, hourGain: 2, drain: 0.125, atDoor: 4.6 },
+];
+const HOUR_SECONDS = 50;           // one in-game hour (real seconds)
+const MOVE_INTERVAL = 4.6;         // seconds between movement opportunities
+
+const CALLS = [
+  null,
+  `Hey Jess, it's Tash from next door — saw your car out front. Look, I don't want to freak you out, but Geddes has a... thing. The Veronicas thing. Every night after midnight he wanders the house looking for someone to "complete the duo". Lock yourself in the spare room. There's a door on each side — slam them if you see him in the hall light. Check the cameras on your phone. And don't let the power run out. The doors are electric. Don't ask. Just get to 6 AM — he falls asleep at sunrise, every time.`,
+  `Jess! You made it! Okay, tip: there's a little Bluetooth speaker in every room. If you play a Veronicas song on the cameras, he can't help himself — he'll wander over to sing along if he's close by. Use it to keep him away from the halls. Oh, and he moves faster after a full night of not catching anyone. Sorry.`,
+  `Night three, huh? He's started laminating a set list. I can hear him through the wall practising harmonies. If you hear footsteps, he's close to the halls. Check the lights before you waste power on the doors. Banging means the door worked — he'll go sulk somewhere for a bit.`,
+  `I... I think he's figured out the speaker trick. It doesn't always work anymore. He just stands there with that grin. Don't sit on the cameras too long — he's quicker in the halls now. And Jess, whatever you do, don't look at the third frame on his wall.`,
+  `Last night. I'm not going to lie to you — he's ironed the matching outfit. He knows it's tonight or never. Keep your doors tight, watch your power, and if you hear humming in the dark... it was nice knowing you. Get to six. Please get to six.`,
+];
+
+/* =====================================================================
+   GAME STATE
+   ===================================================================== */
+let G = null;          // per-night state
+let screen = 'menu';   // menu | intro | play | scare | over | win
+let curNight = loadNight();
+
+function newNightState(n) {
+  return {
+    night: n, cfg: NIGHTS[n], t: 0, hour: 0, power: 100,
+    doorL: false, doorR: false, lightL: false, lightR: false,
+    camUp: false, cam: 'bedroom', camAnim: 0, camStatic: 0,
+    pos: 'bedroom', moveTimer: MOVE_INTERVAL, doorTimer: 0, inOffice: false, officeTimer: 0,
+    lureCd: 0, lureMsg: '', lureMsgT: 0, lastSeen: {},
+    powerOut: false, poStage: 0, poTimer: 0,
+    seenAtDoor: { doorL: false, doorR: false }, shake: 0, flashT: 0, scareT: 0, caughtBy: '',
+    stepTimer: 0,
+  };
+}
+
+/* ---------------- UI wiring ---------------- */
+function show(id, on) { $(id).classList.toggle('hidden', !on); }
+function refreshMenu() {
+  curNight = loadNight();
+  $('btnCont').disabled = curNight <= 1;
+  $('contInfo').textContent = curNight > 1 ? (curNight > 5 ? 'All five nights survived. Replay Night 5?' : `Night ${curNight}`) : '';
+}
+function goMenu() {
+  screen = 'menu'; ['between', 'hud', 'controls', 'camUI', 'over', 'win', 'call'].forEach(i => show(i, false)); show('menu', true);
+  SFX.ambStop(); SFX.humStop(); SFX.buzz(false); refreshMenu();
+}
+$('btnNew').onclick = () => { initAudio(); saveNight(1); startNight(1); };
+$('btnCont').onclick = () => { initAudio(); startNight(Math.min(loadNight(), 5)); };
+$('btnRetry').onclick = () => { initAudio(); startNight(G.night); };
+$('btnNext').onclick = () => { initAudio(); if (G.night >= 5) goMenu(); else startNight(G.night + 1); };
+$('btnMenu1').onclick = goMenu; $('btnMenu2').onclick = goMenu;
+$('callMute').onclick = () => show('call', false);
+
+function startNight(n) {
+  G = newNightState(n); screen = 'intro';
+  ['menu', 'hud', 'controls', 'camUI', 'over', 'win', 'call'].forEach(i => show(i, false));
+  $('nightSub').textContent = `Night ${n}`; show('between', true);
+  setTimeout(() => {
+    if (screen !== 'intro') return;
+    show('between', false); show('hud', true); show('controls', true);
+    $('callText').textContent = CALLS[n]; show('call', true);
+    screen = 'play'; SFX.ambStart(); syncButtons();
+  }, 2600);
+}
+
+function syncButtons() {
+  const dis = G.powerOut || G.inOffice;
+  $('doorL').classList.toggle('on', G.doorL); $('doorR').classList.toggle('on', G.doorR);
+  $('lightL').classList.toggle('on', G.lightL); $('lightR').classList.toggle('on', G.lightR);
+  ['doorL', 'doorR', 'lightL', 'lightR'].forEach(b => $(b).disabled = dis);
+  $('camBar').disabled = G.powerOut;
+  show('controls', screen === 'play' && !G.camUp && !G.powerOut);
+  show('camUI', screen === 'play' && G.camUp && G.camAnim >= 1);
+}
+
+function toggleDoor(side) {
+  if (screen !== 'play' || G.powerOut || G.inOffice || G.camUp) return;
+  const k = side === 'L' ? 'doorL' : 'doorR'; G[k] = !G[k]; SFX.door(); syncButtons();
+}
+function setLight(side, on) {
+  if (screen !== 'play' || G.powerOut || G.inOffice || G.camUp) on = false;
+  if (!G) return;
+  const k = side === 'L' ? 'lightL' : 'lightR', other = side === 'L' ? 'lightR' : 'lightL';
+  if (on) G[other] = false;
+  if (G[k] === on) return; G[k] = on;
+  SFX.buzz(G.lightL || G.lightR);
+  if (on) { const door = side === 'L' ? 'doorL' : 'doorR'; if (G.pos === door && !G.seenAtDoor[door]) { G.seenAtDoor[door] = true; SFX.sting(); } }
+  syncButtons();
+}
+function toggleCam() {
+  if (screen !== 'play' || G.powerOut) return;
+  if (!G.camUp && G.inOffice) { return; }
+  G.camUp = !G.camUp; G.lightL = G.lightR = false; SFX.buzz(false); SFX.camFlip();
+  if (G.camUp) { G.camStatic = 0.35; buildMap(); }
+  else if (G.inOffice) { G.officeTimer = Math.min(G.officeTimer, 0.25); }
+  syncButtons();
+}
+function selectCam(r) { if (!G.camUp) return; if (G.cam !== r) { G.cam = r; G.camStatic = 0.3; SFX.click(); } buildMap(); }
+function lure() {
+  if (screen !== 'play' || !G.camUp || G.lureCd > 0 || G.powerOut) return;
+  G.lureCd = 14; G.power = Math.max(0, G.power - 1); SFX.lure();
+  const target = G.cam;
+  const near = ROOMS[G.pos] && (G.pos === target || ADJ[G.pos].has(target));
+  const resist = [0, 0, 0.1, 0.2, 0.35, 0.45][G.night];
+  if (near && Math.random() >= resist) {
+    setTimeout(() => {
+      if (!G || screen !== 'play' || G.inOffice || G.pos === 'doorL' || G.pos === 'doorR') return;
+      moveTo(target); G.moveTimer = MOVE_INTERVAL * 1.8;
+    }, 1200);
+    G.lureMsg = 'You hear distant, enthusiastic harmonising...';
+  } else if (near) {
+    G.lureMsg = "He heard it... and didn't take the bait.";
+  } else {
+    G.lureMsg = 'The song plays to an empty room.';
+  }
+  G.lureMsgT = 4; buildMap();
+}
+$('doorL').onclick = () => toggleDoor('L'); $('doorR').onclick = () => toggleDoor('R');
+['L', 'R'].forEach(s => { const b = $('light' + s);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); setLight(s, true); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => setLight(s, false))); });
+$('camBar').onclick = toggleCam; $('lureBtn').onclick = lure;
+
+addEventListener('keydown', e => {
+  if (e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (screen !== 'play') return;
+  if (k === 'a') toggleDoor('L'); else if (k === 'd') toggleDoor('R');
+  else if (k === 'q') setLight('L', true); else if (k === 'e') setLight('R', true);
+  else if (k === ' ' || k === 's') { e.preventDefault(); toggleCam(); }
+  else if (k === 'l') lure();
+  else if (G.camUp && '1234567'.includes(k)) { const r = Object.keys(ROOMS).find(r => ROOMS[r].cam === k); if (r) selectCam(r); }
+});
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (!G) return; if (k === 'q') setLight('L', false); if (k === 'e') setLight('R', false); });
+
+/* ---------------- camera map ---------------- */
+function buildMap() {
+  const m = $('map');
+  const lines = [['bedroom', 'lounge'], ['bedroom', 'kitchen'], ['lounge', 'kitchen'], ['lounge', 'garage'], ['lounge', 'westhall'], ['garage', 'westhall'],
+    ['kitchen', 'bathroom'], ['kitchen', 'easthall'], ['bathroom', 'easthall']];
+  const c = r => [ROOMS[r].mx + 31, ROOMS[r].my + 19];
+  let svg = `<svg width="420" height="290" viewBox="0 0 420 290"><g stroke="rgba(255,255,255,.35)" stroke-width="4" fill="none">`;
+  lines.forEach(([a, b]) => { const [x1, y1] = c(a), [x2, y2] = c(b); svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; });
+  svg += `<line x1="167" y1="239" x2="190" y2="262"/><line x1="276" y1="239" x2="250" y2="262"/></g>`;
+  svg += `<rect x="180" y="250" width="80" height="34" fill="rgba(120,20,20,.8)" stroke="#fff" stroke-width="2"/><text x="220" y="272" fill="#fff" font-size="13" text-anchor="middle" font-family="Courier New">YOU</text></svg>`;
+  m.innerHTML = svg;
+  for (const r in ROOMS) {
+    const b = document.createElement('button'); b.className = 'camBtn' + (G.cam === r ? ' sel' : '');
+    b.style.left = ROOMS[r].mx + 'px'; b.style.top = ROOMS[r].my + 'px'; b.textContent = 'CAM ' + ROOMS[r].cam;
+    b.onclick = () => selectCam(r); m.appendChild(b);
+  }
+  $('camName').textContent = `CAM ${ROOMS[G.cam].cam} · ${ROOMS[G.cam].name}`;
+  $('lureBtn').disabled = G.lureCd > 0;
+}
+
+/* =====================================================================
+   AI
+   ===================================================================== */
+function aiLevel() { return clamp(G.cfg.ai + Math.floor(G.hour / 2) * G.cfg.hourGain, 0, 20); }
+function moveTo(dest) {
+  const prev = G.pos; if (prev === dest) return;
+  G.pos = dest;
+  if (G.camUp && (G.cam === prev || G.cam === dest)) { G.camStatic = 0.9; SFX.staticBurst(0.6, 0.35); }
+  if (dest === 'westhall' || dest === 'easthall') SFX.step(0.6);
+  else if (dest === 'garage' || dest === 'bathroom' || dest === 'lounge' || dest === 'kitchen') SFX.step(0.18);
+  if (dest === 'doorL' || dest === 'doorR') { G.doorTimer = G.cfg.atDoor * rand(0.85, 1.15); G.seenAtDoor[dest] = false; SFX.step(0.9); }
+}
+function aiTick(dt) {
+  if (G.inOffice) {
+    G.officeTimer -= dt;
+    if (G.officeTimer <= 0) jumpscare('office');
+    return;
+  }
+  if (G.pos === 'doorL' || G.pos === 'doorR') {
+    G.doorTimer -= dt;
+    if (G.doorTimer <= 0) {
+      const closed = G.pos === 'doorL' ? G.doorL : G.doorR;
+      if (closed) { SFX.bang(); G.shake = 0.5; moveTo(pick(G.pos === 'doorL' ? ['lounge', 'garage', 'bedroom'] : ['kitchen', 'bathroom', 'bedroom'])); G.moveTimer = MOVE_INTERVAL * 1.2; }
+      else { // he's in.
+        G.inOffice = true; G.lightL = G.lightR = false; SFX.buzz(false);
+        G.officeTimer = G.camUp ? rand(1.5, 3.5) : 0.35; syncButtons();
+      }
+    }
+    return;
+  }
+  G.moveTimer -= dt;
+  if (G.moveTimer <= 0) {
+    G.moveTimer = MOVE_INTERVAL * rand(0.85, 1.15);
+    if (Math.random() * 20 < aiLevel()) {
+      const [fwd, back] = PATHS[G.pos];
+      const goFwd = back.length === 0 || Math.random() < 0.72;
+      moveTo(pick(goFwd ? fwd : back));
+    }
+  }
+}
+
+/* =====================================================================
+   MAIN UPDATE
+   ===================================================================== */
+function usageCount() { if (G.powerOut) return 0; return 1 + (G.doorL ? 1 : 0) + (G.doorR ? 1 : 0) + ((G.lightL || G.lightR) ? 1 : 0) + (G.camUp ? 1 : 0); }
+
+function update(dt) {
+  if (screen === 'scare') { G.scareT += dt; if (G.scareT > 1.7) gameOver(); return; }
+  if (screen !== 'play') return;
+  G.t += dt;
+  const hour = Math.floor(G.t / HOUR_SECONDS);
+  if (hour !== G.hour) { G.hour = hour; if (hour >= 6) return winNight(); }
+
+  // camera animation
+  G.camAnim = clamp(G.camAnim + (G.camUp ? dt : -dt) * 5, 0, 1);
+  if (G.camStatic > 0) G.camStatic -= dt;
+  if (G.lureCd > 0) { G.lureCd -= dt; if (G.lureCd <= 0 && G.camUp) buildMap(); }
+  if (G.lureMsgT > 0) G.lureMsgT -= dt;
+  if (G.shake > 0) G.shake -= dt;
+
+  // power
+  if (!G.powerOut) {
+    G.power -= usageCount() * G.cfg.drain * dt;
+    if (G.power <= 0) startPowerOut();
+  } else {
+    powerOutTick(dt);
+  }
+  if (!G.powerOut) aiTick(dt);
+  syncButtons();
+
+  // HUD
+  const h = G.hour === 0 ? 12 : G.hour;
+  $('clock').textContent = `${h} AM`; $('nightLbl').textContent = `Night ${G.night}`;
+  $('power').textContent = Math.max(0, Math.floor(G.power));
+  const u = usageCount(); [...$('usage').children].forEach((el, i) => el.classList.toggle('on', i < u));
+  $('lureInfo').textContent = G.lureMsgT > 0 ? G.lureMsg : (G.lureCd > 0 ? `Speaker recharging... ${Math.ceil(G.lureCd)}s` : '');
+}
+
+function startPowerOut() {
+  G.power = 0; G.powerOut = true; G.camUp = false; G.camAnim = 0; G.doorL = G.doorR = false; G.lightL = G.lightR = false;
+  SFX.buzz(false); SFX.powerDown(); SFX.ambStop(); show('call', false);
+  G.poStage = 0; G.poTimer = rand(3, 9); syncButtons();
+}
+function powerOutTick(dt) {
+  G.poTimer -= dt;
+  if (G.poTimer > 0) return;
+  if (G.poStage === 0) { G.poStage = 1; const d = rand(5, 14); G.poTimer = d; SFX.step(0.8); setTimeout(() => SFX.hum(d), 900); }
+  else if (G.poStage === 1) { G.poStage = 2; SFX.humStop(); G.poTimer = rand(1.5, 4); }
+  else if (G.poStage === 2) { jumpscare('powerout'); }
+}
+
+function jumpscare(kind) {
+  if (screen !== 'play') return;
+  screen = 'scare'; G.scareT = 0; G.caughtBy = kind; G.camUp = false; G.camAnim = 0;
+  ['hud', 'controls', 'camUI', 'call'].forEach(i => show(i, false));
+  SFX.buzz(false); SFX.humStop(); SFX.scream();
+}
+const OVER_LINES = [
+  ['He caught you.', '"You\'d look AMAZING with a black fringe," he whispers, handing you a microphone.'],
+  ['He caught you.', 'You spend the rest of your life on harmony vocals at local RSL clubs.'],
+  ['Untouched? Not anymore.', 'He shakes your hand very firmly and won\'t let go until you learn the second verse.'],
+  ['He caught you.', 'The third frame on the bedroom wall finally has a photo in it.'],
+  ['Encore!', 'He made you do the whole album. Twice. In matching outfits.'],
+];
+function gameOver() {
+  screen = 'over'; SFX.ambStop(); const [a, b] = pick(OVER_LINES);
+  $('overSub').textContent = G.caughtBy === 'powerout' ? 'The lights went out. The singing stopped.' : a;
+  $('overText').textContent = b; show('over', true);
+}
+const WIN_LINES = [
+  null,
+  'He stumbles back to bed humming. One down.',
+  'You hear him crying softly into a tour hoodie. Two down.',
+  'He laminated another set list. Halfway there.',
+  'He leaves a sticky note on your door: "rehearsal tonight x". Four down.',
+  'Sunlight hits the house. Tow truck\'s outside. You grab your bag, step over a box of signed merch, and never, ever look back.',
+];
+function winNight() {
+  screen = 'win'; ['hud', 'controls', 'camUI', 'call'].forEach(i => show(i, false));
+  SFX.ambStop(); SFX.buzz(false); SFX.chime();
+  const n = G.night; saveNight(Math.max(loadNight(), n + 1));
+  $('winTitle').textContent = n >= 5 ? 'YOU ESCAPED' : '6 AM';
+  $('winSub').textContent = n >= 5 ? 'You survived Five Nights at Geddes\'' : `You survived Night ${n}`;
+  $('winText').textContent = WIN_LINES[n];
+  $('btnNext').textContent = n >= 5 ? 'Back to Menu' : `Start Night ${n + 1}`;
+  show('win', true);
+}
+
+/* =====================================================================
+   RENDERING
+   ===================================================================== */
+let grain = null;
+function makeGrain() { grain = []; for (let k = 0; k < 4; k++) { const g = document.createElement('canvas'); g.width = 320; g.height = 180; const c = g.getContext('2d');
+  const id = c.createImageData(320, 180); for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
+  c.putImageData(id, 0, 0); grain.push(g); } }
+makeGrain();
+function drawGrain(alpha) { ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = false; ctx.drawImage(pick(grain), 0, 0, W, H); ctx.restore(); }
+
+function vignette(strength = 0.85) { const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, H * 0.95);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${strength})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+
+/* ---- generic room helpers ---- */
+function roomShell(c, wall, floor, back = 260) {
+  // simple one-point-perspective box
+  c.fillStyle = floor; c.fillRect(0, 0, W, H);
+  c.fillStyle = wall;
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(W, 0); c.lineTo(W - back, 170); c.lineTo(back, 170); c.closePath(); c.fill(); // ceiling-ish
+  c.fillStyle = shade(wall, -12); c.fillRect(back, 170, W - back * 2, 330); // back wall
+  c.fillStyle = shade(wall, -25);
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(back, 170); c.lineTo(back, 500); c.lineTo(0, H); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(W, 0); c.lineTo(W - back, 170); c.lineTo(W - back, 500); c.lineTo(W, H); c.closePath(); c.fill();
+  c.fillStyle = floor; c.beginPath(); c.moveTo(0, H); c.lineTo(back, 500); c.lineTo(W - back, 500); c.lineTo(W, H); c.closePath(); c.fill();
+}
+function shade(hex, amt) { const n = parseInt(hex.slice(1), 16); let r = (n >> 16) + amt, g = ((n >> 8) & 255) + amt, b = (n & 255) + amt;
+  return `rgb(${clamp(r, 0, 255)},${clamp(g, 0, 255)},${clamp(b, 0, 255)})`; }
+function box(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(x, y, w, h); }
+
+// The Veronicas posters — stylised, no likenesses: two silhouettes, big type
+function poster(c, x, y, w, h, variant) {
+  const pal = [['#ff2f8f', '#1a0010'], ['#111', '#ff4fa8'], ['#7a1cff', '#ffe0f4'], ['#e0e0e0', '#c0006a']][variant % 4];
+  c.save(); c.translate(x, y);
+  c.fillStyle = pal[0]; c.fillRect(0, 0, w, h);
+  c.fillStyle = pal[1];
+  // twin silhouettes, long hair
+  for (let i = 0; i < 2; i++) { const cx = w * (0.34 + i * 0.32), cy = h * 0.42;
+    c.beginPath(); c.ellipse(cx, cy, w * 0.11, h * 0.12, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.moveTo(cx - w * 0.14, cy); c.lineTo(cx - w * 0.17, h * 0.78); c.lineTo(cx + w * 0.17, h * 0.78); c.lineTo(cx + w * 0.14, cy); c.fill(); }
+  c.font = `bold ${Math.round(h * 0.1)}px Impact, Arial Black, sans-serif`; c.textAlign = 'center';
+  c.fillText('THE', w / 2, h * 0.14); c.fillText('VERONICAS', w / 2, h * 0.93);
+  c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 3; c.strokeRect(0, 0, w, h);
+  c.restore();
+}
+
+/* ---- camera rooms (drawn in colour, then night-vision filtered) ---- */
+const CAM_DRAW = {
+  bedroom(c) {
+    roomShell(c, '#5a4a63', '#3b2f2a', 230);
+    // posters everywhere
+    poster(c, 290, 200, 120, 170, 0); poster(c, 430, 190, 140, 195, 1); poster(c, 720, 190, 140, 195, 2); poster(c, 880, 200, 120, 170, 3);
+    poster(c, 30, 140, 120, 170, 1); poster(c, 1130, 140, 120, 170, 0); poster(c, 70, 340, 110, 150, 2); poster(c, 1100, 340, 110, 150, 3);
+    // the empty third frame
+    c.strokeStyle = '#d4af37'; c.lineWidth = 8; c.strokeRect(590, 210, 110, 150);
+    c.fillStyle = '#ddd'; c.font = 'bold 18px Courier New'; c.textAlign = 'center'; c.fillText('JESS?', 645, 292);
+    // bed
+    box(c, 360, 470, 560, 120, '#2a2340'); box(c, 360, 440, 560, 40, '#e6e0f0'); box(c, 380, 420, 120, 40, '#fff');
+    c.fillStyle = '#ff4fa8'; c.font = 'bold 22px Impact, sans-serif'; c.fillText('UNTOUCHED', 640, 535);
+  },
+  lounge(c) {
+    roomShell(c, '#6b6150', '#4a3b2c', 250);
+    box(c, 300, 300, 680, 160, '#3a4a66'); box(c, 300, 260, 680, 60, '#2f3d55'); box(c, 280, 280, 40, 180, '#2f3d55'); box(c, 960, 280, 40, 180, '#2f3d55'); // couch
+    box(c, 520, 200, 240, 140, '#111'); box(c, 528, 208, 224, 124, '#1c2a33'); // TV on wall
+    box(c, 470, 480, 340, 40, '#5a3c22'); // coffee table
+    poster(c, 290, 190, 90, 120, 3);
+    c.fillStyle = '#ff4fa8'; c.beginPath(); c.arc(1020, 470, 16, 0, 7); c.fill(); // speaker
+  },
+  kitchen(c) {
+    roomShell(c, '#7c7a70', '#55524a', 240);
+    for (let i = 0; i < 6; i++) box(c, 260 + i * 130, 190, 120, 110, '#8a6c4a');
+    box(c, 240, 330, 800, 30, '#c9c3b6'); for (let i = 0; i < 6; i++) box(c, 260 + i * 130, 360, 120, 140, '#6e553a');
+    box(c, 1040, 200, 120, 300, '#d8d8d8'); box(c, 1050, 330, 8, 50, '#888'); // fridge
+    poster(c, 1060, 220, 70, 90, 0); // fridge magnet poster
+    box(c, 560, 380, 160, 100, '#222'); // oven
+  },
+  garage(c) {
+    roomShell(c, '#4d4d4d', '#333', 200);
+    for (let i = 0; i < 7; i++) box(c, 220, 190 + i * 44, 840, 36, '#5b5b5b'); // roller door
+    box(c, 90, 360, 160, 230, '#6b4c2a'); box(c, 1030, 380, 160, 200, '#3d3d3d'); // shelves
+    box(c, 460, 440, 160, 120, '#333'); box(c, 640, 440, 120, 120, '#252525'); // amp + drum
+    c.fillStyle = '#ff4fa8'; c.font = 'bold 26px Impact, sans-serif'; c.textAlign = 'center'; c.fillText('GEDDES\' TRIBUTE BAND — REHEARSAL SPACE', 640, 175);
+  },
+  bathroom(c) {
+    roomShell(c, '#9fb2b8', '#7a8a8f', 260);
+    for (let y = 170; y < 500; y += 40) for (let x = 260; x < 1020; x += 40) { c.strokeStyle = 'rgba(0,0,0,.12)'; c.strokeRect(x, y, 40, 40); }
+    box(c, 520, 200, 240, 160, '#cde'); box(c, 530, 210, 220, 140, '#89a'); // mirror
+    box(c, 560, 370, 160, 70, '#eee'); // sink
+    box(c, 290, 400, 200, 170, '#e8e8e8'); // tub
+    c.fillStyle = '#ff2f8f'; c.font = 'bold 18px Courier New'; c.textAlign = 'center'; c.fillText('lipstick on mirror: "♥ V V ?"', 640, 284);
+  },
+  westhall(c) { hallway(c, 'L'); },
+  easthall(c) { hallway(c, 'R'); },
+};
+function hallway(c, side) {
+  c.fillStyle = '#2d2a26'; c.fillRect(0, 0, W, H);
+  const vx = side === 'L' ? 760 : 520;
+  c.fillStyle = '#585248'; c.beginPath(); c.moveTo(0, 0); c.lineTo(vx - 90, 260); c.lineTo(vx - 90, 470); c.lineTo(0, H); c.fill();
+  c.fillStyle = '#4a453d'; c.beginPath(); c.moveTo(W, 0); c.lineTo(vx + 90, 260); c.lineTo(vx + 90, 470); c.lineTo(W, H); c.fill();
+  c.fillStyle = '#3a2c20'; c.beginPath(); c.moveTo(0, H); c.lineTo(vx - 90, 470); c.lineTo(vx + 90, 470); c.lineTo(W, H); c.fill();
+  c.fillStyle = '#111'; c.fillRect(vx - 90, 260, 180, 210);
+  // runner rug
+  c.fillStyle = '#5a1a2a'; c.beginPath(); c.moveTo(380, H); c.lineTo(vx - 40, 470); c.lineTo(vx + 40, 470); c.lineTo(900, H); c.fill();
+  // framed photos
+  poster(c, side === 'L' ? 120 : 1040, 200, 110, 150, side === 'L' ? 1 : 2);
+  c.strokeStyle = '#998'; c.lineWidth = 4; c.strokeRect(side === 'L' ? 1040 : 140, 220, 100, 80);
+}
+// where he stands on each cam: [x, headY, height]
+const CAM_SPOT = {
+  bedroom: [640, 230, 600], lounge: [820, 180, 560], kitchen: [420, 170, 600], garage: [880, 200, 560],
+  bathroom: [840, 190, 560], westhall: [760, 250, 330], easthall: [520, 250, 330],
+};
+// pre-render each room into an offscreen canvas once
+const camCache = {};
+function camBg(r) {
+  if (camCache[r]) return camCache[r];
+  const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const c = oc.getContext('2d');
+  CAM_DRAW[r](c); camCache[r] = oc; return oc;
+}
+
+function nightVision(c) {
+  c.save(); c.globalCompositeOperation = 'saturation'; c.fillStyle = '#808080'; c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'multiply'; c.fillStyle = '#5fdc7c'; c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(0,10,0,.35)'; c.fillRect(0, 0, W, H); c.restore();
+}
+
+let tNow = 0;
+function drawCamera() {
+  const r = G.cam;
+  ctx.save();
+  const pan = Math.sin(tNow * 0.25) * 30; // slow security-cam pan
+  ctx.translate(-30 + pan, 0); ctx.scale(1.05, 1);
+  ctx.drawImage(camBg(r), 0, 0);
+  if (G.pos === r) { const [x, y, h] = CAM_SPOT[r]; drawGeddes(ctx, x, y, h, false); }
+  ctx.restore();
+  nightVision(ctx);
+  // dark, flickery
+  ctx.fillStyle = `rgba(0,0,0,${0.25 + Math.random() * 0.08})`; ctx.fillRect(0, 0, W, H);
+  // scanlines
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 2);
+  drawGrain(G.camStatic > 0 ? 0.85 : 0.12);
+  if (G.camStatic > 0) { ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(0, Math.random() * H, W, 30 + Math.random() * 60); }
+  vignette(0.8);
+  // frame
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.strokeRect(20, 20, W - 40, H - 40);
+  $('camRec').style.opacity = (Math.floor(tNow * 1.5) % 2) ? 1 : 0.2;
+}
+
+/* ---- the spare room (office) ---- */
+let officeBg = null;
+function buildOffice() {
+  const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const c = oc.getContext('2d');
+  // walls
+  c.fillStyle = '#2b2522'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#3a312b'; c.fillRect(180, 60, W - 360, 470);
+  // wallpaper stripes
+  for (let x = 180; x < W - 180; x += 28) { c.fillStyle = (x / 28) % 2 ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.05)'; c.fillRect(x, 60, 14, 470); }
+  c.fillStyle = '#211b18'; c.beginPath(); c.moveTo(0, H); c.lineTo(180, 530); c.lineTo(W - 180, 530); c.lineTo(W, H); c.fill(); // floor
+  // window with curtains
+  box(c, 520, 120, 240, 170, '#0b1018'); c.strokeStyle = '#4a3c30'; c.lineWidth = 10; c.strokeRect(520, 120, 240, 170);
+  c.fillStyle = 'rgba(160,190,255,.25)'; c.beginPath(); c.arc(700, 160, 16, 0, 7); c.fill(); // moon
+  box(c, 500, 105, 70, 210, '#5a2440'); box(c, 710, 105, 70, 210, '#5a2440');
+  // single bed / desk
+  box(c, 330, 420, 620, 60, '#4b3a2c'); box(c, 350, 480, 20, 100, '#3a2c20'); box(c, 910, 480, 20, 100, '#3a2c20');
+  box(c, 600, 365, 120, 60, '#1d1d1d'); box(c, 610, 372, 100, 44, '#203028'); // phone/tablet dock
+  // lamp
+  box(c, 400, 360, 14, 60, '#777'); c.fillStyle = '#a57d3c'; c.beginPath(); c.moveTo(370, 365); c.lineTo(444, 365); c.lineTo(428, 320); c.lineTo(386, 320); c.fill();
+  // sticky notes / a single small Veronicas flyer pinned "for the guest"
+  poster(c, 820, 150, 80, 110, 0);
+  c.fillStyle = '#eedd55'; c.fillRect(340, 160, 80, 80); c.fillStyle = '#222'; c.font = '13px Courier New'; c.fillText('rehearsal', 348, 190); c.fillText('tonight', 348, 208); c.fillText('x G', 348, 226);
+  // door frames
+  for (const s of ['L', 'R']) { const x = s === 'L' ? 120 : W - 300;
+    box(c, x, 70, 180, 480, '#1a1512'); c.strokeStyle = '#5a4a3a'; c.lineWidth = 12; c.strokeRect(x, 70, 180, 480); }
+  officeBg = oc;
+}
+buildOffice();
+
+function drawDoorway(side) {
+  const x = side === 'L' ? 120 : W - 300, door = side === 'L' ? 'doorL' : 'doorR', lit = side === 'L' ? G.lightL : G.lightR;
+  const closed = G[door];
+  ctx.save(); ctx.beginPath(); ctx.rect(x + 6, 76, 168, 468); ctx.clip();
+  if (lit) {
+    const g = ctx.createRadialGradient(x + 90, 160, 10, x + 90, 300, 300); g.addColorStop(0, '#9b8a63'); g.addColorStop(1, '#2a2418');
+    ctx.fillStyle = g; ctx.fillRect(x, 70, 180, 480);
+    ctx.fillStyle = '#3c2a1e'; ctx.fillRect(x, 470, 180, 80);
+    if (G.pos === door) drawGeddes(ctx, x + 90, 105, 470, false);
+  } else { ctx.fillStyle = '#050505'; ctx.fillRect(x, 70, 180, 480); }
+  if (closed) {
+    // steel security door
+    ctx.fillStyle = '#5c5f63'; ctx.fillRect(x, 70, 180, 480);
+    ctx.fillStyle = '#4b4e52'; for (let y = 90; y < 540; y += 46) ctx.fillRect(x + 10, y, 160, 30);
+    ctx.fillStyle = '#e8c33a'; for (let i = 0; i < 6; i++) { ctx.save(); ctx.translate(x, 500); ctx.fillRect(i * 32, 0, 16, 36); ctx.restore(); }
+  }
+  ctx.restore();
+}
+
+function drawOffice() {
+  ctx.save();
+  if (G.shake > 0) ctx.translate(rand(-8, 8), rand(-6, 6));
+  ctx.drawImage(officeBg, 0, 0);
+  drawDoorway('L'); drawDoorway('R');
+  // he's in the room
+  if (G.inOffice && !G.powerOut) drawGeddes(ctx, 640, 120 + Math.sin(tNow * 3) * 6, 720, false, 0.95);
+  // lamp glow
+  const lg = ctx.createRadialGradient(410, 340, 10, 410, 340, 420); lg.addColorStop(0, 'rgba(255,200,120,.18)'); lg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+  // overall darkness
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, H);
+  if (G.powerOut) {
+    ctx.fillStyle = `rgba(0,0,0,${G.poStage === 1 ? 0.88 : 0.97})`; ctx.fillRect(0, 0, W, H);
+    if (G.poStage === 1) {
+      // face flickering in the left doorway, lit by his phone torch
+      const on = Math.sin(tNow * 9) > -0.2 && Math.random() > 0.15;
+      if (on) { ctx.save(); ctx.beginPath(); ctx.rect(126, 76, 168, 468); ctx.clip(); drawGeddes(ctx, 210, 120, 470, false, 0.75); ctx.restore();
+        const fg = ctx.createRadialGradient(210, 230, 20, 210, 230, 200); fg.addColorStop(0, 'rgba(0,0,0,0)'); fg.addColorStop(1, 'rgba(0,0,0,.92)'); ctx.fillStyle = fg; ctx.fillRect(0, 0, 500, H); }
+    }
+  }
+  drawGrain(0.06);
+  vignette(0.9);
+}
+
+function drawCamFlip() {
+  // tablet sliding up
+  const k = G.camAnim; if (k <= 0 || k >= 1) return;
+  const y = H * (1 - k);
+  ctx.fillStyle = '#0a0a0a'; ctx.fillRect(40, y + 20, W - 80, H);
+  ctx.strokeStyle = '#333'; ctx.lineWidth = 10; ctx.strokeRect(40, y + 20, W - 80, H);
+}
+
+function drawScare() {
+  const t = G.scareT;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  if (!faceCrop) return;
+  const lunge = Math.min(1, t / 0.18);
+  const sc = (0.7 + lunge * 0.32 + Math.sin(t * 40) * 0.025) * (H / faceCrop.height);
+  const w = faceCrop.width * sc, h = faceCrop.height * sc;
+  ctx.save();
+  ctx.translate(W / 2 + rand(-22, 22), H / 2 + rand(-18, 18));
+  ctx.rotate(rand(-0.06, 0.06));
+  ctx.drawImage(faceCrop, -w / 2, -h / 2, w, h);
+  ctx.restore();
+  // red pulse + distortion bars
+  ctx.fillStyle = `rgba(200,0,0,${0.15 + Math.random() * 0.25})`; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 5; i++) { const y = Math.random() * H, hh = 4 + Math.random() * 30; ctx.drawImage(cv, rand(-40, 40), y, W, hh, 0, y, W, hh); }
+  drawGrain(0.1);
+  if (t > 0.3) { ctx.fillStyle = '#fff'; ctx.font = 'bold 64px Impact, Arial Black, sans-serif'; ctx.textAlign = 'center';
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 8; const msg = G.caughtBy === 'powerout' ? 'SING WITH ME, JESS!' : 'YOU\'RE MY THIRD VERONICA!';
+    ctx.strokeText(msg, W / 2 + rand(-4, 4), H - 70); ctx.fillText(msg, W / 2 + rand(-4, 4), H - 70); }
+}
+
+/* ---- menu background: the man, lurking ---- */
+function drawMenu() {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  if (fig) {
+    const twitch = Math.random() < 0.04 ? rand(-14, 14) : 0;
+    ctx.save(); ctx.globalAlpha = 0.5 + Math.sin(tNow * 0.7) * 0.08;
+    drawGeddes(ctx, 900 + twitch, 60, 760, false); ctx.restore();
+    if (Math.random() < 0.03) { ctx.save(); ctx.globalAlpha = 0.35; drawGeddes(ctx, 900 + rand(-30, 30), 40, 820, true); ctx.restore(); }
+  }
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 2);
+  drawGrain(0.1); vignette(0.95);
+}
+
+function drawWinOver() {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  if (screen === 'over') { drawGrain(0.35); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H); }
+  else { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1b1206'); g.addColorStop(1, '#000'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); drawGrain(0.04); }
+}
+
+function render() {
+  if (screen === 'menu') return drawMenu();
+  if (screen === 'intro') { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); drawGrain(0.05); return; }
+  if (screen === 'scare') return drawScare();
+  if (screen === 'over' || screen === 'win') return drawWinOver();
+  if (G.camUp && G.camAnim >= 1) drawCamera();
+  else { drawOffice(); drawCamFlip(); }
+}
+
+/* ---------------- loop ---------------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; tNow += dt;
+  update(dt); render();
+  requestAnimationFrame(frame);
+}
+refreshMenu();
+requestAnimationFrame(frame);
+
+// tiny debug hook for testing: ?debug in URL
+if (location.search.includes('debug')) window.__fnag = { get G() { return G; }, moveTo: r => moveTo(r), jumpscare, startNight, setT: s => { G.t = s; }, get screen() { return screen; } };
+</script>
+</body>
+</html>
