@@ -109,6 +109,7 @@ function createGame(players, opts = {}) {
     settings: { ...settings, stockSize },
     winner: null, // id of the first player to finish
     places: [], // [{id, name}] in finishing order
+    passStreak: 0, // consecutive passes with nothing to draw (stalemate detection)
     over: false,
     rng,
     log: [],
@@ -267,6 +268,7 @@ function applyMove(game, playerId, source, target) {
     }
     removeSourceCard(p, source);
     pile.push(card);
+    game.passStreak = 0;
     p.cardsPlayed += 1;
     if (source.type === 'stock') p.stockPlayed += 1;
     const shown = card === WILD ? `Wild (as ${pile.length})` : cardLabel(card);
@@ -305,6 +307,15 @@ function passTurn(game, playerId) {
   if (p.id !== playerId) return fail("It's not your turn.");
   if (p.hand.length > 0) return fail('End your turn by discarding a card from your hand.');
   addLog(game, `${p.name} had no cards and passed.`);
+  game.passStreak += 1;
+  // Stalemate: everyone still playing has passed in a row and there's nothing left to draw.
+  // Shuffle every discard pile into a fresh draw pile so the game can go on.
+  if (game.passStreak >= activePlayers(game).length && game.draw.length === 0 && game.completed.length === 0) {
+    for (const pl of game.players) for (const d of pl.discards) game.draw.push(...d.splice(0));
+    shuffle(game.draw, game.rng);
+    game.passStreak = 0;
+    addLog(game, 'No one could play, so all discard piles were shuffled into a new draw pile.');
+  }
   advanceTurn(game);
   return { ok: true };
 }

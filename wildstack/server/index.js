@@ -7,12 +7,17 @@ const { WebSocketServer } = require('ws');
 const game = require('./game');
 const { Store, publicProfile } = require('./store');
 const { handleApi, cleanAvatar, cleanName } = require('./accounts');
+const bot = require('./bot');
+const { rigTutorial } = require('./tutorial');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const ROOM_IDLE_MS = 1000 * 60 * 60 * 2; // drop rooms idle for 2 hours
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I confusion
 const DEFAULT_AVATAR = { type: 'emoji', emoji: '🙂', bg: '#4d96ff' };
+// How long a computer player "thinks" before each card (ms). BOT_SPEED=0 in tests.
+const BOT_DELAY = Number(process.env.BOT_DELAY ?? 850);
+const BOT_FIRST_DELAY = Number(process.env.BOT_FIRST_DELAY ?? 1200);
 const store = new Store(process.env.DATA_DIR || path.join(__dirname, '..', 'data'));
 
 /** @type {Map<string, Room>} */
@@ -38,6 +43,7 @@ function send(ws, msg) {
 
 function broadcastRoom(room) {
   room.lastActive = Date.now();
+  scheduleBot(room);
   for (const m of room.members) {
     if (!m.connected) continue;
     send(m.ws, {
@@ -50,8 +56,10 @@ function broadcastRoom(room) {
         round: room.round,
         rematch: room.rematch,
         wins: room.wins,
+        tutorial: !!room.tutorial,
         members: room.members.map((x) => ({
           id: x.id, name: x.name, connected: x.connected, avatar: x.avatar, registered: !!x.accountId,
+          isBot: !!x.isBot, level: x.level || null,
         })),
       },
       game: room.game ? game.viewFor(room.game, m.id) : null,
@@ -101,6 +109,7 @@ function joinRoom(ws, room, name, token, avatar) {
 /** Start a round with the given members (in seat order). Returns an error string or null. */
 function startRound(room, members) {
   if (members.length < game.MIN_PLAYERS) return `Need at least ${game.MIN_PLAYERS} players.`;
+  if (!members.some((m) => !m.isBot)) return 'At least one person needs to play.';
   const problem = game.checkSettings(room.settings, members.length);
   if (problem) return problem;
   room.game = game.createGame(members.map((m) => ({ id: m.id, name: m.name })), { settings: room.settings });
@@ -115,6 +124,9 @@ function checkRoundOver(room) {
   if (room.status === 'playing' && room.game && room.game.over) {
     room.status = 'finished';
     room.rematch = {};
+    // Computer players are always up for another round.
+    for (const m of room.members) if (m.isBot) room.rematch[m.id] = true;
+    room.tutorial = false; // the coach only runs during the first round
     const w = room.game.places[0];
     if (w) room.wins[w.id] = (room.wins[w.id] || 0) + 1;
     // Save stats for signed-in players who played this round to the end.
@@ -136,7 +148,91 @@ function maybeStartNextRound(room) {
   const connected = room.members.filter((m) => m.connected);
   const ready = room.members.filter((m) => room.rematch[m.id]);
   if (ready.length < game.MIN_PLAYERS || !connected.every((m) => room.rematch[m.id])) return false;
+  if (!ready.some((m) => !m.isBot)) return false;
   return !startRound(room, ready);
+}
+
+// ---------- computer players ----------
+function humans(room) {
+  return room.members.filter((m) => !m.isBot);
+}
+
+function makeBot(room, level) {
+  const used = new Set(room.members.map((m) => m.name));
+  const name = bot.BOT_NAMES.map((n) => `CPU ${n}`).find((n) => !used.has(n)) || `CPU ${room.members.length + 1}`;
+  const botCount = room.members.filter((m) => m.isBot).length;
+  return {
+    id: crypto.randomUUID(),
+    token: null,
+    name,
+    ws: null,
+    connected: true,
+    isBot: true,
+    level: bot.LEVELS.includes(level) ? level : 'normal',
+    accountId: null,
+    avatar: { type: 'emoji', emoji: '🤖', bg: bot.BOT_COLORS[botCount % bot.BOT_COLORS.length] },
+  };
+}
+
+/** If it's a computer player's turn, have it play its next card after a short pause. */
+function scheduleBot(room) {
+  if (room.botTimer || room.status !== 'playing' || !room.game || room.game.over) return;
+  const cur = room.game.players[room.game.turn];
+  const member = cur && room.members.find((m) => m.id === cur.id);
+  if (!member || !member.isBot) return;
+  const firstOfTurn = room.botTurnOf !== cur.id;
+  room.botTurnOf = cur.id;
+  room.botTimer = setTimeout(() => {
+    room.botTimer = null;
+    botAct(room, member);
+  }, firstOfTurn ? BOT_FIRST_DELAY : BOT_DELAY);
+  room.botTimer.unref?.();
+}
+
+function botAct(room, member) {
+  if (!rooms.has(room.code) || room.status !== 'playing' || !room.game || room.game.over) return;
+  const g = room.game;
+  const cur = g.players[g.turn];
+  if (!cur || cur.id !== member.id) return;
+  const action = bot.chooseMove(g, member.id, member.level);
+  let res = { ok: false };
+  if (action && action.type === 'move') res = game.applyMove(g, member.id, action.source, action.target);
+  else if (action && action.type === 'pass') res = game.passTurn(g, member.id);
+  if (!res.ok) {
+    // Shouldn't happen, but never let a bot stall the table: discard or pass.
+    res = cur.hand.length
+      ? game.applyMove(g, member.id, { type: 'hand', index: 0 }, { type: 'discard', index: 0 })
+      : game.passTurn(g, member.id);
+    if (!res.ok) console.error('Bot could not move', res.error);
+  }
+  if (g.players[g.turn] && g.players[g.turn].id !== member.id) room.botTurnOf = null;
+  checkRoundOver(room);
+  broadcastRoom(room);
+}
+
+function stopBots(room) {
+  clearTimeout(room.botTimer);
+  room.botTimer = null;
+}
+
+function newRoom() {
+  const code = makeCode();
+  const room = {
+    code, hostId: null, status: 'lobby', members: [], game: null, lastActive: Date.now(),
+    settings: { ...game.DEFAULT_SETTINGS },
+    round: 0,
+    rematch: {}, // memberId -> true once they've said "play again"
+    wins: {}, // memberId -> rounds won in this room
+    botTimer: null,
+    tutorial: false,
+  };
+  rooms.set(code, room);
+  return room;
+}
+
+function deleteRoom(room) {
+  stopBots(room);
+  rooms.delete(room.code);
 }
 
 function leaveRoom(room, memberId) {
@@ -149,8 +245,9 @@ function leaveRoom(room, memberId) {
     game.removePlayer(room.game, memberId);
     checkRoundOver(room);
   }
-  if (room.hostId === memberId) room.hostId = room.members[0] ? room.members[0].id : null;
-  if (room.members.length === 0) return rooms.delete(room.code);
+  if (room.hostId === memberId) room.hostId = humans(room)[0] ? humans(room)[0].id : null;
+  // A table of only computer players has no one to play for.
+  if (humans(room).length === 0) return deleteRoom(room);
   maybeStartNextRound(room);
   broadcastRoom(room);
 }
@@ -186,16 +283,59 @@ function handle(ws, msg) {
       return broadcastRoom(ctxRoom);
     }
     case 'create': {
-      const code = makeCode();
-      const room = {
-        code, hostId: null, status: 'lobby', members: [], game: null, lastActive: Date.now(),
-        settings: { ...game.DEFAULT_SETTINGS },
-        round: 0,
-        rematch: {}, // memberId -> true once they've said "play again"
-        wins: {}, // memberId -> rounds won in this room
-      };
-      rooms.set(code, room);
-      return joinRoom(ws, room, msg.name, null, msg.avatar);
+      return joinRoom(ws, newRoom(), msg.name, null, msg.avatar);
+    }
+    case 'createSolo': {
+      // One player against N computer players, starting straight away.
+      const n = Math.min(game.MAX_PLAYERS - 1, Math.max(1, Math.round(Number(msg.bots) || 1)));
+      const room = newRoom();
+      joinRoom(ws, room, msg.name, null, msg.avatar);
+      for (let i = 0; i < n; i++) room.members.push(makeBot(room, msg.level));
+      const problem = startRound(room, room.members);
+      if (problem) return err(problem);
+      return broadcastRoom(room);
+    }
+    case 'createTutorial': {
+      const room = newRoom();
+      joinRoom(ws, room, msg.name, null, msg.avatar);
+      const human = room.members[0];
+      const coachBot = makeBot(room, 'easy');
+      room.members.push(coachBot);
+      room.tutorial = true;
+      room.settings = { ...room.settings, stockSize: 10 };
+      const problem = startRound(room, room.members);
+      if (problem) return err(problem);
+      rigTutorial(room.game, human.id);
+      return broadcastRoom(room);
+    }
+    case 'addBot': {
+      if (!me) return err('You are not in a game.');
+      if (ctxRoom.hostId !== me.id) return err('Only the host can add computer players.');
+      if (ctxRoom.status === 'playing') return err('Add computer players between rounds.');
+      if (ctxRoom.members.length >= game.MAX_PLAYERS) return err(`A table holds at most ${game.MAX_PLAYERS} players.`);
+      const b = makeBot(ctxRoom, msg.level);
+      ctxRoom.members.push(b);
+      if (ctxRoom.status === 'finished') ctxRoom.rematch[b.id] = true;
+      maybeStartNextRound(ctxRoom);
+      return broadcastRoom(ctxRoom);
+    }
+    case 'removeBot': {
+      if (!me) return err('You are not in a game.');
+      if (ctxRoom.hostId !== me.id) return err('Only the host can remove computer players.');
+      if (ctxRoom.status === 'playing') return err('Remove computer players between rounds.');
+      const b = ctxRoom.members.find((m) => m.id === msg.id && m.isBot);
+      if (!b) return err('No such computer player.');
+      leaveRoom(ctxRoom, b.id);
+      return;
+    }
+    case 'botLevel': {
+      if (!me) return err('You are not in a game.');
+      if (ctxRoom.hostId !== me.id) return err('Only the host can change difficulty.');
+      const b = ctxRoom.members.find((m) => m.id === msg.id && m.isBot);
+      if (!b) return err('No such computer player.');
+      if (!bot.LEVELS.includes(msg.level)) return err('Unknown difficulty.');
+      b.level = msg.level;
+      return broadcastRoom(ctxRoom);
     }
     case 'join': {
       const code = String(msg.code || '').trim().toUpperCase();
@@ -414,7 +554,7 @@ setInterval(() => {
   }
   const now = Date.now();
   for (const [code, room] of rooms) {
-    if (now - room.lastActive > ROOM_IDLE_MS) rooms.delete(code);
+    if (now - room.lastActive > ROOM_IDLE_MS) deleteRoom(room);
   }
 }, 30_000).unref();
 

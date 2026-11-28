@@ -41,6 +41,25 @@
         <button id="joinBtn" class="btn">Join</button>
       </div>
     </section>
+    <section class="panel solo">
+      <h2>Play solo</h2>
+      <p class="muted">Practise against computer players.</p>
+      <div class="field">
+        <span>Computer opponents</span>
+        <span class="stepper"><button data-solo-step="-1">−</button><input id="soloBots" type="number" inputmode="numeric" value="1" min="1" max="5" /><button data-solo-step="1">+</button></span>
+      </div>
+      <div class="field">
+        <span>Difficulty</span>
+        <div id="soloLevel" class="segmented" role="radiogroup" aria-label="Difficulty">
+          <button data-level="easy" role="radio">Easy</button>
+          <button data-level="normal" role="radio">Normal</button>
+          <button data-level="hard" role="radio">Hard</button>
+        </div>
+      </div>
+      <button id="soloBtn" class="btn primary">Play vs computer</button>
+      <div class="divider"><span>new to the game?</span></div>
+      <button id="tutorialBtn" class="btn tutorial-btn">🎓 Learn to play (tutorial)</button>
+    </section>
     <section class="panel rules">
       <h2>How to play</h2>
       <ul>
@@ -62,6 +81,14 @@
       <p>Share this code with friends: <span class="big-code" id="lobbyCode"></span></p>
       <p class="muted">Or send them the invite link (button at the top). 2–6 players.</p>
       <ul id="memberList" class="members"></ul>
+      <div id="botControls" class="bot-controls hidden">
+        <select id="botLevel" aria-label="Computer player difficulty">
+          <option value="easy">Easy</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Hard</option>
+        </select>
+        <button id="addBotBtn" class="btn small">🤖 Add computer player</button>
+      </div>
       <button id="startBtn" class="btn primary">Start game</button>
       <p id="waitHost" class="muted hidden">Waiting for the host to start…</p>
     </section>
@@ -254,6 +281,23 @@
       <button id="logoutBtn" class="btn ghost hidden">Sign out</button>
     </div>
   </div>
+
+  <!-- Tutorial coach -->
+  <aside id="coach" class="coach hidden" aria-live="polite">
+    <div class="coach-head">
+      <span class="coach-badge">🎓 Tutorial</span>
+      <span id="coachProgress" class="coach-progress"></span>
+      <button id="coachMin" class="coach-icon" title="Minimise">–</button>
+    </div>
+    <div class="coach-body">
+      <h3 id="coachTitle"></h3>
+      <p id="coachText"></p>
+      <div class="coach-actions">
+        <button id="coachSkip" class="btn small ghost">Skip tutorial</button>
+        <button id="coachNext" class="btn small primary-small">Next</button>
+      </div>
+    </div>
+  </aside>
 
   <div id="toast" class="toast hidden"></div>
   <script src="/client.js"></script>

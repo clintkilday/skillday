@@ -229,3 +229,21 @@ test('playOn setting normalizes to a boolean and defaults off', () => {
   assert.strictEqual(g.normalizeSettings({ playOn: true }).playOn, true);
   assert.strictEqual(g.normalizeSettings({ playOn: 'yes' }).playOn, false);
 });
+
+test('stalemate: when everyone passes with nothing to draw, discard piles become the new draw pile', () => {
+  const { game, p } = fresh();
+  const q = game.players[1];
+  game.draw = [];
+  game.completed = [];
+  p.hand = [];
+  q.hand = [];
+  p.discards[0] = [9, 9];
+  q.discards[2] = [10];
+  assert.ok(g.passTurn(game, 'a').ok);
+  assert.strictEqual(game.draw.length, 0);
+  assert.ok(g.passTurn(game, 'b').ok);
+  // reshuffled: 3 cards existed; Ann (next) drew them all into her hand
+  assert.strictEqual(p.discards.flat().length + q.discards.flat().length, 0);
+  assert.strictEqual(p.hand.length + game.draw.length, 3);
+  assert.match(game.log.join('\n'), /shuffled into a new draw pile/);
+});

@@ -582,6 +582,60 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 #passwordBox summary { cursor: pointer; color: var(--muted); }
 #logoutBtn { margin-top: 14px; }
 
+/* ============================ Solo & bots ============================ */
+.solo .field { margin-bottom: 10px; }
+.segmented { display: flex; background: rgba(0, 0, 0, 0.3); border-radius: 10px; padding: 3px; gap: 2px; }
+.segmented button {
+  border: 0; background: transparent; color: var(--muted); padding: 7px 12px; border-radius: 8px; cursor: pointer;
+  font: 600 0.88rem var(--ui-font);
+}
+.segmented button.active { background: linear-gradient(180deg, #ffd27a, #ffaa2b); color: var(--accent-ink); }
+.solo .btn.primary { margin-top: 6px; }
+.tutorial-btn { width: 100%; }
+.bot-controls { display: flex; gap: 8px; margin: 4px 0 14px; align-items: center; flex-wrap: wrap; }
+select {
+  padding: 8px 10px; border-radius: 10px; border: 1px solid var(--glass-line); background: rgba(0, 0, 0, 0.35);
+  color: var(--ink); font: 600 0.9rem var(--ui-font);
+}
+select option { background: #1b2a33; }
+.members .bot-actions { display: flex; align-items: center; gap: 6px; }
+.members .bot-actions select { padding: 4px 6px; font-size: 0.8rem; }
+.members .remove { background: none; border: 0; color: #ff9a9a; font-size: 1.1rem; cursor: pointer; padding: 0 4px; }
+.tag.cpu { background: rgba(255, 255, 255, 0.14); color: var(--ink); }
+
+/* ============================ Tutorial coach ============================ */
+.coach {
+  position: fixed; right: 18px; bottom: 18px; z-index: 25; width: min(360px, calc(100% - 32px));
+  background: linear-gradient(180deg, rgba(30, 44, 56, 0.96), rgba(17, 27, 35, 0.96));
+  border: 1px solid rgba(255, 191, 71, 0.5); border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), 0 0 30px rgba(255, 191, 71, 0.15);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  animation: coachIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes coachIn { from { transform: translateY(30px); opacity: 0; } }
+.coach-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 0; }
+.coach-badge { font-size: 0.75rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); }
+.coach-progress { font-size: 0.75rem; color: var(--muted); flex: 1; }
+.coach-icon { background: none; border: 0; color: var(--muted); font-size: 1.2rem; cursor: pointer; line-height: 1; padding: 0 4px; }
+.coach-body { padding: 4px 16px 14px; }
+.coach h3 { margin: 6px 0 6px; font-size: 1.05rem; }
+.coach p { margin: 0 0 12px; line-height: 1.5; font-size: 0.95rem; }
+.coach-actions { display: flex; justify-content: space-between; gap: 8px; }
+.primary-small { background: linear-gradient(180deg, #ffd27a, #ffaa2b); color: var(--accent-ink); border-color: #ffcf73; }
+.coach.min .coach-body { display: none; }
+/* leave room so the coach never covers the cards you need to click */
+body.has-coach #table { padding-bottom: 240px; }
+.coach.min { width: auto; cursor: pointer; }
+.coach.min .coach-head { padding-bottom: 10px; }
+/* what the coach wants you to click */
+.coach-glow { position: relative; z-index: 3; animation: coachGlow 1.3s ease-in-out infinite !important; outline: 3px solid #ffd84d !important; outline-offset: 4px; }
+@keyframes coachGlow { 50% { outline-color: rgba(255, 216, 77, 0.35); outline-offset: 8px; } }
+.coach-zone { border-radius: 14px; box-shadow: 0 0 0 3px #ffd84d, 0 0 24px rgba(255, 216, 77, 0.45); }
+
+@media (max-width: 600px) {
+  .coach { right: 8px; left: 8px; bottom: 8px; width: auto; }
+}
+
 /* ============================ Style picker ============================ */
 .settings { width: min(640px, 100%); max-height: calc(100vh - 32px); overflow: auto; text-align: left !important; }
 .settings h3 { margin: 18px 0 10px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }

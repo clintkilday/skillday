@@ -83,6 +83,7 @@
   }
 
   function goHome() {
+    stopCoach();
     if (me.code) store.del('ws-token-' + me.code);
     store.del('ws-last-room');
     me = { playerId: null, code: null };
@@ -287,9 +288,27 @@
       const name = el('span');
       name.append(avatarEl(m.avatar, 'md'), el('span', null, m.name + (m.id === me.playerId ? ' (you)' : '')));
       if (m.registered) name.appendChild(el('span', 'tag reg', '✓'));
+      if (m.isBot) name.appendChild(el('span', 'tag cpu', `CPU · ${LEVEL_NAMES[m.level] || m.level}`));
       if (m.id === room.hostId) name.appendChild(el('span', 'tag', 'host'));
       if (!m.connected) name.appendChild(el('span', 'tag off', 'offline'));
       li.appendChild(name);
+      if (m.isBot && room.hostId === me.playerId) {
+        const actions = el('span', 'bot-actions');
+        const sel = el('select');
+        sel.setAttribute('aria-label', `Difficulty for ${m.name}`);
+        for (const [v, label] of Object.entries(LEVEL_NAMES)) {
+          const o = el('option', null, label);
+          o.value = v;
+          o.selected = v === m.level;
+          sel.appendChild(o);
+        }
+        sel.onchange = () => sendMsg({ type: 'botLevel', id: m.id, level: sel.value });
+        const rm = el('button', 'remove', '×');
+        rm.title = `Remove ${m.name}`;
+        rm.onclick = () => sendMsg({ type: 'removeBot', id: m.id });
+        actions.append(sel, rm);
+        li.appendChild(actions);
+      }
       if (m.id === me.playerId) {
         const edit = el('button', 'edit', 'Change name');
         edit.onclick = openRename;
@@ -301,6 +320,7 @@
     const problem = settingsProblem(room.settings, Math.max(2, room.members.length));
     renderSetup(room, isHost, problem);
     $('startBtn').classList.toggle('hidden', !isHost);
+    $('botControls').classList.toggle('hidden', !isHost || room.members.length >= 6);
     $('startBtn').disabled = room.members.length < 2 || !!problem;
     $('startBtn').textContent = room.members.length < 2
       ? 'Need at least 2 players'
@@ -561,6 +581,7 @@
     log.scrollTop = log.scrollHeight;
 
     prev = snapshot(game);
+    runCoach(room, game, mine, myTurn);
 
     // Winner overlay
     const over = $('winner');
@@ -905,6 +926,231 @@
   };
   renderAccountChrome();
   if (store.get('ws-session')) api('/api/me').then((r) => setProfile(r.profile)).catch(() => {});
+
+  // ---------- computer players & solo games ----------
+  const LEVEL_NAMES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+  let soloLevel = store.get('ws-solo-level') || 'normal';
+
+  function renderSolo() {
+    document.querySelectorAll('#soloLevel button').forEach((b) => {
+      const on = b.dataset.level === soloLevel;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on);
+    });
+  }
+  function soloBots() {
+    return Math.min(5, Math.max(1, Math.round(Number($('soloBots').value) || 1)));
+  }
+
+  // ---------- tutorial coach ----------
+  // Each step: title/text, optional `glow(ctx)` returning elements to highlight, and either
+  // `next: true` (info step with a Next button) or `done(ctx)` (advances when it returns true).
+  // `skip(ctx)` jumps past an action step whose card is no longer available.
+  const maxPile = (g) => Math.max(...g.build.map((b) => b.count));
+  const handCard = (g, v) => {
+    const i = g.hand.indexOf(v);
+    return i >= 0 ? document.querySelector(`#hand .card:nth-child(${i + 1})`) : null;
+  };
+  const emptyOrTallestPile = (g, needEmpty) => {
+    const counts = g.build.map((b) => b.count);
+    const i = needEmpty ? counts.indexOf(0) : counts.indexOf(Math.max(...counts));
+    return document.querySelector(`#buildPiles .card:nth-child(${i + 1})`);
+  };
+  // While a card is picked up, point at where it should go instead.
+  const sourceOrTarget = (getSource, getTarget) => (c) => (selected ? [getTarget(c)] : [getSource(c)]);
+
+  const COACH_STEPS = [
+    {
+      title: 'Welcome to Wildstack!',
+      text: 'The goal is simple: be the first to get rid of every card in your stockpile (highlighted). Only its top card is face up.',
+      glowZone: () => document.querySelector('.me .pile-group'),
+      next: true,
+    },
+    {
+      title: 'The build piles',
+      text: 'These four piles in the middle are shared by everyone. Each one must be built up in order: 1, 2, 3 … all the way to 12. A finished pile is cleared away.',
+      glowZone: () => document.querySelector('.center'),
+      next: true,
+    },
+    {
+      title: 'Play your stockpile card',
+      text: 'Your stockpile shows a 1, and empty build piles need a 1. Click your stockpile card to pick it up, then click an empty build pile.',
+      glow: sourceOrTarget(() => document.querySelector('#myStock .card'), (c) => emptyOrTallestPile(c.game, true)),
+      done: (c) => maxPile(c.game) >= 1,
+    },
+    {
+      title: 'Build it up',
+      text: 'That pile now needs a 2, and you have one in your hand. Click the 2, then click the pile.',
+      glow: sourceOrTarget((c) => handCard(c.game, 2), (c) => emptyOrTallestPile(c.game)),
+      done: (c) => maxPile(c.game) >= 2,
+      skip: (c) => !c.game.hand.includes(2),
+    },
+    {
+      title: 'Keep going',
+      text: 'Now the 3.',
+      glow: sourceOrTarget((c) => handCard(c.game, 3), (c) => emptyOrTallestPile(c.game)),
+      done: (c) => maxPile(c.game) >= 3,
+      skip: (c) => !c.game.hand.includes(3),
+    },
+    {
+      title: 'Wild cards',
+      text: 'Your new stockpile card is a 5, but the pile needs a 4 first and you don’t have one. A ★ Wild can be any number. Play the Wild on the pile and it counts as the 4.',
+      glow: sourceOrTarget((c) => handCard(c.game, 'W'), (c) => emptyOrTallestPile(c.game)),
+      done: (c) => maxPile(c.game) >= 4,
+      skip: (c) => !c.game.hand.includes('W'),
+    },
+    {
+      title: 'Back to your stockpile',
+      text: 'Now the pile needs a 5, which is exactly your stockpile card. Play it! Every stockpile card you play gets you closer to winning.',
+      glow: sourceOrTarget(() => document.querySelector('#myStock .card'), (c) => emptyOrTallestPile(c.game)),
+      done: (c) => maxPile(c.game) >= 5,
+    },
+    {
+      title: 'Play whatever fits',
+      text: 'The 6 in your hand fits too. Playing cards keeps your hand moving, and if you ever empty your hand mid-turn you draw 5 new cards.',
+      glow: sourceOrTarget((c) => handCard(c.game, 6), (c) => emptyOrTallestPile(c.game)),
+      done: (c) => maxPile(c.game) >= 6,
+      skip: (c) => !c.game.hand.includes(6),
+    },
+    {
+      title: 'End your turn',
+      text: 'Nothing else fits, so end your turn by discarding: pick a card from your hand (the 9) and put it on one of your four discard piles.',
+      glow: sourceOrTarget(
+        (c) => handCard(c.game, 9) || document.querySelector('#hand .card'),
+        () => document.querySelector('#myDiscards .discard:first-child .card'),
+      ),
+      done: (c) => !c.myTurn,
+    },
+    {
+      title: 'Your discard piles',
+      text: 'Discard piles are yours alone. On later turns you can play the top card of any of them. Tip: stack them in descending order (like 9, then 8) so they play out in sequence. Now watch the computer take its turn.',
+      glowZone: () => document.querySelector('.me .pile-group:last-child'),
+      next: true,
+    },
+    {
+      title: 'Computer’s turn',
+      text: 'The computer plays from its stockpile, hand and discard piles in the same way. When it discards, it’s your turn again.',
+      glowZone: () => document.querySelector('.opp'),
+      done: (c) => c.myTurn,
+    },
+    {
+      title: 'Your turn again',
+      text: 'You drew back up to 5 cards. Look for anything that fits a build pile, especially your stockpile card, and use wilds to bridge gaps.',
+      next: true,
+    },
+    {
+      title: 'You’re ready!',
+      text: 'Empty your stockpile before the computer does to win. Have fun! You can always replay the tutorial from the home screen.',
+      next: true,
+      nextLabel: 'Let’s play',
+    },
+  ];
+  const FALLBACK_STEP = 9; // if the turn ends early, jump to "Your discard piles"
+
+  let coach = { step: 0, active: false, dismissed: false, minimized: false, roomCode: null };
+
+  function stopCoach() {
+    coach.active = false;
+    $('coach').classList.add('hidden');
+    document.body.classList.remove('has-coach');
+    clearCoachGlow();
+  }
+
+  function clearCoachGlow() {
+    document.querySelectorAll('.coach-glow').forEach((e) => e.classList.remove('coach-glow'));
+    document.querySelectorAll('.coach-zone').forEach((e) => e.classList.remove('coach-zone'));
+  }
+
+  let lastCtx = null;
+  function runCoach(room, game, mine, myTurn) {
+    if (!room.tutorial || coach.dismissed && coach.roomCode === room.code) {
+      if (coach.active) stopCoach();
+      return;
+    }
+    if (coach.roomCode !== room.code) coach = { step: 0, active: true, dismissed: false, minimized: false, roomCode: room.code };
+    coach.active = true;
+    const ctx = { game, mine, myTurn };
+    lastCtx = ctx;
+
+    // Advance through any steps that are already done (or impossible).
+    for (let guard = 0; guard < COACH_STEPS.length; guard++) {
+      const st = COACH_STEPS[coach.step];
+      if (!st) break;
+      if (st.done && st.done(ctx)) { coach.step++; continue; }
+      if (st.skip && st.skip(ctx)) { coach.step++; continue; }
+      // The turn ended before the guided moves were finished: move on to the discard explanation.
+      if (coach.step < FALLBACK_STEP - 1 && coach.step >= 2 && !myTurn) { coach.step = FALLBACK_STEP; continue; }
+      break;
+    }
+    if (coach.step >= COACH_STEPS.length) {
+      coach.dismissed = true;
+      return stopCoach();
+    }
+    showCoachStep(ctx);
+  }
+
+  function showCoachStep(ctx) {
+    const st = COACH_STEPS[coach.step];
+    const box = $('coach');
+    box.classList.remove('hidden');
+    document.body.classList.toggle('has-coach', !coach.minimized);
+    box.classList.toggle('min', coach.minimized);
+    $('coachProgress').textContent = `Step ${coach.step + 1} of ${COACH_STEPS.length}`;
+    $('coachTitle').textContent = st.title;
+    $('coachText').textContent = st.text;
+    $('coachNext').classList.toggle('hidden', !st.next);
+    $('coachNext').textContent = st.nextLabel || 'Next';
+    clearCoachGlow();
+    if (coach.minimized) return;
+    if (st.glowZone) {
+      const z = st.glowZone(ctx);
+      if (z) z.classList.add('coach-zone');
+    }
+    if (st.glow) for (const e of st.glow(ctx)) if (e) e.classList.add('coach-glow');
+  }
+
+  $('coachNext').onclick = () => {
+    coach.step++;
+    if (lastCtx && state) runCoach(state.room, state.game, lastCtx.mine, lastCtx.myTurn);
+  };
+  $('coachSkip').onclick = () => {
+    coach.dismissed = true;
+    stopCoach();
+    toast('Tutorial hidden. Finish the game against the computer, or leave any time.', 'info');
+  };
+  $('coachMin').onclick = (e) => {
+    e.stopPropagation();
+    coach.minimized = !coach.minimized;
+    if (lastCtx) showCoachStep(lastCtx);
+  };
+  $('coach').addEventListener('click', () => {
+    if (coach.minimized) {
+      coach.minimized = false;
+      if (lastCtx) showCoachStep(lastCtx);
+    }
+  });
+
+  // solo panel wiring
+  renderSolo();
+  document.querySelectorAll('#soloLevel button').forEach((b) => {
+    b.onclick = () => {
+      soloLevel = b.dataset.level;
+      store.set('ws-solo-level', soloLevel);
+      renderSolo();
+    };
+  });
+  document.querySelectorAll('[data-solo-step]').forEach((b) => {
+    b.onclick = () => { $('soloBots').value = Math.min(5, Math.max(1, soloBots() + Number(b.dataset.soloStep))); };
+  });
+  $('soloBtn').onclick = () => {
+    if (!requireName()) return;
+    sendMsg({ type: 'createSolo', name: playerName(), avatar: guestAvatar(), bots: soloBots(), level: soloLevel });
+  };
+  $('tutorialBtn').onclick = () => {
+    const n = $('nameInput').value.trim() || (profile && profile.displayName) || 'You';
+    sendMsg({ type: 'createTutorial', name: n, avatar: guestAvatar() });
+  };
+  $('addBotBtn').onclick = () => sendMsg({ type: 'addBot', level: $('botLevel').value });
 
   // ---------- wire up controls ----------
   for (const [k, id] of Object.entries(SETUP_INPUTS)) {

@@ -48,6 +48,16 @@ There are presets for Standard, Quick game (10-card stockpiles), Long game and W
 
 If you refresh or lose your connection, your browser reconnects you to your seat automatically. Seats are kept for the whole game.
 
+## Computer players and tutorial
+
+- **Play solo:** on the home screen, choose 1–5 computer opponents and a difficulty, then click **Play vs computer**. The game starts straight away.
+- **Mixed games:** in the waiting room, the host can add computer players to a game with friends (**🤖 Add computer player**), change each one's difficulty, or remove them. Up to 6 players in total.
+- **Difficulty:** Easy plays its stockpile card when it can, but otherwise plays fairly randomly. Normal plays steadily and sometimes uses a wild to reach its stockpile card. Hard always looks for wild bridges, plans with the cards under its discard piles, empties its hand to draw fresh cards, and avoids setting up the next player. In simulations of 600 games, Normal beats Easy about 99% of the time and Hard beats Normal about 70% of the time.
+- Computer players pause briefly before each card so you can follow along, and they always join the next round.
+- **Learn to play:** a guided first game against an Easy computer player. A coach explains the stockpile, build piles, wild cards and discard piles, highlighting exactly what to click at each step, and then you finish the game on your own.
+
+If no one can play and there's nothing left to draw, all discard piles are shuffled into a new draw pile so the game never gets stuck.
+
 ## Accounts, avatars and stats
 
 Anyone can play as a guest. Click your avatar (on the home screen or in the top bar) to build an avatar from an emoji and a background colour. For guests, it's saved in that browser only.
@@ -89,6 +99,8 @@ server/game.js    rules engine (pure functions, unit-tested)
 server/index.js   HTTP static server + WebSocket rooms/invite codes
 server/store.js   account storage (users.json + avatars/), password hashing, sessions, stats
 server/accounts.js  /api/* endpoints: register, login, logout, profile, avatar upload, password
+server/bot.js     computer player strategy (easy / normal / hard)
+server/tutorial.js  scripted opening deal for tutorial mode
 public/           browser client (vanilla HTML/CSS/JS, no build step)
 test/             node:test unit + end-to-end WebSocket tests
 ```
