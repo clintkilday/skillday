@@ -54,11 +54,45 @@ test('store: register, login, wrong password, duplicate, validation', () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('avatar validation', () => {
-  assert.deepStrictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: '#FF0000' }), { type: 'emoji', emoji: '🦊', bg: '#ff0000' });
+test('avatar validation: free items for everyone, shop items only when owned', () => {
+  assert.deepStrictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: '#FF8FD1' }), { type: 'emoji', emoji: '🦊', bg: '#ff8fd1' });
   assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '<img>', bg: '#ff0000' }), null);
   assert.strictEqual(cleanAvatar({ type: 'image', url: 'http://evil' }), null, 'photos only via upload');
   assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: 'red;x' }).bg, '#4d96ff');
+  // shop items
+  assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🧙', bg: '#4d96ff' }), null, 'wizard needs buying');
+  assert.ok(cleanAvatar({ type: 'emoji', emoji: '🧙', bg: '#4d96ff' }, ['emoji-wizard']));
+  assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: 'galaxy' }).bg, '#4d96ff', 'galaxy bg needs buying');
+  assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: 'galaxy' }, ['bg-galaxy']).bg, 'galaxy');
+  assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: '#4d96ff', frame: 'gold' }).frame, undefined);
+  assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: '#4d96ff', frame: 'gold' }, ['frame-gold']).frame, 'gold');
+});
+
+test('points rules', () => {
+  const { pointsFor, POINTS } = require('../server/shop');
+  const human = { isBot: false };
+  assert.strictEqual(pointsFor({ place: 1, opponents: [human] }), POINTS.finish + 100);
+  assert.strictEqual(pointsFor({ place: null, opponents: [human] }), POINTS.finish);
+  assert.strictEqual(pointsFor({ place: 1, opponents: [{ isBot: true, level: 'easy' }] }), POINTS.finish + 25);
+  assert.strictEqual(pointsFor({ place: 1, opponents: [{ isBot: true, level: 'easy' }, { isBot: true, level: 'hard' }] }), POINTS.finish + 100);
+  assert.strictEqual(pointsFor({ place: 2, opponents: [human, human] }), POINTS.finish + 40);
+});
+
+test('store: buying items', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wildstack-shop-'));
+  const s = new Store(dir);
+  const u = s.register('buyer', 'secret123');
+  assert.throws(() => s.buy(u.id, 'emoji-wizard'), /more points/);
+  s.addPoints(u.id, 100);
+  s.buy(u.id, 'emoji-wizard');
+  assert.strictEqual(s.getUser(u.id).points, 40);
+  assert.deepStrictEqual(s.getUser(u.id).owned, ['emoji-wizard']);
+  assert.throws(() => s.buy(u.id, 'emoji-wizard'), /already own/);
+  assert.throws(() => s.buy(u.id, 'nope'), /does not exist/);
+  assert.strictEqual(s.completeTutorial(u.id), true);
+  assert.strictEqual(s.completeTutorial(u.id), false, 'tutorial bonus only once');
+  s.flush();
+  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 function client(port) {
@@ -172,11 +206,37 @@ test('HTTP API + WebSocket: sign up, profile, photo, avatar at the table, stats 
     casey.stock = ['W'];
     a.send({ type: 'move', source: { type: 'stock' }, target: { type: 'build', index: 1 } });
     await a.next((m) => m.type === 'state' && m.room.status === 'finished');
+    const reward = await a.next((m) => m.type === 'reward');
+    assert.strictEqual(reward.points, 10 + 100, 'won against a human: finish + win points');
+    assert.strictEqual(reward.profile.points, 110);
     const stats = store.findByUsername('casey').stats;
     assert.strictEqual(stats.gamesPlayed, 1);
     assert.strictEqual(stats.wins, 1);
     assert.strictEqual(stats.stockPlayed, 2);
     assert.strictEqual(stats.cardsPlayed, 2);
+
+    // Shop: catalog is public; buying needs points and sign-in; owned items can be used.
+    const cat = await (await fetch(base + '/api/shop')).json();
+    assert.ok(cat.items.find((i) => i.id === 'frame-gold'));
+    assert.strictEqual((await post('/api/buy', { itemId: 'deck-galaxy' }, token)).status, 400, 'not enough points');
+    const bought = await post('/api/buy', { itemId: 'frame-gold' }, token);
+    assert.strictEqual(bought.status, 200);
+    assert.strictEqual(bought.body.profile.points, 10);
+    assert.ok(bought.body.profile.owned.includes('frame-gold'));
+    const framed = await post('/api/profile', { frame: 'gold' }, token);
+    assert.strictEqual(framed.body.profile.avatar.frame, 'gold');
+    assert.strictEqual((await post('/api/profile', { frame: 'flame' }, token)).status, 400);
+    await g.next((m) => m.type === 'state' && m.room.members[0]?.avatar.frame === 'gold');
+
+    // Chat: everyone at the table sees it; text is trimmed and length-limited.
+    a.send({ type: 'chat', text: '   hello    table  ' });
+    const c1 = await g.next((m) => m.type === 'chat');
+    assert.strictEqual(c1.message.text, 'hello table');
+    assert.strictEqual(c1.message.name, 'Casey Jones');
+    g.send({ type: 'chat', text: 'x'.repeat(500) });
+    assert.strictEqual((await a.next((m) => m.type === 'chat' && m.message.from !== c1.message.from)).message.text.length, 200);
+    for (let i = 0; i < 6; i++) g.send({ type: 'chat', text: 'spam ' + i });
+    assert.match((await g.next((m) => m.type === 'error')).error, /Slow down/);
 
     // In-game rename also updates the saved display name
     a.send({ type: 'rename', name: 'CJ' });

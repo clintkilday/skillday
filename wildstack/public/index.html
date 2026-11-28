@@ -19,6 +19,9 @@
         <button id="renameBtn" class="btn small" title="Change the name other players see">✏️ <span id="myName" class="name-label"></span></button>
         <button id="leaveBtn" class="btn small ghost">Leave</button>
       </div>
+      <button id="logBtn" class="btn small icon-btn hidden" title="Game log" aria-label="Game log" aria-expanded="false">📜</button>
+      <button id="soundBtn" class="btn small icon-btn" title="Sound effects on/off" aria-label="Sound effects">🔊</button>
+      <button id="pointsChip" class="btn small points-chip" title="Your points: spend them in the shop">⭐ <span id="pointsValue">0</span></button>
       <button id="accountBtn" class="btn small account-btn" title="Your profile and avatar"><span id="accountAvatar"></span><span id="accountLabel">Sign in</span></button>
       <button id="styleBtn" class="btn small" title="Change deck and table style">🎨 Style</button>
     </div>
@@ -170,15 +173,33 @@
       <button id="passBtn" class="btn hidden">Pass turn</button>
     </section>
 
-    <details class="log">
-      <summary>Game log</summary>
-      <ol id="log"></ol>
-    </details>
 
     <div id="winner" class="overlay hidden">
+      <div id="confetti" class="confetti" aria-hidden="true"></div>
       <div class="panel round-end">
+        <div class="celebrate" aria-hidden="true">
+          <span class="star s1">★</span><span class="star s2">✦</span><span class="star s3">★</span>
+          <span class="star s4">✦</span><span class="star s5">★</span><span class="star s6">✦</span>
+          <div class="crown-wrap">
+            <svg class="crown" viewBox="0 0 64 48" width="84" height="63">
+              <defs>
+                <linearGradient id="crownGold" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#fff2a8" /><stop offset=".45" stop-color="#ffcc33" /><stop offset="1" stop-color="#e09100" />
+                </linearGradient>
+              </defs>
+              <path d="M4 16 L18 28 L32 6 L46 28 L60 16 L54 42 L10 42 Z" fill="url(#crownGold)" stroke="#a86a00" stroke-width="2" stroke-linejoin="round" />
+              <rect x="10" y="40" width="44" height="6" rx="2" fill="url(#crownGold)" stroke="#a86a00" stroke-width="2" />
+              <circle cx="32" cy="6" r="4" fill="#ff4f7a" stroke="#a86a00" stroke-width="1.5" />
+              <circle cx="4" cy="16" r="3.5" fill="#4fd1ff" stroke="#a86a00" stroke-width="1.5" />
+              <circle cx="60" cy="16" r="3.5" fill="#4fd1ff" stroke="#a86a00" stroke-width="1.5" />
+              <circle cx="22" cy="34" r="2.5" fill="#7a5cff" /><circle cx="32" cy="34" r="3" fill="#ff4f7a" /><circle cx="42" cy="34" r="2.5" fill="#7a5cff" />
+            </svg>
+            <div id="winnerAvatar" class="winner-avatar"></div>
+          </div>
+        </div>
         <div id="roundLabel" class="round-label"></div>
         <h2 id="winnerText"></h2>
+        <p id="rewardLine" class="reward-line hidden"></p>
         <ol id="standings" class="standings hidden"></ol>
         <div id="tally" class="tally"></div>
         <div class="rematch">
@@ -208,7 +229,15 @@
       <div id="deckChoices" class="choices"></div>
       <h3>Table</h3>
       <div id="tableChoices" class="choices"></div>
-      <p class="muted">Only you see your style choices. Each player can pick their own.</p>
+      <h3>Music</h3>
+      <div class="music-row">
+        <label class="switch" title="Background music on/off">
+          <input id="musicToggle" type="checkbox" role="switch" aria-label="Background music" />
+          <span class="slider"></span>
+        </label>
+        <div id="musicChoices" class="music-choices"></div>
+      </div>
+      <p class="muted">Only you see and hear your style choices. Each player can pick their own. Unlock more in the 🛍️ shop.</p>
     </div>
   </div>
 
@@ -251,6 +280,7 @@
       <div id="profileBox" class="hidden">
         <p class="muted">Signed in as <b id="profileUsername"></b></p>
         <label>Display name <span class="row gap"><input id="profileName" maxlength="20" /><button id="profileNameSave" class="btn">Save</button></span></label>
+        <button id="openShopBtn" class="btn">🛍️ Shop: spend <span id="profilePoints">0</span> points</button>
         <h3>Stats</h3>
         <div id="statsGrid" class="stats-grid"></div>
       </div>
@@ -261,6 +291,7 @@
         <div class="avatar-options">
           <div id="emojiGrid" class="emoji-grid"></div>
           <div id="colorGrid" class="color-grid"></div>
+          <div id="frameRow" class="frame-row hidden"><span class="muted">Frame</span><div id="frameGrid" class="frame-grid"></div></div>
           <div class="photo-row">
             <label id="photoLabel" class="btn small">📷 Upload photo<input id="photoInput" type="file" accept="image/*" hidden /></label>
             <span id="photoNote" class="muted"></span>
@@ -282,6 +313,42 @@
     </div>
   </div>
 
+  <!-- Game log (opened from the header) -->
+  <div id="logPanel" class="log-panel hidden" role="dialog" aria-label="Game log">
+    <div class="log-head"><b>Game log</b><button id="logClose" class="coach-icon" aria-label="Close">×</button></div>
+    <ol id="log"></ol>
+  </div>
+
+  <!-- Chat -->
+  <button id="chatFab" class="chat-fab hidden" aria-label="Open chat" title="Chat">💬<span id="chatBadge" class="chat-badge hidden">0</span></button>
+  <section id="chatPanel" class="chat-panel hidden" aria-label="Chat">
+    <div class="chat-head"><b>Table chat</b><button id="chatClose" class="coach-icon" aria-label="Close chat">×</button></div>
+    <ol id="chatList" class="chat-list"></ol>
+    <form id="chatForm" class="chat-form" autocomplete="off">
+      <input id="chatInput" maxlength="200" placeholder="Say something nice…" aria-label="Chat message" />
+      <button class="btn small" type="submit">Send</button>
+    </form>
+  </section>
+
+  <!-- Shop -->
+  <div id="shopDlg" class="overlay hidden">
+    <div class="panel shop" role="dialog" aria-labelledby="shopTitle">
+      <div class="settings-head">
+        <h2 id="shopTitle">🛍️ Shop</h2>
+        <span class="shop-points">⭐ <b id="shopPoints">0</b> points</span>
+        <button id="shopClose" class="btn small">Done</button>
+      </div>
+      <p id="shopNote" class="muted"></p>
+      <div class="tabs shop-tabs">
+        <button class="tab active" data-shoptab="avatar">Avatar</button>
+        <button class="tab" data-shoptab="deck">Decks</button>
+        <button class="tab" data-shoptab="table">Tables</button>
+        <button class="tab" data-shoptab="music">Music</button>
+      </div>
+      <div id="shopGrid" class="shop-grid"></div>
+    </div>
+  </div>
+
   <!-- Tutorial coach -->
   <aside id="coach" class="coach hidden" aria-live="polite">
     <div class="coach-head">
@@ -300,6 +367,7 @@
   </aside>
 
   <div id="toast" class="toast hidden"></div>
+  <script src="/audio.js"></script>
   <script src="/client.js"></script>
 </body>
 </html>

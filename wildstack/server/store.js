@@ -4,6 +4,7 @@
 // and game stats. No email or other personal data.
 
 const fs = require('fs');
+const shop = require('./shop');
 const path = require('path');
 const crypto = require('crypto');
 
@@ -98,6 +99,9 @@ class Store {
       avatar: { type: 'emoji', emoji: '🙂', bg: '#4d96ff' },
       avatarRev: 0,
       stats: emptyStats(),
+      points: 0,
+      owned: [], // shop item ids
+      tutorialDone: false,
     };
     this.data.users[user.id] = user;
     this.save();
@@ -149,7 +153,9 @@ class Store {
     if (!user) throw new Error('No such user.');
     fs.writeFileSync(this.avatarPath(userId), buffer);
     user.avatarRev = (user.avatarRev || 0) + 1;
+    const frame = user.avatar && user.avatar.frame;
     user.avatar = { type: 'image', url: `/avatars/${userId}.jpg?v=${user.avatarRev}` };
+    if (frame) user.avatar.frame = frame;
     this.save();
     return user;
   }
@@ -193,9 +199,42 @@ class Store {
   }
 
   // ---------- stats ----------
-  recordGame(userId, { won, cardsPlayed = 0, stockPlayed = 0 }) {
+  // ---------- points & shop ----------
+  addPoints(userId, n) {
+    const user = this.getUser(userId);
+    if (!user) return 0;
+    user.points = (user.points || 0) + n;
+    this.save();
+    return user.points;
+  }
+
+  buy(userId, itemId) {
+    const user = this.getUser(userId);
+    if (!user) throw new Error('No such user.');
+    const item = shop.BY_ID[itemId];
+    if (!item) throw new Error('That item does not exist.');
+    user.owned ||= [];
+    if (user.owned.includes(itemId)) throw new Error('You already own that.');
+    if ((user.points || 0) < item.price) throw new Error(`You need ${item.price - (user.points || 0)} more points.`);
+    user.points -= item.price;
+    user.owned.push(itemId);
+    this.save();
+    return user;
+  }
+
+  /** Mark the tutorial as finished; returns true the first time only. */
+  completeTutorial(userId) {
+    const user = this.getUser(userId);
+    if (!user || user.tutorialDone) return false;
+    user.tutorialDone = true;
+    this.save();
+    return true;
+  }
+
+  recordGame(userId, { won, cardsPlayed = 0, stockPlayed = 0, points = 0 }) {
     const user = this.getUser(userId);
     if (!user) return;
+    user.points = (user.points || 0) + points;
     const s = (user.stats ||= emptyStats());
     s.gamesPlayed += 1;
     s.cardsPlayed += cardsPlayed;
@@ -221,6 +260,8 @@ function publicProfile(user) {
     avatar: user.avatar,
     stats: user.stats,
     createdAt: user.createdAt,
+    points: user.points || 0,
+    owned: user.owned || [],
   };
 }
 

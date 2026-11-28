@@ -58,6 +58,28 @@ If you refresh or lose your connection, your browser reconnects you to your seat
 
 If no one can play and there's nothing left to draw, all discard piles are shuffled into a new draw pile so the game never gets stuck.
 
+## Sound, music, chat and celebrations
+
+- **Sound effects** for shuffling, placing and discarding cards, completed piles, your turn, chat messages and buying items. Toggle them with 🔊 in the header. Every sound is generated in the browser with the Web Audio API, so there are no audio files.
+- **Background music** is off by default. Turn it on in **🎨 Style → Music**. Chill is free, and Arcade, Jazz club and Zen garden can be unlocked in the shop.
+- **Chat:** the 💬 button (bottom-left) opens the table chat. It works in the waiting room and during games, and shows an unread count. Messages also pop up briefly over the sender's seat. Messages are plain text, up to 200 characters, and limited to 5 every 10 seconds per player. The last 50 messages are kept while the table exists and are never saved to disk. Computer players say "gg" at the end of a round.
+- **Game log** sits behind the 📜 button in the header.
+- **Winning** plays a fanfare and shows a crown over the winner's avatar, with twinkling stars and confetti.
+
+## Points and the shop
+
+Signed-in players earn points at the end of every round they finish:
+
+| | Points |
+|---|---|
+| Finishing a round | 10 |
+| Winning against at least one person | +100 |
+| Winning against only computer players | +25 (Easy), +50 (Normal), +100 (Hard), based on the toughest opponent |
+| 2nd place (play-on mode, 3+ players) | +40% of the win award |
+| Finishing the tutorial game (once) | +50 |
+
+Spend points in the **🛍️ shop**: open it from the ⭐ points button in the header or from your profile. It sells avatar emoji, gradient avatar backgrounds, animated avatar frames (which also work around photos), 3 new decks (Royal, Candy, Galaxy), 3 new tables (Royal velvet, Aurora, Marble) and 3 music tracks. The original decks and tables stay free. Points and purchases are stored on the server with your account. Avatar items are checked by the server because other players see them. Decks, tables and music are only shown on your own screen.
+
 ## Accounts, avatars and stats
 
 Anyone can play as a guest. Click your avatar (on the home screen or in the top bar) to build an avatar from an emoji and a background colour. For guests, it's saved in that browser only.
@@ -101,6 +123,8 @@ server/store.js   account storage (users.json + avatars/), password hashing, ses
 server/accounts.js  /api/* endpoints: register, login, logout, profile, avatar upload, password
 server/bot.js     computer player strategy (easy / normal / hard)
 server/tutorial.js  scripted opening deal for tutorial mode
+server/shop.js    shop catalog, prices and points rules
+public/audio.js   synthesised sound effects and music (Web Audio API)
 public/           browser client (vanilla HTML/CSS/JS, no build step)
 test/             node:test unit + end-to-end WebSocket tests
 ```

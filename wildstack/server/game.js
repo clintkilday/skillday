@@ -210,6 +210,7 @@ function finishPlayer(game, p) {
 }
 
 function addLog(game, msg) {
+  game.logTotal = (game.logTotal || 0) + 1; // lets clients tell which lines are new (for sounds)
   game.log.push(msg);
   if (game.log.length > 50) game.log.shift();
 }
@@ -376,6 +377,7 @@ function viewFor(game, playerId) {
     places: game.places.map((x, i) => ({ ...x, place: i + 1 })),
     settings: game.settings,
     log: game.log.slice(-15),
+    logTotal: game.logTotal || 0,
   };
 }
 

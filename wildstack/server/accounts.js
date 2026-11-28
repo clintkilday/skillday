@@ -1,6 +1,7 @@
 'use strict';
 // HTTP JSON API for accounts: register, login, logout, profile, avatar photo, password.
 const { publicProfile } = require('./store');
+const shop = require('./shop');
 
 const BODY_LIMIT = 200 * 1024;
 const MAX_AVATAR_BYTES = 80 * 1024;
@@ -12,17 +13,25 @@ function cleanName(name) {
 }
 
 /**
- * Validate a built avatar ({type:'emoji', emoji, bg}). Photo avatars can only be set by
- * uploading through /api/avatar, never passed in directly.
+ * Validate a built avatar ({type:'emoji', emoji, bg, frame?}) against what the player owns.
+ * Free emoji/colours are open to everyone (guests included); shop items need to be owned.
+ * Photo avatars can only be set by uploading through /api/avatar, never passed in directly.
  * Returns a clean avatar object or null.
  */
-function cleanAvatar(a) {
+function cleanAvatar(a, owned = []) {
   if (!a || typeof a !== 'object' || a.type !== 'emoji') return null;
   const emoji = String(a.emoji || '').trim();
-  // A short visible symbol: up to 2 grapheme-ish code points with modifiers (≤ 16 UTF-16 units).
-  if (!emoji || emoji.length > 16 || /[<>&"'\s]/.test(emoji)) return null;
-  const bg = HEX_COLOR.test(String(a.bg)) ? String(a.bg).toLowerCase() : '#4d96ff';
-  return { type: 'emoji', emoji, bg };
+  if (!shop.canUse('emoji', emoji, owned)) return null;
+  const bgIn = String(a.bg || '').toLowerCase();
+  const bg = shop.canUse('bg', bgIn, owned) ? bgIn : shop.FREE.bg[0];
+  const out = { type: 'emoji', emoji, bg };
+  const frame = cleanFrame(a.frame, owned);
+  if (frame) out.frame = frame;
+  return out;
+}
+
+function cleanFrame(f, owned = []) {
+  return f && shop.canUse('frame', String(f), owned) ? String(f) : null;
 }
 
 // Simple fixed-window rate limiter for auth attempts, per IP.
@@ -101,6 +110,8 @@ async function handleApi(req, res, store, hooks = {}) {
         const user = store.register(username, password);
         return json(res, 200, { token: store.createSession(user.id), profile: publicProfile(user) });
       }
+      case 'GET /api/shop':
+        return json(res, 200, shop.catalog());
       case 'POST /api/login': {
         if (rateLimited(ip)) return json(res, 429, { error: 'Too many attempts. Wait a minute and try again.' });
         const { username, password } = await readJson(req);
@@ -125,10 +136,19 @@ async function handleApi(req, res, store, hooks = {}) {
         const patch = {};
         if (body.displayName !== undefined) patch.displayName = cleanName(body.displayName);
         if (body.avatar !== undefined) {
-          const a = cleanAvatar(body.avatar);
-          if (!a) return json(res, 400, { error: 'That avatar is not valid.' });
+          const a = cleanAvatar(body.avatar, user.owned);
+          if (!a) return json(res, 400, { error: 'That avatar is not valid (or not unlocked yet).' });
           patch.avatar = a;
           store.deleteAvatarImage(user.id); // switching back to a built avatar removes the photo
+        }
+        if (body.frame !== undefined) {
+          // Set or clear just the frame, keeping the current emoji/photo.
+          const f = body.frame ? cleanFrame(body.frame, user.owned) : null;
+          if (body.frame && !f) return json(res, 400, { error: 'Unlock that frame in the shop first.' });
+          const base = { ...(patch.avatar || user.avatar) };
+          if (f) base.frame = f;
+          else delete base.frame;
+          patch.avatar = base;
         }
         const updated = store.updateProfile(user.id, patch);
         hooks.onProfileChange?.(updated);
@@ -144,6 +164,11 @@ async function handleApi(req, res, store, hooks = {}) {
         if (!(buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff)) return json(res, 400, { error: 'That is not a JPEG image.' });
         const updated = store.saveAvatarImage(user.id, buf);
         hooks.onProfileChange?.(updated);
+        return json(res, 200, { profile: publicProfile(updated) });
+      }
+      case 'POST /api/buy': {
+        const { itemId } = await readJson(req);
+        const updated = store.buy(user.id, String(itemId || ''));
         return json(res, 200, { profile: publicProfile(updated) });
       }
       case 'POST /api/password': {

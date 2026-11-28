@@ -9,6 +9,7 @@ const { Store, publicProfile } = require('./store');
 const { handleApi, cleanAvatar, cleanName } = require('./accounts');
 const bot = require('./bot');
 const { rigTutorial } = require('./tutorial');
+const shop = require('./shop');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -71,7 +72,7 @@ function broadcastRoom(room) {
 function avatarFor(ws, requested) {
   const user = ws.userId && store.getUser(ws.userId);
   if (user) return user.avatar;
-  return cleanAvatar(requested) || DEFAULT_AVATAR;
+  return cleanAvatar(requested, []) || DEFAULT_AVATAR;
 }
 
 function joinRoom(ws, room, name, token, avatar) {
@@ -103,6 +104,7 @@ function joinRoom(ws, room, name, token, avatar) {
   }
   ws.ctx = { code: room.code, memberId: member.id };
   send(ws, { type: 'joined', code: room.code, playerId: member.id, token: member.token });
+  send(ws, { type: 'chatHistory', messages: room.chat });
   broadcastRoom(room);
 }
 
@@ -126,17 +128,56 @@ function checkRoundOver(room) {
     room.rematch = {};
     // Computer players are always up for another round.
     for (const m of room.members) if (m.isBot) room.rematch[m.id] = true;
+    const wasTutorial = room.tutorial;
     room.tutorial = false; // the coach only runs during the first round
     const w = room.game.places[0];
     if (w) room.wins[w.id] = (room.wins[w.id] || 0) + 1;
-    // Save stats for signed-in players who played this round to the end.
+    // Save stats and award points to signed-in players who played this round to the end.
     for (const p of room.game.players) {
       const m = room.members.find((x) => x.id === p.id);
-      if (m && m.accountId) {
-        store.recordGame(m.accountId, { won: !!w && w.id === p.id, cardsPlayed: p.cardsPlayed, stockPlayed: p.stockPlayed });
+      if (!m || !m.accountId) continue;
+      const place = room.game.places.findIndex((x) => x.id === p.id) + 1 || null;
+      const opponents = room.game.players
+        .filter((o) => o.id !== p.id)
+        .map((o) => room.members.find((x) => x.id === o.id) || { isBot: false });
+      let points = shop.pointsFor({ place, opponents });
+      let tutorialBonus = 0;
+      if (wasTutorial && store.completeTutorial(m.accountId)) tutorialBonus = shop.POINTS.tutorial;
+      points += tutorialBonus;
+      store.recordGame(m.accountId, { won: place === 1, cardsPlayed: p.cardsPlayed, stockPlayed: p.stockPlayed, points });
+      const user = store.getUser(m.accountId);
+      send(m.ws, { type: 'reward', points, tutorialBonus, profile: user ? publicProfile(user) : null });
+    }
+    // Computer players are good sports.
+    for (const m of room.members) {
+      if (!m.isBot) continue;
+      const won = w && w.id === m.id;
+      if (won || Math.random() < 0.5) {
+        const lines = won ? ['Yes! 🎉', 'Got there! gg', 'Victory! 🤖'] : ['gg!', 'Good game!', 'Well played 👏', 'Nice one!'];
+        setTimeout(() => postChat(room, m, lines[Math.floor(Math.random() * lines.length)]), 600 + Math.random() * 1200).unref?.();
       }
     }
   }
+}
+
+// ---------- chat ----------
+const CHAT_MAX = 200;
+const CHAT_HISTORY = 50;
+
+function postChat(room, member, text) {
+  if (!rooms.has(room.code)) return;
+  const message = {
+    id: crypto.randomUUID(),
+    from: member.id,
+    name: member.name,
+    avatar: member.avatar,
+    bot: !!member.isBot,
+    text,
+    at: Date.now(),
+  };
+  room.chat.push(message);
+  if (room.chat.length > CHAT_HISTORY) room.chat.shift();
+  for (const m of room.members) if (m.connected) send(m.ws, { type: 'chat', message });
 }
 
 /**
@@ -225,6 +266,7 @@ function newRoom() {
     wins: {}, // memberId -> rounds won in this room
     botTimer: null,
     tutorial: false,
+    chat: [], // last CHAT_HISTORY messages
   };
   rooms.set(code, room);
   return room;
@@ -269,6 +311,17 @@ function handle(ws, msg) {
       }
       return send(ws, { type: 'auth', ok: !!user, profile: user ? publicProfile(user) : null });
     }
+    case 'chat': {
+      if (!me) return err('You are not in a game.');
+      const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
+      if (!text) return;
+      // At most 5 messages per 10 seconds per player.
+      const now = Date.now();
+      me.chatTimes = (me.chatTimes || []).filter((t) => now - t < 10_000);
+      if (me.chatTimes.length >= 5) return err('Slow down a little: too many messages.');
+      me.chatTimes.push(now);
+      return postChat(ctxRoom, me, text);
+    }
     case 'avatar': {
       // A guest changed their built avatar (signed-in players change it via the profile API).
       if (!me) return;
@@ -276,7 +329,7 @@ function handle(ws, msg) {
         const u = store.getUser(me.accountId);
         if (u) me.avatar = u.avatar;
       } else {
-        const a = cleanAvatar(msg.avatar);
+        const a = cleanAvatar(msg.avatar, []);
         if (!a) return err('That avatar is not valid.');
         me.avatar = a;
       }

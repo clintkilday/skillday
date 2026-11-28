@@ -66,11 +66,25 @@
         break;
       case 'error':
         toast(msg.error);
+        sfx('error');
         // Couldn't rejoin a room we thought we were in (server restarted, room expired): go home.
         if (!me.playerId && me.code) goHome();
         break;
       case 'left':
         goHome();
+        break;
+      case 'chatHistory':
+        chatMessages = msg.messages || [];
+        unread = 0;
+        renderChat();
+        break;
+      case 'chat':
+        onChat(msg.message);
+        break;
+      case 'reward':
+        lastReward = { roundKey: state ? state.room.code + ':' + state.room.round : null, points: msg.points, tutorialBonus: msg.tutorialBonus };
+        if (msg.profile) setProfile(msg.profile);
+        if (state && state.game && state.game.over) renderReward(lastReward.roundKey);
         break;
       case 'auth':
         if (!msg.ok && store.get('ws-session')) {
@@ -92,6 +106,12 @@
     selected = null;
     history.replaceState(null, '', '/');
     $('roomInfo').classList.add('hidden');
+    $('chatFab').classList.add('hidden');
+    $('chatPanel').classList.add('hidden');
+    $('logBtn').classList.add('hidden');
+    $('logPanel').classList.add('hidden');
+    chatMessages = [];
+    lastRoundKey = null;
     showScreen('home');
   }
 
@@ -215,6 +235,9 @@
     { id: 'neon', name: 'Neon' },
     { id: 'vintage', name: 'Vintage' },
     { id: 'pastel', name: 'Pastel' },
+    { id: 'royal', name: 'Royal' },
+    { id: 'candy', name: 'Candy' },
+    { id: 'galaxy', name: 'Galaxy' },
   ];
   const TABLES = [
     { id: 'emerald', name: 'Emerald felt' },
@@ -222,6 +245,9 @@
     { id: 'midnight', name: 'Midnight' },
     { id: 'crimson', name: 'Crimson felt' },
     { id: 'ocean', name: 'Ocean' },
+    { id: 'velvet', name: 'Royal velvet' },
+    { id: 'aurora', name: 'Aurora' },
+    { id: 'marble', name: 'Marble' },
   ];
 
   function applyStyle(deck, table) {
@@ -240,8 +266,11 @@
       const pv = el('div', 'preview');
       pv.dataset.deck = d.id;
       pv.append(backEl(), cardEl(7), cardEl(WILD));
-      b.append(pv, el('div', null, d.name));
-      b.onclick = () => applyStyle(d.id, null);
+      const unlocked = owns('deck', d.id);
+      if (!unlocked) b.classList.add('locked');
+      const it = itemFor('deck', d.id);
+      b.append(pv, el('div', null, d.name + (unlocked || !it ? '' : ` · ⭐${it.price}`)));
+      b.onclick = () => (unlocked ? applyStyle(d.id, null) : openShop('deck'));
       dc.appendChild(b);
     }
     const tc = $('tableChoices');
@@ -250,10 +279,14 @@
       const b = el('button', 'choice' + (document.body.dataset.table === t.id ? ' active' : ''));
       const sw = el('div', 'swatch');
       sw.dataset.table = t.id;
-      b.append(sw, el('div', null, t.name));
-      b.onclick = () => applyStyle(null, t.id);
+      const unlocked = owns('table', t.id);
+      if (!unlocked) b.classList.add('locked');
+      const it = itemFor('table', t.id);
+      b.append(sw, el('div', null, t.name + (unlocked || !it ? '' : ` · ⭐${it.price}`)));
+      b.onclick = () => (unlocked ? applyStyle(null, t.id) : openShop('table'));
       tc.appendChild(b);
     }
+    renderMusicChoices();
   }
 
   function renderHero() {
@@ -266,6 +299,8 @@
   function render() {
     const { room, game } = state;
     $('roomInfo').classList.remove('hidden');
+    $('chatFab').classList.remove('hidden');
+    $('logBtn').classList.toggle('hidden', !game);
     $('roomCode').textContent = room.code;
     const mem = room.members.find((m) => m.id === me.playerId);
     if (mem) $('myName').textContent = mem.name;
@@ -434,6 +469,7 @@
       if (p.id === me.playerId) continue;
       const member = room.members.find((m) => m.id === p.id);
       const box = el('div', 'opp' + (p.id === game.currentPlayerId ? ' active' : ''));
+      box.dataset.id = p.id;
       const name = el('div', 'name');
       name.append(
         avatarEl(member && member.avatar, p.id === game.currentPlayerId && !game.over ? 'turn' : ''),
@@ -582,6 +618,7 @@
 
     prev = snapshot(game);
     runCoach(room, game, mine, myTurn);
+    gameSounds(room, game, myTurn);
 
     // Winner overlay
     const over = $('winner');
@@ -606,6 +643,7 @@
       if (over.classList.contains('hidden')) $('toast').classList.add('hidden');
       renderRoundEnd(room);
       over.classList.remove('hidden');
+      celebrate(room, game);
     } else {
       over.classList.add('hidden');
     }
@@ -692,9 +730,11 @@
       img.alt = '';
       d.appendChild(img);
     } else {
-      d.style.setProperty('--av-bg', a.bg || '#4d96ff');
+      if (/^#[0-9a-f]{6}$/i.test(a.bg || '')) d.style.setProperty('--av-bg', a.bg);
+      else if (a.bg) d.classList.add('bg-' + a.bg); // premium gradient backgrounds
       d.textContent = a.emoji || '🙂';
     }
+    if (a.frame) d.classList.add('frame-' + a.frame);
     return d;
   }
 
@@ -742,6 +782,8 @@
     }
     renderAccountChrome();
     if (!$('accountDlg').classList.contains('hidden')) renderAccount();
+    if (!$('shopDlg').classList.contains('hidden')) renderShop();
+    enforceOwnership();
   }
 
   function renderAccountChrome() {
@@ -750,7 +792,8 @@
     $('accountLabel').textContent = profile ? profile.displayName : 'Sign in';
     $('homeAvatar').replaceChildren(avatarEl(a));
     $('signedInNote').classList.toggle('hidden', !profile);
-    if (profile) $('signedInNote').textContent = `Signed in as ${profile.username}. Your stats are saved after each round.`;
+    if (profile) $('signedInNote').textContent = `Signed in as ${profile.username}. Your stats and points are saved after each round.`;
+    if (typeof renderPoints === 'function') renderPoints();
   }
 
   let authMode = 'login';
@@ -787,18 +830,31 @@
     // avatar editor
     const a = currentAvatar();
     $('avatarPreview').replaceChildren(avatarEl(a, 'xl'));
-    $('emojiGrid').replaceChildren(...EMOJIS.map((e) => {
+    const ownedOf = (kind) => (catalog ? catalog.items.filter((i) => i.kind === kind && owns(kind, i.value)).map((i) => i.value) : []);
+    const emojis = [...EMOJIS, ...ownedOf('emoji')];
+    const colors = [...COLORS, ...ownedOf('bg')];
+    $('emojiGrid').replaceChildren(...emojis.map((e) => {
       const b = el('button', a.type === 'emoji' && a.emoji === e ? 'active' : '', e);
       b.type = 'button';
-      b.onclick = () => saveAvatar({ type: 'emoji', emoji: e, bg: a.type === 'emoji' ? a.bg : COLORS[0] });
+      b.onclick = () => saveAvatar({ type: 'emoji', emoji: e, bg: a.type === 'emoji' ? a.bg : COLORS[0], frame: a.frame });
       return b;
     }));
-    $('colorGrid').replaceChildren(...COLORS.map((c) => {
+    $('colorGrid').replaceChildren(...colors.map((c) => {
       const b = el('button', a.type === 'emoji' && a.bg === c ? 'active' : '');
       b.type = 'button';
-      b.style.background = c;
+      if (c.startsWith('#')) b.style.background = c;
+      else b.className += ' avatar bg-' + c; // gradient swatch
       b.setAttribute('aria-label', 'Background ' + c);
-      b.onclick = () => saveAvatar({ type: 'emoji', emoji: a.type === 'emoji' ? a.emoji : '🙂', bg: c });
+      b.onclick = () => saveAvatar({ type: 'emoji', emoji: a.type === 'emoji' ? a.emoji : '🙂', bg: c, frame: a.frame });
+      return b;
+    }));
+    const frames = ownedOf('frame');
+    $('frameRow').classList.toggle('hidden', !profile || !frames.length);
+    $('frameGrid').replaceChildren(...[null, ...frames].map((f) => {
+      const b = el('button', (a.frame || null) === f ? 'active' : '');
+      b.type = 'button';
+      b.append(avatarEl({ ...a, frame: f || undefined }), el('span', null, f ? f[0].toUpperCase() + f.slice(1) : 'None'));
+      b.onclick = () => setFrame(f);
       return b;
     }));
     $('photoNote').textContent = a.type === 'image' ? 'Using your photo. Pick an emoji to switch back.' : '';
@@ -1152,6 +1208,379 @@
   };
   $('addBotBtn').onclick = () => sendMsg({ type: 'addBot', level: $('botLevel').value });
 
+  // ---------- shop catalog & ownership ----------
+  let catalog = null; // from /api/shop
+  fetch('/api/shop').then((r) => r.json()).then((c) => {
+    catalog = c;
+    enforceOwnership();
+    renderAccountChrome();
+  }).catch(() => {});
+
+  /** Can the current player use this cosmetic? (free, or bought by a signed-in player) */
+  function owns(kind, value) {
+    const free = catalog ? catalog.free[kind] || [] : kind === 'deck' ? ['classic', 'neon', 'vintage', 'pastel'] : kind === 'table' ? ['emerald', 'walnut', 'midnight', 'crimson', 'ocean'] : kind === 'music' ? ['chill'] : [];
+    if (free.includes(value)) return true;
+    if (!profile || !catalog) return false;
+    return catalog.items.some((i) => i.kind === kind && i.value === value && profile.owned.includes(i.id));
+  }
+  function itemFor(kind, value) {
+    return catalog && catalog.items.find((i) => i.kind === kind && i.value === value);
+  }
+
+  /** After signing out (or before the catalog loads), fall back from items you don't own. */
+  function enforceOwnership() {
+    if (!catalog) return;
+    const d = document.body.dataset;
+    if (!owns('deck', d.deck)) applyStyle('classic', null);
+    if (!owns('table', d.table)) applyStyle(null, 'emerald');
+    if (musicTrack() && !owns('music', musicTrack())) setMusic('chill', musicOn());
+  }
+
+  // ---------- sound & music ----------
+  const sfx = (name) => window.WSAudio && WSAudio.play(name);
+  function renderSoundBtn() {
+    const on = store.get('ws-sound') !== 'off';
+    if (window.WSAudio) WSAudio.setSfx(on);
+    $('soundBtn').textContent = on ? '🔊' : '🔇';
+    $('soundBtn').classList.toggle('off', !on);
+    $('soundBtn').setAttribute('aria-pressed', on);
+  }
+  $('soundBtn').onclick = () => {
+    store.set('ws-sound', store.get('ws-sound') === 'off' ? 'on' : 'off');
+    renderSoundBtn();
+    sfx('place');
+  };
+  renderSoundBtn();
+
+  const musicOn = () => store.get('ws-music') === 'on';
+  const musicTrack = () => store.get('ws-music-track') || 'chill';
+  function setMusic(track, on) {
+    if (track) store.set('ws-music-track', track);
+    store.set('ws-music', on ? 'on' : 'off');
+    if (!window.WSAudio) return;
+    if (on) WSAudio.startMusic(musicTrack());
+    else WSAudio.stopMusic();
+    renderMusicChoices();
+  }
+  function renderMusicChoices() {
+    $('musicToggle').checked = musicOn();
+    const tracks = window.WSAudio ? WSAudio.tracks : { chill: 'Chill' };
+    $('musicChoices').replaceChildren(...Object.entries(tracks).map(([id, name]) => {
+      const unlocked = owns('music', id);
+      const b = el('button', (musicTrack() === id ? 'active' : '') + (unlocked ? '' : ' locked'), name);
+      b.type = 'button';
+      b.onclick = () => (unlocked ? setMusic(id, true) : openShop('music'));
+      return b;
+    }));
+  }
+  $('musicToggle').addEventListener('change', (e) => setMusic(null, e.target.checked));
+  // Music can only start after a click/tap (browser rule), so resume it on the first interaction.
+  if (musicOn()) {
+    const kick = () => {
+      if (musicOn() && window.WSAudio && !WSAudio.musicTrack) WSAudio.startMusic(owns('music', musicTrack()) ? musicTrack() : 'chill');
+      window.removeEventListener('pointerdown', kick);
+    };
+    window.addEventListener('pointerdown', kick);
+  }
+
+  /** Play sounds for whatever happened since the last update (based on new log lines). */
+  let lastLogTotal = null;
+  let lastRoundKey = null;
+  let wasMyTurn = false;
+  function gameSounds(room, game, myTurn) {
+    const roundKey = room.code + ':' + room.round;
+    if (roundKey !== lastRoundKey) {
+      // New round: the deck is shuffled and dealt.
+      lastRoundKey = roundKey;
+      lastLogTotal = game.logTotal;
+      if (room.status === 'playing') sfx('shuffle');
+      wasMyTurn = myTurn;
+      if (myTurn) setTimeout(() => sfx('turn'), 900);
+      return;
+    }
+    const fresh = Math.max(0, Math.min(game.log.length, game.logTotal - (lastLogTotal ?? game.logTotal)));
+    lastLogTotal = game.logTotal;
+    const lines = fresh ? game.log.slice(-fresh) : [];
+    let delay = 0;
+    for (const line of lines) {
+      let s = null;
+      if (/ played /.test(line)) s = 'place';
+      else if (/ discarded /.test(line)) s = 'discard';
+      else if (/shuffled/.test(line)) s = 'shuffle';
+      else if (/reached 12/.test(line)) s = 'complete';
+      if (s) {
+        setTimeout(() => sfx(s), delay);
+        delay += 90;
+      }
+    }
+    if (myTurn && !wasMyTurn && !game.over) setTimeout(() => sfx('turn'), delay + 150);
+    wasMyTurn = myTurn;
+  }
+
+  // ---------- celebration ----------
+  let celebrated = null;
+  let lastReward = null; // { roundKey, points, tutorialBonus }
+  function celebrate(room, game) {
+    const key = room.code + ':' + room.round;
+    const w = game.places[0];
+    const iWon = !!w && w.id === me.playerId;
+    const wm = w && room.members.find((m) => m.id === w.id);
+    $('winnerAvatar').replaceChildren(avatarEl(wm ? wm.avatar : null));
+    document.querySelector('.round-end').classList.toggle('lost', !iWon);
+    renderReward(key);
+    if (celebrated === key) return;
+    celebrated = key;
+    if (iWon) {
+      if (window.WSAudio) WSAudio.duck(4);
+      sfx('win');
+      confetti();
+    } else {
+      sfx('lose');
+      confetti(24);
+    }
+  }
+  function renderReward(key) {
+    const line = $('rewardLine');
+    if (lastReward && lastReward.roundKey === key) {
+      line.innerHTML = '';
+      line.append(`⭐ +${lastReward.points} points`);
+      if (lastReward.tutorialBonus) line.appendChild(el('small', null, `Includes a ${lastReward.tutorialBonus}-point bonus for finishing the tutorial!`));
+      line.appendChild(el('small', null, `You now have ${profile ? profile.points : '?'}. Spend them in the 🛍️ shop.`));
+      line.classList.remove('hidden');
+    } else if (!profile) {
+      line.textContent = '';
+      line.appendChild(el('small', null, 'Sign in to earn points for every round and win: spend them on new avatars, decks, tables and music.'));
+      line.classList.remove('hidden');
+    } else line.classList.add('hidden');
+  }
+  function confetti(n = 90) {
+    const box = $('confetti');
+    box.innerHTML = '';
+    const colors = ['#ffd84d', '#ff6b6b', '#6bcb77', '#4d96ff', '#b06bff', '#ff8fd1', '#ffffff'];
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('i');
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = colors[i % colors.length];
+      c.style.setProperty('--dx', (Math.random() * 30 - 15) + 'vw');
+      c.style.setProperty('--rot', (Math.random() * 1080 - 540) + 'deg');
+      c.style.animationDuration = 2.2 + Math.random() * 2 + 's';
+      c.style.animationDelay = Math.random() * 0.8 + 's';
+      if (i % 3 === 0) c.style.borderRadius = '50%';
+      box.appendChild(c);
+    }
+    setTimeout(() => (box.innerHTML = ''), 5500);
+  }
+
+  // ---------- game log (header) ----------
+  function toggleLog(open) {
+    const p = $('logPanel');
+    const show = open ?? p.classList.contains('hidden');
+    // Sit just under the header, however tall it is (it wraps onto two rows on phones).
+    p.style.top = Math.max(8, document.querySelector('.topbar').getBoundingClientRect().bottom + 8) + 'px';
+    p.classList.toggle('hidden', !show);
+    $('logBtn').setAttribute('aria-expanded', show);
+    if (show) $('log').scrollTop = $('log').scrollHeight;
+  }
+  $('logBtn').onclick = (e) => { e.stopPropagation(); toggleLog(); };
+  $('logClose').onclick = () => toggleLog(false);
+  document.addEventListener('click', (e) => {
+    if (!$('logPanel').classList.contains('hidden') && !$('logPanel').contains(e.target) && e.target !== $('logBtn')) toggleLog(false);
+  });
+
+  // ---------- chat ----------
+  let chatMessages = [];
+  let unread = 0;
+  const chatOpen = () => !$('chatPanel').classList.contains('hidden');
+  function renderChat() {
+    const list = $('chatList');
+    list.innerHTML = '';
+    if (!chatMessages.length) list.appendChild(el('li', 'chat-empty', 'No messages yet. Say hi! 👋'));
+    for (const m of chatMessages) {
+      const li = el('li', m.from === me.playerId ? 'mine' : '');
+      const bubble = el('div', 'chat-bubble');
+      bubble.append(el('b', null, m.from === me.playerId ? 'You' : m.name), el('span', null, m.text));
+      li.append(avatarEl(m.avatar), bubble);
+      list.appendChild(li);
+    }
+    list.scrollTop = list.scrollHeight;
+    $('chatBadge').textContent = unread > 9 ? '9+' : String(unread);
+    $('chatBadge').classList.toggle('hidden', unread === 0);
+  }
+  function setChatOpen(open) {
+    $('chatPanel').classList.toggle('hidden', !open);
+    if (open) {
+      unread = 0;
+      renderChat();
+      setTimeout(() => $('chatInput').focus(), 50);
+    }
+  }
+  function onChat(m) {
+    chatMessages.push(m);
+    if (chatMessages.length > 50) chatMessages.shift();
+    if (m.from !== me.playerId) {
+      if (!chatOpen()) unread++;
+      sfx('chat');
+      showSpeech(m);
+    }
+    renderChat();
+  }
+  // Show a speech bubble over the sender's seat for a few seconds.
+  const speechTimers = {};
+  function showSpeech(m) {
+    const box = document.querySelector(`.opp[data-id="${CSS.escape(m.from)}"]`);
+    if (!box) return;
+    box.querySelector('.speech')?.remove();
+    const b = el('div', 'speech', m.text.length > 80 ? m.text.slice(0, 77) + '…' : m.text);
+    box.appendChild(b);
+    clearTimeout(speechTimers[m.from]);
+    speechTimers[m.from] = setTimeout(() => b.remove(), 4500);
+  }
+  $('chatFab').onclick = () => setChatOpen(!chatOpen());
+  $('chatClose').onclick = () => setChatOpen(false);
+  $('chatForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = $('chatInput').value.trim();
+    if (!text) return;
+    sendMsg({ type: 'chat', text });
+    $('chatInput').value = '';
+  });
+
+  // ---------- points chip & shop ----------
+  function renderPoints() {
+    $('pointsValue').textContent = profile ? profile.points : '–';
+    $('pointsChip').title = profile ? `You have ${profile.points} points: spend them in the shop` : 'Sign in to earn points';
+    if ($('profilePoints')) $('profilePoints').textContent = profile ? profile.points : 0;
+  }
+  $('pointsChip').onclick = () => openShop();
+  $('openShopBtn').onclick = () => { closeAccount(); openShop(); };
+
+  let shopTab = 'avatar';
+  function openShop(tab) {
+    if (tab) shopTab = tab;
+    renderShop();
+    $('shopDlg').classList.remove('hidden');
+    $('settings').classList.add('hidden');
+  }
+  const closeShop = () => $('shopDlg').classList.add('hidden');
+  $('shopClose').onclick = closeShop;
+  $('shopDlg').addEventListener('click', (e) => e.target.id === 'shopDlg' && closeShop());
+  document.querySelectorAll('[data-shoptab]').forEach((t) => {
+    t.onclick = () => { shopTab = t.dataset.shoptab; renderShop(); };
+  });
+
+  function itemInUse(item) {
+    const a = currentAvatar();
+    switch (item.kind) {
+      case 'emoji': return a.type === 'emoji' && a.emoji === item.value;
+      case 'bg': return a.type === 'emoji' && a.bg === item.value;
+      case 'frame': return a.frame === item.value;
+      case 'deck': return document.body.dataset.deck === item.value;
+      case 'table': return document.body.dataset.table === item.value;
+      case 'music': return musicOn() && musicTrack() === item.value;
+    }
+    return false;
+  }
+
+  function useItem(item) {
+    const a = currentAvatar();
+    const base = a.type === 'emoji' ? a : { type: 'emoji', emoji: '🙂', bg: COLORS[0] };
+    switch (item.kind) {
+      case 'emoji': return saveAvatar({ ...base, emoji: item.value, frame: a.frame });
+      case 'bg': return saveAvatar({ ...base, bg: item.value, frame: a.frame });
+      case 'frame': return setFrame(item.value);
+      case 'deck': applyStyle(item.value, null); break;
+      case 'table': applyStyle(null, item.value); break;
+      case 'music': setMusic(item.value, true); break;
+    }
+    renderShop();
+  }
+
+  function shopPreview(item) {
+    const pv = el('div', 'preview');
+    const a = currentAvatar();
+    const base = a.type === 'emoji' ? a : { type: 'emoji', emoji: '🙂', bg: COLORS[0] };
+    if (item.kind === 'emoji') pv.appendChild(avatarEl({ ...base, emoji: item.value }));
+    else if (item.kind === 'bg') pv.appendChild(avatarEl({ ...base, bg: item.value }));
+    else if (item.kind === 'frame') pv.appendChild(avatarEl({ ...a, frame: item.value }));
+    else if (item.kind === 'deck') { pv.dataset.deck = item.value; pv.append(backEl(), cardEl(7), cardEl(WILD)); }
+    else if (item.kind === 'table') { const sw = el('div', 'swatch'); sw.dataset.table = item.value; pv.appendChild(sw); }
+    else if (item.kind === 'music') pv.appendChild(el('span', 'music-preview', '🎵'));
+    return pv;
+  }
+
+  function renderShop() {
+    document.querySelectorAll('[data-shoptab]').forEach((t) => t.classList.toggle('active', t.dataset.shoptab === shopTab));
+    $('shopPoints').textContent = profile ? profile.points : 0;
+    const P = catalog ? catalog.points : null;
+    $('shopNote').textContent = profile
+      ? P ? `Earn ${P.finish} points for every round you finish, and up to ${P.win.human} for a win (wins against Easy/Normal computer players earn ${P.win.easy}/${P.win.normal}).` : ''
+      : 'Sign in to earn points and buy items. You can browse everything now.';
+    const grid = $('shopGrid');
+    grid.innerHTML = '';
+    if (!catalog) return grid.appendChild(el('p', 'muted', 'Loading…'));
+    const kinds = shopTab === 'avatar' ? ['emoji', 'bg', 'frame'] : [shopTab];
+    for (const item of catalog.items.filter((i) => kinds.includes(i.kind))) {
+      const owned = profile && profile.owned.includes(item.id);
+      const inUse = owned && itemInUse(item);
+      const card = el('div', 'shop-item' + (owned ? ' owned' : '') + (inUse ? ' inuse' : ''));
+      card.append(shopPreview(item), el('div', 'name', item.name));
+      let btn;
+      if (owned) {
+        btn = el('button', 'btn small', inUse ? '✓ In use' : 'Use');
+        btn.disabled = inUse;
+        btn.onclick = () => useItem(item);
+      } else {
+        btn = el('button', 'btn small', `⭐ ${item.price}`);
+        btn.classList.add('price');
+        if (!profile) {
+          btn.textContent = `⭐ ${item.price}: sign in`;
+          btn.onclick = () => { closeShop(); openAccount(); };
+        } else if (profile.points < item.price) {
+          btn.disabled = true;
+          btn.title = `You need ${item.price - profile.points} more points`;
+        } else btn.onclick = () => buyItem(item);
+      }
+      if (item.kind === 'music') {
+        const pre = el('button', 'btn small ghost', '▶ Preview');
+        pre.onclick = () => previewMusic(item.value, pre);
+        card.appendChild(pre);
+      }
+      card.appendChild(btn);
+      grid.appendChild(card);
+    }
+  }
+
+  let previewTimer = null;
+  function previewMusic(track, btn) {
+    if (!window.WSAudio) return;
+    clearTimeout(previewTimer);
+    WSAudio.startMusic(track);
+    btn.textContent = '♪ Playing…';
+    previewTimer = setTimeout(() => {
+      btn.textContent = '▶ Preview';
+      if (musicOn()) WSAudio.startMusic(owns('music', musicTrack()) ? musicTrack() : 'chill');
+      else WSAudio.stopMusic();
+    }, 8000);
+  }
+
+  async function buyItem(item) {
+    try {
+      const { profile: p } = await api('/api/buy', { itemId: item.id });
+      setProfile(p);
+      sfx('coin');
+      toast(`Unlocked ${item.name}!`, 'info');
+      useItem(item);
+    } catch (e) { toast(e.message); }
+  }
+
+  async function setFrame(frame) {
+    if (!profile) return;
+    try {
+      const { profile: p } = await api('/api/profile', { frame: frame || null });
+      setProfile(p);
+    } catch (e) { toast(e.message); }
+  }
+
   // ---------- wire up controls ----------
   for (const [k, id] of Object.entries(SETUP_INPUTS)) {
     $(id).addEventListener('change', (e) => sendSettings({ [k]: e.target.value }));
@@ -1240,6 +1669,9 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !$('renameDlg').classList.contains('hidden')) return closeRename();
     if (e.key === 'Escape' && !$('accountDlg').classList.contains('hidden')) return closeAccount();
+    if (e.key === 'Escape' && !$('shopDlg').classList.contains('hidden')) return closeShop();
+    if (e.key === 'Escape' && !$('logPanel').classList.contains('hidden')) return toggleLog(false);
+    if (e.key === 'Escape' && chatOpen()) return setChatOpen(false);
     if (e.key === 'Escape' && !$('settings').classList.contains('hidden')) {
       $('settings').classList.add('hidden');
       return;
