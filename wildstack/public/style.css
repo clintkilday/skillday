@@ -496,6 +496,22 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .standings li.me { outline: 1px solid var(--accent); }
 .standings .medal { width: 2em; text-align: center; font-size: 1.15rem; }
 
+/* end of round */
+.round-end { width: min(420px, 100%); max-height: calc(100vh - 32px); overflow: auto; }
+.round-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); font-weight: 700; }
+.round-end h2 { margin: 4px 0 14px; }
+.tally { font-size: 0.88rem; color: var(--muted); margin-bottom: 14px; }
+.tally:empty { display: none; }
+.rematch { border-top: 1px solid var(--glass-line); padding-top: 14px; }
+.rematch h3 { margin: 0 0 12px; font-size: 1.05rem; }
+.rematch-actions { justify-content: center; }
+.rematch-actions .btn.primary { width: auto; flex: 1; }
+.rematch-list { list-style: none; padding: 0; margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.rematch-list li { font-size: 0.82rem; padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.3); color: var(--muted); }
+.rematch-list li.yes { background: rgba(111, 227, 161, 0.18); color: var(--ok); }
+.host-controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
+.spectating .me, .spectating .hand-wrap { display: none; }
+
 /* ============================ Style picker ============================ */
 .settings { width: min(640px, 100%); max-height: calc(100vh - 32px); overflow: auto; text-align: left !important; }
 .settings h3 { margin: 18px 0 10px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }

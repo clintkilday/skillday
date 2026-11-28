@@ -22,6 +22,15 @@ To play with friends on other machines, deploy it anywhere that runs Node 18+ an
 
 Anyone can change the name other players see at any time, including mid-game. Use **Change name** in the waiting room or the ✏️ button in the top bar.
 
+## Playing more rounds
+
+When a round ends, everyone sees the results and is asked **Play another round?**
+
+- **Yes, deal me in**: you stay at the table for the next round.
+- **Quit**: you leave the table and go back to the home screen.
+
+The next round starts automatically, with the same rules, once everyone still connected has answered and at least 2 players have said yes. A disconnected player doesn't hold up the others. The host can also click **Start now with ready players**. Anyone who hasn't answered yet watches that round and is asked again when it ends. New players can join with the invite code between rounds (but not during one), and they watch until the next round starts. The end-of-round screen also shows the round number and how many rounds each player has won. The host can still take everyone back to the waiting room with **Change setup** to adjust the rules.
+
 ## Game setup options
 
 | Setting | Default | Range |

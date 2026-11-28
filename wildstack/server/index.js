@@ -48,6 +48,9 @@ function broadcastRoom(room) {
         hostId: room.hostId,
         status: room.status,
         settings: room.settings,
+        round: room.round,
+        rematch: room.rematch,
+        wins: room.wins,
         members: room.members.map((x) => ({ id: x.id, name: x.name, connected: x.connected })),
       },
       game: room.game ? game.viewFor(room.game, m.id) : null,
@@ -63,7 +66,10 @@ function joinRoom(ws, room, name, token) {
     member.ws = ws;
     member.connected = true;
   } else {
-    if (room.status !== 'lobby') return send(ws, { type: 'error', error: 'That game has already started.' });
+    // New players can join in the lobby, or between rounds (they'll be asked to play the next round).
+    if (room.status === 'playing') {
+      return send(ws, { type: 'error', error: 'A round is in progress. Try again when it ends.' });
+    }
     if (room.members.length >= game.MAX_PLAYERS) return send(ws, { type: 'error', error: 'That game is full.' });
     member = {
       id: crypto.randomUUID(),
@@ -80,17 +86,54 @@ function joinRoom(ws, room, name, token) {
   broadcastRoom(room);
 }
 
+/** Start a round with the given members (in seat order). Returns an error string or null. */
+function startRound(room, members) {
+  if (members.length < game.MIN_PLAYERS) return `Need at least ${game.MIN_PLAYERS} players.`;
+  const problem = game.checkSettings(room.settings, members.length);
+  if (problem) return problem;
+  room.game = game.createGame(members.map((m) => ({ id: m.id, name: m.name })), { settings: room.settings });
+  room.status = 'playing';
+  room.round += 1;
+  room.rematch = {};
+  return null;
+}
+
+/** Call after any move/leave: if the round just ended, mark it finished and credit the winner. */
+function checkRoundOver(room) {
+  if (room.status === 'playing' && room.game && room.game.over) {
+    room.status = 'finished';
+    room.rematch = {};
+    const w = room.game.places[0];
+    if (w) room.wins[w.id] = (room.wins[w.id] || 0) + 1;
+  }
+}
+
+/**
+ * Between rounds: start the next one automatically once every connected member has
+ * said they'll play again (and at least two have).
+ */
+function maybeStartNextRound(room) {
+  if (room.status !== 'finished') return false;
+  const connected = room.members.filter((m) => m.connected);
+  const ready = room.members.filter((m) => room.rematch[m.id]);
+  if (ready.length < game.MIN_PLAYERS || !connected.every((m) => room.rematch[m.id])) return false;
+  return !startRound(room, ready);
+}
+
 function leaveRoom(room, memberId) {
   const idx = room.members.findIndex((m) => m.id === memberId);
   if (idx === -1) return;
   room.members.splice(idx, 1);
+  delete room.rematch[memberId];
+  delete room.wins[memberId];
   if (room.game && room.status === 'playing') {
     game.removePlayer(room.game, memberId);
-    if (room.game.over) room.status = 'finished';
+    checkRoundOver(room);
   }
   if (room.hostId === memberId) room.hostId = room.members[0] ? room.members[0].id : null;
-  if (room.members.length === 0) rooms.delete(room.code);
-  else broadcastRoom(room);
+  if (room.members.length === 0) return rooms.delete(room.code);
+  maybeStartNextRound(room);
+  broadcastRoom(room);
 }
 
 function handle(ws, msg) {
@@ -104,6 +147,9 @@ function handle(ws, msg) {
       const room = {
         code, hostId: null, status: 'lobby', members: [], game: null, lastActive: Date.now(),
         settings: { ...game.DEFAULT_SETTINGS },
+        round: 0,
+        rematch: {}, // memberId -> true once they've said "play again"
+        wins: {}, // memberId -> rounds won in this room
       };
       rooms.set(code, room);
       return joinRoom(ws, room, msg.name, null);
@@ -117,15 +163,9 @@ function handle(ws, msg) {
     case 'start': {
       if (!me) return err('You are not in a game.');
       if (ctxRoom.hostId !== me.id) return err('Only the host can start the game.');
-      if (ctxRoom.status === 'playing') return err('The game is already running.');
-      if (ctxRoom.members.length < game.MIN_PLAYERS) return err(`Need at least ${game.MIN_PLAYERS} players.`);
-      const problem = game.checkSettings(ctxRoom.settings, ctxRoom.members.length);
+      if (ctxRoom.status !== 'lobby') return err('The game is already running.');
+      const problem = startRound(ctxRoom, ctxRoom.members);
       if (problem) return err(problem);
-      ctxRoom.game = game.createGame(
-        ctxRoom.members.map((m) => ({ id: m.id, name: m.name })),
-        { settings: ctxRoom.settings },
-      );
-      ctxRoom.status = 'playing';
       return broadcastRoom(ctxRoom);
     }
     case 'settings': {
@@ -149,7 +189,7 @@ function handle(ws, msg) {
       if (!me || !ctxRoom.game || ctxRoom.status !== 'playing') return err('No game in progress.');
       const res = game.applyMove(ctxRoom.game, me.id, msg.source, msg.target);
       if (!res.ok) return err(res.error);
-      if (ctxRoom.game.over) ctxRoom.status = 'finished';
+      checkRoundOver(ctxRoom);
       return broadcastRoom(ctxRoom);
     }
     case 'pass': {
@@ -158,13 +198,37 @@ function handle(ws, msg) {
       if (!res.ok) return err(res.error);
       return broadcastRoom(ctxRoom);
     }
+    case 'rematch': {
+      // A player answers "play another round?" at the end of a round.
+      if (!me) return err('You are not in a game.');
+      if (ctxRoom.status !== 'finished') return err('The round is still being played.');
+      if (msg.join === false) {
+        leaveRoom(ctxRoom, me.id);
+        ws.ctx = null;
+        return send(ws, { type: 'left' });
+      }
+      ctxRoom.rematch[me.id] = true;
+      maybeStartNextRound(ctxRoom);
+      return broadcastRoom(ctxRoom);
+    }
+    case 'nextRound': {
+      // Host starts the next round now with everyone who has said yes; the rest sit this one out.
+      if (!me) return err('You are not in a game.');
+      if (ctxRoom.hostId !== me.id) return err('Only the host can do that.');
+      if (ctxRoom.status !== 'finished') return err('The round is still being played.');
+      const ready = ctxRoom.members.filter((m) => ctxRoom.rematch[m.id]);
+      const problem = startRound(ctxRoom, ready);
+      if (problem) return err(problem);
+      return broadcastRoom(ctxRoom);
+    }
     case 'lobby': {
-      // Host returns everyone to the lobby for a rematch.
+      // Host takes everyone back to the waiting room (e.g. to change the setup).
       if (!me) return err('You are not in a game.');
       if (ctxRoom.hostId !== me.id) return err('Only the host can do that.');
       if (ctxRoom.status !== 'finished') return err('The game is still running.');
       ctxRoom.status = 'lobby';
       ctxRoom.game = null;
+      ctxRoom.rematch = {};
       return broadcastRoom(ctxRoom);
     }
     case 'leave': {
@@ -244,6 +308,8 @@ wss.on('connection', (ws) => {
         if (!m.connected && room.status === 'lobby') leaveRoom(room, m.id);
       }, 30_000);
     }
+    // Between rounds, don't let a dropped connection hold up everyone else.
+    maybeStartNextRound(room);
     broadcastRoom(room);
   });
 });

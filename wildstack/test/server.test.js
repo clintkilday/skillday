@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const WebSocket = require('ws');
-const { server, wss } = require('../server/index');
+const { server, wss, rooms } = require('../server/index');
 
 function client(port) {
   const ws = new WebSocket(`ws://localhost:${port}/ws`);
@@ -86,7 +86,7 @@ test('create, join by code, start, play a turn, reconnect', async () => {
 
     // Late joiner is refused
     bad.send({ type: 'join', code: joined.code, name: 'Late' });
-    assert.match((await bad.next((m) => m.type === 'error')).error, /started/);
+    assert.match((await bad.next((m) => m.type === 'error')).error, /in progress/);
 
     // Current player discards to end their turn
     const clients = { [joined.playerId]: host, [j2.playerId]: p2 };
@@ -115,6 +115,96 @@ test('create, join by code, start, play a turn, reconnect', async () => {
     [host, p3, bad, p2b].forEach((c) => c.ws.close());
   } finally {
     for (const c of wss.clients) c.terminate();
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  }
+});
+
+test('play another round: opt in, quit, auto-start, host start-now, join between rounds', async () => {
+  await new Promise((r) => server.listen(0, r));
+  const port = server.address().port;
+  try {
+    const [a, b, c] = [client(port), client(port), client(port)];
+    await Promise.all([a.open(), b.open(), c.open()]);
+    a.send({ type: 'create', name: 'A' });
+    const ja = await a.next((m) => m.type === 'joined');
+    b.send({ type: 'join', code: ja.code, name: 'B' });
+    const jb = await b.next((m) => m.type === 'joined');
+    c.send({ type: 'join', code: ja.code, name: 'C' });
+    const jc = await c.next((m) => m.type === 'joined');
+    a.send({ type: 'start' });
+    await a.next((m) => m.type === 'state' && m.room.status === 'playing');
+    const room = rooms.get(ja.code);
+    const byId = { [ja.playerId]: a, [jb.playerId]: b, [jc.playerId]: c };
+
+    // Finish round 1: give the current player a 1-card stockpile and play it.
+    const finish = async () => {
+      const cur = room.game.players[room.game.turn];
+      cur.stock = ['W'];
+      const idx = room.game.build.findIndex((p) => p.length < 12);
+      [a, b, c].forEach((x) => x.drain());
+      byId[cur.id].send({ type: 'move', source: { type: 'stock' }, target: { type: 'build', index: idx } });
+      await a.next((m) => m.type === 'state' && m.room.status === 'finished');
+      return cur.id;
+    };
+    const w1 = await finish();
+    assert.strictEqual(room.wins[w1], 1);
+    assert.strictEqual(room.round, 1);
+
+    // Can't opt in while playing; can now. C quits and is removed.
+    c.send({ type: 'rematch', join: false });
+    assert.strictEqual((await c.next((m) => m.type === 'left')).type, 'left');
+    assert.ok(!room.members.some((m) => m.id === jc.playerId));
+
+    // A says yes: round must not start yet (B hasn't answered).
+    a.send({ type: 'rematch', join: true });
+    await b.next((m) => m.type === 'state' && m.room.rematch[ja.playerId]);
+    assert.strictEqual(room.status, 'finished');
+
+    // B says yes -> everyone connected answered -> round 2 auto-starts with A and B.
+    b.send({ type: 'rematch', join: true });
+    const st2 = await a.next((m) => m.type === 'state' && m.room.status === 'playing');
+    assert.strictEqual(st2.room.round, 2);
+    assert.strictEqual(st2.game.players.length, 2);
+    assert.deepStrictEqual(st2.room.rematch, {});
+
+    // Late joiner is refused mid-round...
+    const d = client(port);
+    await d.open();
+    d.send({ type: 'join', code: ja.code, name: 'D' });
+    assert.match((await d.next((m) => m.type === 'error')).error, /in progress/);
+
+    // ...but allowed between rounds, and can sit out while the host starts early.
+    const w2 = await finish();
+    d.send({ type: 'join', code: ja.code, name: 'D' });
+    const jd = await d.next((m) => m.type === 'joined');
+    const ds = await d.next((m) => m.type === 'state');
+    assert.strictEqual(ds.room.status, 'finished');
+    a.send({ type: 'rematch', join: true });
+    b.send({ type: 'rematch', join: true });
+    await a.next((m) => m.type === 'state' && m.room.rematch[jb.playerId]);
+    assert.strictEqual(room.status, 'finished', 'D has not answered, so no auto-start');
+
+    b.send({ type: 'nextRound' });
+    assert.match((await b.next((m) => m.type === 'error')).error, /host/i);
+    a.send({ type: 'nextRound' });
+    const st3 = await d.next((m) => m.type === 'state' && m.room.status === 'playing');
+    assert.strictEqual(st3.room.round, 3);
+    assert.ok(!st3.game.players.some((p) => p.id === jd.playerId), 'D sits this round out');
+    assert.strictEqual(room.wins[w2], w2 === w1 ? 2 : 1, 'round 2 win is tallied');
+
+    // A disconnected player who hasn't answered doesn't block the auto-start.
+    await finish();
+    d.ws.close();
+    await a.next((m) => m.type === 'state' && m.room.members.some((x) => x.id === jd.playerId && !x.connected));
+    a.send({ type: 'rematch', join: true });
+    b.send({ type: 'rematch', join: true });
+    const st4 = await a.next((m) => m.type === 'state' && m.room.status === 'playing');
+    assert.strictEqual(st4.room.round, 4);
+
+    [a, b].forEach((x) => x.ws.close());
+  } finally {
+    for (const x of wss.clients) x.terminate();
     server.closeAllConnections();
     await new Promise((r) => server.close(r));
   }

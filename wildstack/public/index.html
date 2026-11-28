@@ -144,11 +144,24 @@
     </details>
 
     <div id="winner" class="overlay hidden">
-      <div class="panel">
+      <div class="panel round-end">
+        <div id="roundLabel" class="round-label"></div>
         <h2 id="winnerText"></h2>
         <ol id="standings" class="standings hidden"></ol>
-        <button id="againBtn" class="btn primary hidden">Back to lobby</button>
-        <p id="againWait" class="muted hidden">Waiting for the host…</p>
+        <div id="tally" class="tally"></div>
+        <div class="rematch">
+          <h3>Play another round?</h3>
+          <div id="rematchAsk" class="row gap rematch-actions">
+            <button id="quitBtn" class="btn">Quit</button>
+            <button id="playAgainBtn" class="btn primary">Yes, deal me in</button>
+          </div>
+          <p id="rematchWaiting" class="muted hidden">You're in! The next round starts when everyone has answered.</p>
+          <ul id="rematchList" class="rematch-list"></ul>
+          <div id="hostRoundControls" class="host-controls hidden">
+            <button id="startNowBtn" class="btn small">Start now with ready players</button>
+            <button id="toLobbyBtn" class="btn small ghost">Change setup (back to lobby)</button>
+          </div>
+        </div>
       </div>
     </div>
   </main>

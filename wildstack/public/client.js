@@ -372,11 +372,15 @@
   }
 
   function renderGame(room, game) {
-    const mine = game.players.find((p) => p.id === me.playerId);
-    if (!mine) {
+    let mine = game.players.find((p) => p.id === me.playerId);
+    if (!room.members.some((m) => m.id === me.playerId)) {
       // We were removed (left on another tab, etc.)
       return goHome();
     }
+    // Not dealt into this round (joined between rounds or sat it out): watch it instead.
+    const spectating = !mine;
+    $('table').classList.toggle('spectating', spectating);
+    if (spectating) mine = { id: me.playerId, place: null, stockTop: null, stockCount: 0, discards: [] };
     const myPlace = mine.place;
     const myTurn = game.currentPlayerId === me.playerId && !game.over && !myPlace;
 
@@ -466,6 +470,8 @@
     const cur = game.players.find((p) => p.id === game.currentPlayerId);
     if (game.over) {
       status.textContent = '';
+    } else if (spectating) {
+      status.textContent = `👀 Watching this round (${cur.name}'s turn). You'll be asked to join the next one.`;
     } else if (myPlace) {
       status.textContent = `${MEDAL[myPlace] || ''} You finished ${ordinal(myPlace)}! Watching ${cur.name}'s turn…`.trim();
     } else if (myTurn) {
@@ -548,12 +554,49 @@
       }
       list.classList.toggle('hidden', game.places.length < 2);
       if (over.classList.contains('hidden')) $('toast').classList.add('hidden');
-      const isHost = room.hostId === me.playerId;
-      $('againBtn').classList.toggle('hidden', !isHost);
-      $('againWait').classList.toggle('hidden', isHost);
+      renderRoundEnd(room);
       over.classList.remove('hidden');
     } else {
       over.classList.add('hidden');
+    }
+  }
+
+  function renderRoundEnd(room) {
+    const isHost = room.hostId === me.playerId;
+    $('roundLabel').textContent = `Round ${room.round} complete`;
+
+    // Running tally of rounds won in this room
+    const tallied = room.members
+      .map((m) => ({ name: m.id === me.playerId ? 'You' : m.name, w: room.wins[m.id] || 0 }))
+      .sort((a, b) => b.w - a.w);
+    $('tally').textContent = room.round > 1 || tallied.some((t) => t.w > 1)
+      ? 'Rounds won: ' + tallied.map((t) => `${t.name} ${t.w}`).join(' · ')
+      : '';
+
+    const iAmIn = !!room.rematch[me.playerId];
+    $('rematchAsk').classList.toggle('hidden', iAmIn);
+    $('rematchWaiting').classList.toggle('hidden', !iAmIn);
+
+    const list = $('rematchList');
+    list.innerHTML = '';
+    for (const m of room.members) {
+      const yes = !!room.rematch[m.id];
+      const who = m.id === me.playerId ? 'You' : m.name;
+      const label = yes ? `✓ ${who}` : m.connected ? `… ${who}` : `${who} (offline)`;
+      list.appendChild(el('li', yes ? 'yes' : '', label));
+    }
+
+    const ready = room.members.filter((m) => room.rematch[m.id]).length;
+    const everyone = room.members.length;
+    $('hostRoundControls').classList.toggle('hidden', !isHost);
+    $('startNowBtn').disabled = ready < 2;
+    $('startNowBtn').textContent = ready < 2
+      ? 'Need 2 ready players to start'
+      : ready === everyone ? `Start round ${room.round + 1}` : `Start now with ${ready} ready players`;
+    if (iAmIn) {
+      $('rematchWaiting').textContent = ready < 2
+        ? "You're in! Waiting for at least one more player…"
+        : "You're in! The next round starts when everyone has answered.";
     }
   }
 
@@ -649,7 +692,12 @@
   $('codeInput').addEventListener('keydown', (e) => e.key === 'Enter' && $('joinBtn').click());
   $('startBtn').onclick = () => sendMsg({ type: 'start' });
   $('passBtn').onclick = () => sendMsg({ type: 'pass' });
-  $('againBtn').onclick = () => sendMsg({ type: 'lobby' });
+  $('playAgainBtn').onclick = () => sendMsg({ type: 'rematch', join: true });
+  $('quitBtn').onclick = () => {
+    if (confirm('Quit and leave this table?')) sendMsg({ type: 'rematch', join: false });
+  };
+  $('startNowBtn').onclick = () => sendMsg({ type: 'nextRound' });
+  $('toLobbyBtn').onclick = () => sendMsg({ type: 'lobby' });
   $('leaveBtn').onclick = () => {
     if (confirm('Leave this game?')) sendMsg({ type: 'leave' });
   };
