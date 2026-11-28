@@ -47,6 +47,7 @@ function broadcastRoom(room) {
         code: room.code,
         hostId: room.hostId,
         status: room.status,
+        settings: room.settings,
         members: room.members.map((x) => ({ id: x.id, name: x.name, connected: x.connected })),
       },
       game: room.game ? game.viewFor(room.game, m.id) : null,
@@ -100,7 +101,10 @@ function handle(ws, msg) {
   switch (msg.type) {
     case 'create': {
       const code = makeCode();
-      const room = { code, hostId: null, status: 'lobby', members: [], game: null, lastActive: Date.now() };
+      const room = {
+        code, hostId: null, status: 'lobby', members: [], game: null, lastActive: Date.now(),
+        settings: { ...game.DEFAULT_SETTINGS },
+      };
       rooms.set(code, room);
       return joinRoom(ws, room, msg.name, null);
     }
@@ -115,8 +119,30 @@ function handle(ws, msg) {
       if (ctxRoom.hostId !== me.id) return err('Only the host can start the game.');
       if (ctxRoom.status === 'playing') return err('The game is already running.');
       if (ctxRoom.members.length < game.MIN_PLAYERS) return err(`Need at least ${game.MIN_PLAYERS} players.`);
-      ctxRoom.game = game.createGame(ctxRoom.members.map((m) => ({ id: m.id, name: m.name })));
+      const problem = game.checkSettings(ctxRoom.settings, ctxRoom.members.length);
+      if (problem) return err(problem);
+      ctxRoom.game = game.createGame(
+        ctxRoom.members.map((m) => ({ id: m.id, name: m.name })),
+        { settings: ctxRoom.settings },
+      );
       ctxRoom.status = 'playing';
+      return broadcastRoom(ctxRoom);
+    }
+    case 'settings': {
+      if (!me) return err('You are not in a game.');
+      if (ctxRoom.hostId !== me.id) return err('Only the host can change the game setup.');
+      if (ctxRoom.status === 'playing') return err('You can only change the setup between games.');
+      ctxRoom.settings = game.normalizeSettings({ ...ctxRoom.settings, ...(msg.settings || {}) });
+      return broadcastRoom(ctxRoom);
+    }
+    case 'rename': {
+      if (!me) return err('You are not in a game.');
+      const name = cleanName(msg.name);
+      if (ctxRoom.members.some((m) => m.id !== me.id && m.name.toLowerCase() === name.toLowerCase())) {
+        return err(`Someone here is already called ${name}.`);
+      }
+      me.name = name;
+      if (ctxRoom.game) game.renamePlayer(ctxRoom.game, me.id, name);
       return broadcastRoom(ctxRoom);
     }
     case 'move': {

@@ -13,17 +13,52 @@
 //    hand card onto one of your discard piles.
 
 const WILD = 'W';
-const HAND_SIZE = 5;
 const BUILD_PILES = 4;
-const DISCARD_PILES = 4;
 const MAX_VALUE = 12;
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 6;
 
-function buildDeck() {
+// Host-configurable settings. stockSize 0 means "auto" (30 for 2-4 players, 20 for 5-6).
+const DEFAULT_SETTINGS = Object.freeze({ wilds: 18, copies: 12, handSize: 5, stockSize: 0, discardPiles: 4 });
+const SETTING_LIMITS = Object.freeze({
+  wilds: [0, 60],
+  copies: [4, 24],
+  handSize: [3, 10],
+  stockSize: [0, 50],
+  discardPiles: [1, 6],
+});
+
+/** Coerce arbitrary input into valid, clamped integer settings. */
+function normalizeSettings(input = {}) {
+  const out = {};
+  for (const [k, [lo, hi]] of Object.entries(SETTING_LIMITS)) {
+    const n = Math.round(Number(input[k]));
+    out[k] = Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : DEFAULT_SETTINGS[k];
+  }
+  // stockSize: 0 (auto) or at least 5
+  if (out.stockSize > 0 && out.stockSize < 5) out.stockSize = 5;
+  return out;
+}
+
+function deckSize(settings) {
+  return MAX_VALUE * settings.copies + settings.wilds;
+}
+
+/** Return an error message if these settings can't deal a game for playerCount, else null. */
+function checkSettings(settings, playerCount) {
+  const stock = settings.stockSize || stockSizeFor(playerCount);
+  const needed = playerCount * (stock + settings.handSize) + settings.handSize; // + a refill's worth
+  const have = deckSize(settings);
+  if (needed > have) {
+    return `The deck has ${have} cards, but ${playerCount} players with ${stock}-card stockpiles and ${settings.handSize}-card hands need at least ${needed}. Add cards or lower the stockpile size.`;
+  }
+  return null;
+}
+
+function buildDeck(settings = DEFAULT_SETTINGS) {
   const deck = [];
-  for (let v = 1; v <= MAX_VALUE; v++) for (let i = 0; i < 12; i++) deck.push(v);
-  for (let i = 0; i < 18; i++) deck.push(WILD);
+  for (let v = 1; v <= MAX_VALUE; v++) for (let i = 0; i < settings.copies; i++) deck.push(v);
+  for (let i = 0; i < settings.wilds; i++) deck.push(WILD);
   return deck;
 }
 
@@ -42,21 +77,24 @@ function stockSizeFor(playerCount) {
 /**
  * Create a new game.
  * @param {{id:string,name:string}[]} players in seat order
- * @param {{rng?:Function, stockSize?:number}} opts
+ * @param {{rng?:Function, settings?:object}} opts
  */
 function createGame(players, opts = {}) {
   if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) {
     throw new Error(`Need ${MIN_PLAYERS}-${MAX_PLAYERS} players`);
   }
   const rng = opts.rng || Math.random;
-  const draw = shuffle(buildDeck(), rng);
-  const stockSize = opts.stockSize || stockSizeFor(players.length);
+  const settings = normalizeSettings({ ...DEFAULT_SETTINGS, ...(opts.settings || {}) });
+  const problem = checkSettings(settings, players.length);
+  if (problem) throw new Error(problem);
+  const draw = shuffle(buildDeck(settings), rng);
+  const stockSize = settings.stockSize || stockSizeFor(players.length);
   const seats = players.map((p) => ({
     id: p.id,
     name: p.name,
     stock: draw.splice(0, stockSize), // last element is the top card
     hand: [],
-    discards: Array.from({ length: DISCARD_PILES }, () => []),
+    discards: Array.from({ length: settings.discardPiles }, () => []),
   }));
   const game = {
     players: seats,
@@ -64,10 +102,16 @@ function createGame(players, opts = {}) {
     draw,
     completed: [],
     turn: Math.floor(rng() * seats.length),
+    settings: { ...settings, stockSize },
     winner: null,
     rng,
     log: [],
   };
+  addLog(
+    game,
+    `Game started: ${deckSize(settings)}-card deck, ${settings.wilds} wilds, ` +
+      `${stockSize}-card stockpiles, hands of ${settings.handSize}, ${settings.discardPiles} discard piles.`,
+  );
   startTurn(game);
   return game;
 }
@@ -90,7 +134,7 @@ function drawCards(game, player, n) {
 
 function startTurn(game) {
   const p = currentPlayer(game);
-  drawCards(game, p, HAND_SIZE - p.hand.length);
+  drawCards(game, p, game.settings.handSize - p.hand.length);
   addLog(game, `${p.name}'s turn.`);
 }
 
@@ -165,7 +209,7 @@ function applyMove(game, playerId, source, target) {
       addLog(game, `🎉 ${p.name} emptied their stockpile and wins!`);
       return { ok: true };
     }
-    if (p.hand.length === 0) drawCards(game, p, HAND_SIZE);
+    if (p.hand.length === 0) drawCards(game, p, game.settings.handSize);
     return { ok: true };
   }
 
@@ -194,6 +238,14 @@ function passTurn(game, playerId) {
   game.turn = (game.turn + 1) % game.players.length;
   startTurn(game);
   return { ok: true };
+}
+
+/** Change a player's display name mid-game. */
+function renamePlayer(game, playerId, name) {
+  const p = game.players.find((x) => x.id === playerId);
+  if (!p || p.name === name) return;
+  addLog(game, `${p.name} is now ${name}.`);
+  p.name = name;
 }
 
 /** Remove a player mid-game (e.g. they left). Their cards go to the completed pile. */
@@ -232,13 +284,19 @@ function viewFor(game, playerId) {
     drawCount: game.draw.length,
     currentPlayerId: currentPlayer(game).id,
     winner: game.winner,
+    settings: game.settings,
     log: game.log.slice(-15),
   };
 }
 
 module.exports = {
   WILD,
-  HAND_SIZE,
+  DEFAULT_SETTINGS,
+  SETTING_LIMITS,
+  normalizeSettings,
+  checkSettings,
+  deckSize,
+  renamePlayer,
   MIN_PLAYERS,
   MAX_PLAYERS,
   buildDeck,

@@ -56,11 +56,33 @@ test('create, join by code, start, play a turn, reconnect', async () => {
     p2.send({ type: 'start' });
     assert.match((await p2.next((m) => m.type === 'error')).error, /host/i);
 
+    // Non-host can't change setup; host can, and everyone sees it
+    p2.send({ type: 'settings', settings: { handSize: 7 } });
+    assert.match((await p2.next((m) => m.type === 'error')).error, /host/i);
+    host.send({ type: 'settings', settings: { handSize: 7, wilds: 30, stockSize: 15 } });
+    const set = await p3.next((m) => m.type === 'state' && m.room.settings.handSize === 7);
+    assert.strictEqual(set.room.settings.wilds, 30);
+    assert.strictEqual(set.room.settings.stockSize, 15);
+
+    // Rename in the lobby
+    p3.send({ type: 'rename', name: 'Real Name' });
+    await host.next((m) => m.type === 'state' && m.room.members.some((x) => x.name === 'Real Name'));
+    p2.send({ type: 'rename', name: 'real name' });
+    assert.match((await p2.next((m) => m.type === 'error')).error, /already/);
+
     [host, p2, p3].forEach((c) => c.drain());
     host.send({ type: 'start' });
     const st = await host.next((m) => m.type === 'state' && m.game);
     assert.strictEqual(st.game.players.length, 3);
     assert.strictEqual(st.room.status, 'playing');
+    assert.strictEqual(st.game.players[0].stockCount, 15);
+    assert.strictEqual(st.game.settings.handSize, 7);
+
+    // Rename mid-game shows up in the game state for everyone
+    host.send({ type: 'rename', name: 'Hosty McHost' });
+    const rn = await p2.next((m) => m.type === 'state' && m.game && m.game.players.some((x) => x.name === 'Hosty McHost'));
+    assert.ok(rn.game.log.some((l) => l.includes('is now Hosty McHost')));
+    [host, p2, p3].forEach((c) => c.drain());
 
     // Late joiner is refused
     bad.send({ type: 'join', code: joined.code, name: 'Late' });

@@ -54,6 +54,7 @@
         me = { playerId: msg.playerId, code: msg.code };
         store.set('ws-token-' + msg.code, msg.token);
         store.set('ws-last-room', msg.code);
+        $('toast').classList.add('hidden');
         history.replaceState(null, '', '/join/' + msg.code);
         break;
       case 'state':
@@ -254,6 +255,8 @@
     const { room, game } = state;
     $('roomInfo').classList.remove('hidden');
     $('roomCode').textContent = room.code;
+    const mem = room.members.find((m) => m.id === me.playerId);
+    if (mem) $('myName').textContent = mem.name;
 
     if (room.status === 'lobby' || !game) {
       prev = null;
@@ -274,14 +277,79 @@
       if (m.id === room.hostId) name.appendChild(el('span', 'tag', 'host'));
       if (!m.connected) name.appendChild(el('span', 'tag off', 'offline'));
       li.appendChild(name);
+      if (m.id === me.playerId) {
+        const edit = el('button', 'edit', 'Change name');
+        edit.onclick = openRename;
+        li.appendChild(edit);
+      }
       list.appendChild(li);
     }
     const isHost = room.hostId === me.playerId;
+    const problem = settingsProblem(room.settings, Math.max(2, room.members.length));
+    renderSetup(room, isHost, problem);
     $('startBtn').classList.toggle('hidden', !isHost);
-    $('startBtn').disabled = room.members.length < 2;
-    $('startBtn').textContent = room.members.length < 2 ? 'Need at least 2 players' : `Start game (${room.members.length} players)`;
+    $('startBtn').disabled = room.members.length < 2 || !!problem;
+    $('startBtn').textContent = room.members.length < 2
+      ? 'Need at least 2 players'
+      : problem ? 'Fix the game setup to start' : `Start game (${room.members.length} players)`;
     $('waitHost').classList.toggle('hidden', isHost);
   }
+
+  // ---------- game setup (host-editable rules) ----------
+  const SETUP_INPUTS = { wilds: 'setWilds', copies: 'setCopies', handSize: 'setHand', stockSize: 'setStock', discardPiles: 'setDiscards' };
+  const PRESETS = {
+    standard: { wilds: 18, copies: 12, handSize: 5, stockSize: 0, discardPiles: 4 },
+    quick: { wilds: 18, copies: 12, handSize: 5, stockSize: 10, discardPiles: 4 },
+    long: { wilds: 24, copies: 16, handSize: 5, stockSize: 40, discardPiles: 4 },
+    chaos: { wilds: 48, copies: 12, handSize: 7, stockSize: 0, discardPiles: 4 },
+  };
+
+  // Mirrors the server's check so the host sees problems before pressing Start.
+  function settingsProblem(st, players) {
+    const stock = st.stockSize || (players <= 4 ? 30 : 20);
+    const have = 12 * st.copies + st.wilds;
+    const needed = players * (stock + st.handSize) + st.handSize;
+    return needed > have
+      ? `Not enough cards: ${players} players need at least ${needed}, but the deck has ${have}. Add cards or shrink the stockpiles.`
+      : null;
+  }
+
+  function renderSetup(room, isHost, problem) {
+    const st = room.settings;
+    const panel = document.querySelector('.setup');
+    panel.classList.toggle('readonly', !isHost);
+    $('setupNote').textContent = isHost
+      ? 'You are the host. Choose the rules, then start the game.'
+      : 'The host chooses these rules.';
+    for (const [k, id] of Object.entries(SETUP_INPUTS)) {
+      const input = $(id);
+      input.readOnly = !isHost;
+      // Don't overwrite a value the host is in the middle of typing.
+      if (document.activeElement !== input) input.value = st[k];
+    }
+    const players = room.members.length;
+    const stock = st.stockSize || (Math.max(2, players) <= 4 ? 30 : 20);
+    const total = 12 * st.copies + st.wilds;
+    const sum = $('deckSummary');
+    sum.classList.toggle('bad', !!problem);
+    sum.textContent = problem ||
+      `Deck: ${total} cards (${12 * st.copies} numbered + ${st.wilds} wild). ` +
+      `Each player gets a ${stock}-card stockpile${st.stockSize ? '' : ' (auto)'}, ` +
+      `draws up to ${st.handSize} cards per turn, and has ${st.discardPiles} discard pile${st.discardPiles === 1 ? '' : 's'}.`;
+  }
+
+  function sendSettings(patch) {
+    sendMsg({ type: 'settings', settings: patch });
+  }
+
+  function openRename() {
+    const mem = state && state.room.members.find((m) => m.id === me.playerId);
+    $('renameInput').value = mem ? mem.name : playerName();
+    $('renameDlg').classList.remove('hidden');
+    $('renameInput').focus();
+    $('renameInput').select();
+  }
+  function closeRename() { $('renameDlg').classList.add('hidden'); }
 
   function canPlay(card, pile) {
     if (card === undefined || card === null) return false;
@@ -476,6 +544,33 @@
   }
 
   // ---------- wire up controls ----------
+  for (const [k, id] of Object.entries(SETUP_INPUTS)) {
+    $(id).addEventListener('change', (e) => sendSettings({ [k]: e.target.value }));
+    $(id).addEventListener('keydown', (e) => e.key === 'Enter' && e.target.blur());
+  }
+  document.querySelectorAll('[data-step]').forEach((b) => {
+    b.addEventListener('click', (e) => {
+      e.preventDefault();
+      const [k, d] = b.dataset.step.split(':');
+      const cur = state ? Number(state.room.settings[k]) : 0;
+      sendSettings({ [k]: cur + Number(d) });
+    });
+  });
+  document.querySelectorAll('[data-preset]').forEach((b) => {
+    b.onclick = () => sendSettings(PRESETS[b.dataset.preset]);
+  });
+  $('renameBtn').onclick = openRename;
+  $('renameCancel').onclick = closeRename;
+  $('renameDlg').addEventListener('click', (e) => e.target.id === 'renameDlg' && closeRename());
+  $('renameForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const n = $('renameInput').value.trim();
+    if (!n) return toast('Enter a name.');
+    store.set('ws-name', n);
+    $('nameInput').value = n;
+    sendMsg({ type: 'rename', name: n });
+    closeRename();
+  });
   applyStyle(store.get('ws-deck') || 'classic', store.get('ws-table') || 'emerald');
   renderHero();
   $('styleBtn').onclick = () => {
@@ -528,6 +623,7 @@
     }
   };
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('renameDlg').classList.contains('hidden')) return closeRename();
     if (e.key === 'Escape' && !$('settings').classList.contains('hidden')) {
       $('settings').classList.add('hidden');
       return;

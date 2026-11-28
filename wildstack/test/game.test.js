@@ -134,3 +134,39 @@ test('pass is only allowed with an empty hand', () => {
   assert.ok(g.passTurn(game, 'a').ok);
   assert.strictEqual(game.turn, 1);
 });
+
+test('custom settings: wilds, copies, hand size, stockpile, discard piles', () => {
+  const settings = { wilds: 0, copies: 8, handSize: 7, stockSize: 12, discardPiles: 2 };
+  const game = g.createGame(players, { settings });
+  const all = [...game.draw, ...game.players.flatMap((p) => [...p.stock, ...p.hand])];
+  assert.strictEqual(all.length, 96);
+  assert.strictEqual(all.filter((c) => c === g.WILD).length, 0);
+  assert.strictEqual(game.players[0].stock.length, 12);
+  assert.strictEqual(game.players[0].discards.length, 2);
+  assert.strictEqual(game.players[game.turn].hand.length, 7);
+  assert.strictEqual(g.viewFor(game, 'a').settings.handSize, 7);
+});
+
+test('emptying hand mid-turn refills to the configured hand size', () => {
+  const game = g.createGame(players, { settings: { handSize: 3 } });
+  const p = game.players[game.turn];
+  p.hand = [1];
+  g.applyMove(game, p.id, { type: 'hand', index: 0 }, { type: 'build', index: 0 });
+  assert.strictEqual(p.hand.length, 3);
+});
+
+test('settings are clamped and validated', () => {
+  const s = g.normalizeSettings({ wilds: -5, copies: 999, handSize: 'x', stockSize: 2, discardPiles: 9 });
+  assert.deepStrictEqual(s, { wilds: 0, copies: 24, handSize: 5, stockSize: 5, discardPiles: 6 });
+  const tooSmall = g.normalizeSettings({ copies: 4, wilds: 0, stockSize: 50 });
+  assert.match(g.checkSettings(tooSmall, 2), /Not enough|need at least/);
+  assert.throws(() => g.createGame(players, { settings: tooSmall }));
+  assert.strictEqual(g.checkSettings(g.DEFAULT_SETTINGS, 6), null);
+});
+
+test('renaming a player updates the game and logs it', () => {
+  const { game } = fresh();
+  g.renamePlayer(game, 'a', 'Annie Real');
+  assert.strictEqual(game.players[0].name, 'Annie Real');
+  assert.match(game.log[game.log.length - 1], /Ann is now Annie Real/);
+});

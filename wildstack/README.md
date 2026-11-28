@@ -17,7 +17,22 @@ To play with friends on other machines, deploy it anywhere that runs Node 18+ an
 
 1. Enter your name and click **Create a game**. You get a 5-character code (e.g. `K7QPM`).
 2. Friends either type the code into **Join**, or open the invite link `https://<your-host>/join/K7QPM` (the **Copy invite link** button).
-3. The host clicks **Start game** once 2–6 players are in.
+3. While everyone is in the waiting room, the host can change the rules on the **Game setup** panel (see below). Other players can see the settings but can't change them.
+4. The host clicks **Start game** once 2–6 players are in.
+
+Anyone can change the name other players see at any time, including mid-game. Use **Change name** in the waiting room or the ✏️ button in the top bar.
+
+## Game setup options
+
+| Setting | Default | Range |
+|---|---|---|
+| Wild cards in the deck | 18 | 0–60 |
+| Copies of each number (1–12) | 12 | 4–24 |
+| Hand size | 5 | 3–10 |
+| Stockpile size | auto (30, or 20 with 5–6 players) | 5–50 |
+| Discard piles per player | 4 | 1–6 |
+
+There are presets for Standard, Quick game (10-card stockpiles), Long game and Wild chaos (48 wilds, 7-card hands). If the deck is too small for the number of players and stockpile size, the setup panel says so and Start is disabled.
 
 If you refresh or lose your connection, your browser reconnects you to your seat automatically. Seats are kept for the whole game.
 

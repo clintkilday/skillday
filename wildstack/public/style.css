@@ -186,6 +186,9 @@ body > * { position: relative; z-index: 1; }
 .logo-mark i:first-child { transform: rotate(-14deg) translateX(-4px); background: var(--back-face); }
 .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .room-info { display: flex; align-items: center; gap: 8px; }
+.narrow-only { display: none; }
+.name-label { display: inline-block; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.room-info { flex-wrap: wrap; }
 .room-info strong { font-family: ui-monospace, monospace; font-size: 1.1rem; letter-spacing: 2px; }
 
 .screen { max-width: 1060px; margin: 0 auto; padding: 18px 16px 40px; }
@@ -441,6 +444,33 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 }
 .overlay .panel { text-align: center; min-width: 260px; background: var(--glass-strong); }
 
+/* ============================ Lobby setup ============================ */
+#lobby { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; align-items: start; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.setup-grid { display: grid; gap: 10px; }
+.field {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0;
+  padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.22);
+}
+.field > span:first-child { display: flex; flex-direction: column; font-weight: 600; }
+.field small { font-weight: 400; color: var(--muted); font-size: 0.78rem; }
+.stepper { display: flex; align-items: center; flex: none; }
+.stepper input { width: 58px; margin: 0 6px; text-align: center; padding: 8px 4px; -moz-appearance: textfield; appearance: textfield; }
+.stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper button {
+  width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--glass-line); cursor: pointer;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.06)); color: var(--ink);
+  font-size: 1.1rem; font-weight: 700; line-height: 1;
+}
+.setup.readonly .stepper button, .setup.readonly .presets { display: none; }
+.setup.readonly .stepper input { background: transparent; border-color: transparent; box-shadow: none; font-weight: 700; font-size: 1.1rem; }
+.deck-summary { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.22); font-size: 0.92rem; line-height: 1.45; }
+.deck-summary.bad { background: rgba(184, 51, 58, 0.35); border: 1px solid rgba(255, 120, 120, 0.5); }
+.members .edit { background: none; border: 0; color: var(--accent); cursor: pointer; font: 600 0.85rem var(--ui-font); padding: 0 0 0 8px; }
+.rename { width: min(380px, 100%); text-align: left !important; }
+.rename-actions { margin-top: 14px; justify-content: flex-end; }
+.rename-actions .btn.primary { width: auto; }
+
 /* ============================ Style picker ============================ */
 .settings { width: min(640px, 100%); max-height: calc(100vh - 32px); overflow: auto; text-align: left !important; }
 .settings h3 { margin: 18px 0 10px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
@@ -488,4 +518,10 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
   .hand .card { margin: 0 -2px; }
   .topbar { padding: 8px 12px; position: static; }
   .logo { font-size: 1.3rem; }
+  .wide-only { display: none; }
+  .narrow-only { display: inline; }
+  .top-actions { width: 100%; gap: 6px; }
+  .room-info { display: contents; }
+  .name-label { max-width: 90px; }
+  .room-info { gap: 6px; }
 }

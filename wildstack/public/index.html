@@ -15,7 +15,8 @@
     <div class="top-actions">
       <div id="roomInfo" class="room-info hidden">
         Code <strong id="roomCode"></strong>
-        <button id="copyLink" class="btn small">Copy invite link</button>
+        <button id="copyLink" class="btn small"><span class="wide-only">Copy invite link</span><span class="narrow-only">Invite</span></button>
+        <button id="renameBtn" class="btn small" title="Change the name other players see">✏️ <span id="myName" class="name-label"></span></button>
         <button id="leaveBtn" class="btn small ghost">Leave</button>
       </div>
       <button id="styleBtn" class="btn small" title="Change deck and table style">🎨 Style</button>
@@ -58,6 +59,39 @@
       <ul id="memberList" class="members"></ul>
       <button id="startBtn" class="btn primary">Start game</button>
       <p id="waitHost" class="muted hidden">Waiting for the host to start…</p>
+    </section>
+    <section class="panel setup">
+      <h2>Game setup</h2>
+      <p id="setupNote" class="muted"></p>
+      <div id="presets" class="presets">
+        <button class="btn small" data-preset="standard">Standard</button>
+        <button class="btn small" data-preset="quick">Quick game</button>
+        <button class="btn small" data-preset="long">Long game</button>
+        <button class="btn small" data-preset="chaos">Wild chaos</button>
+      </div>
+      <div class="setup-grid">
+        <div class="field">
+          <span>Wild cards <small>in the deck</small></span>
+          <span class="stepper"><button data-step="wilds:-2">−</button><input id="setWilds" data-key="wilds" type="number" inputmode="numeric" /><button data-step="wilds:2">+</button></span>
+        </div>
+        <div class="field">
+          <span>Copies of each number <small>1–12</small></span>
+          <span class="stepper"><button data-step="copies:-1">−</button><input id="setCopies" data-key="copies" type="number" inputmode="numeric" /><button data-step="copies:1">+</button></span>
+        </div>
+        <div class="field">
+          <span>Hand size <small>cards drawn up to</small></span>
+          <span class="stepper"><button data-step="handSize:-1">−</button><input id="setHand" data-key="handSize" type="number" inputmode="numeric" /><button data-step="handSize:1">+</button></span>
+        </div>
+        <div class="field">
+          <span>Stockpile size <small>0 = auto (30, or 20 for 5+ players)</small></span>
+          <span class="stepper"><button data-step="stockSize:-5">−</button><input id="setStock" data-key="stockSize" type="number" inputmode="numeric" /><button data-step="stockSize:5">+</button></span>
+        </div>
+        <div class="field">
+          <span>Discard piles <small>per player</small></span>
+          <span class="stepper"><button data-step="discardPiles:-1">−</button><input id="setDiscards" data-key="discardPiles" type="number" inputmode="numeric" /><button data-step="discardPiles:1">+</button></span>
+        </div>
+      </div>
+      <div id="deckSummary" class="deck-summary"></div>
     </section>
   </main>
 
@@ -123,6 +157,18 @@
       <div id="tableChoices" class="choices"></div>
       <p class="muted">Only you see your style choices. Each player can pick their own.</p>
     </div>
+  </div>
+
+  <div id="renameDlg" class="overlay hidden">
+    <form id="renameForm" class="panel rename" role="dialog" aria-labelledby="renameTitle">
+      <h2 id="renameTitle">Change your name</h2>
+      <p class="muted">This is the name everyone else at the table sees.</p>
+      <input id="renameInput" maxlength="20" autocomplete="name" />
+      <div class="row gap rename-actions">
+        <button type="button" id="renameCancel" class="btn">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
   </div>
 
   <div id="toast" class="toast hidden"></div>
