@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wildstack</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="logo">Wild<span>stack</span></h1>
+    <div id="roomInfo" class="room-info hidden">
+      Code <strong id="roomCode"></strong>
+      <button id="copyLink" class="btn small">Copy invite link</button>
+      <button id="leaveBtn" class="btn small ghost">Leave</button>
+    </div>
+  </header>
+
+  <!-- Home -->
+  <main id="home" class="screen">
+    <section class="panel">
+      <h2>Play with friends</h2>
+      <label>Your name <input id="nameInput" maxlength="20" placeholder="e.g. Sam" /></label>
+      <button id="createBtn" class="btn primary">Create a game</button>
+      <div class="divider"><span>or join with a code</span></div>
+      <div class="row">
+        <input id="codeInput" maxlength="5" placeholder="ABCDE" class="code-input" />
+        <button id="joinBtn" class="btn">Join</button>
+      </div>
+    </section>
+    <section class="panel rules">
+      <h2>How to play</h2>
+      <ul>
+        <li>Be the first to empty your <b>stockpile</b>.</li>
+        <li>The four shared <b>build piles</b> go up in order from 1 to 12. Full piles are cleared.</li>
+        <li><b>★ Wild</b> cards count as any number.</li>
+        <li>On your turn you draw up to 5 cards. Play from your hand, your stockpile's top card, or the top of your discard piles.</li>
+        <li>Empty your hand mid-turn and you draw 5 more.</li>
+        <li>End your turn by putting one hand card on one of your 4 <b>discard piles</b>.</li>
+      </ul>
+      <p class="muted">Click a card to pick it up, then click where it goes.</p>
+    </section>
+  </main>
+
+  <!-- Lobby -->
+  <main id="lobby" class="screen hidden">
+    <section class="panel">
+      <h2>Waiting room</h2>
+      <p>Share this code with friends: <span class="big-code" id="lobbyCode"></span></p>
+      <p class="muted">Or send them the invite link (button at the top). 2–6 players.</p>
+      <ul id="memberList" class="members"></ul>
+      <button id="startBtn" class="btn primary">Start game</button>
+      <p id="waitHost" class="muted hidden">Waiting for the host to start…</p>
+    </section>
+  </main>
+
+  <!-- Game -->
+  <main id="table" class="screen hidden">
+    <div id="opponents" class="opponents"></div>
+
+    <section class="center">
+      <div class="pile-group">
+        <div class="label">Draw</div>
+        <div id="drawPile" class="card back"></div>
+      </div>
+      <div class="pile-group">
+        <div class="label">Build piles</div>
+        <div id="buildPiles" class="row gap"></div>
+      </div>
+    </section>
+
+    <div id="status" class="status"></div>
+
+    <section class="me">
+      <div class="pile-group">
+        <div class="label">Your stockpile <span id="myStockCount"></span></div>
+        <div id="myStock"></div>
+      </div>
+      <div class="pile-group">
+        <div class="label">Your discard piles</div>
+        <div id="myDiscards" class="row gap"></div>
+      </div>
+    </section>
+
+    <section class="hand-wrap">
+      <div class="label">Your hand</div>
+      <div id="hand" class="hand"></div>
+      <button id="passBtn" class="btn hidden">Pass turn</button>
+    </section>
+
+    <details class="log">
+      <summary>Game log</summary>
+      <ol id="log"></ol>
+    </details>
+
+    <div id="winner" class="overlay hidden">
+      <div class="panel">
+        <h2 id="winnerText"></h2>
+        <button id="againBtn" class="btn primary hidden">Back to lobby</button>
+        <p id="againWait" class="muted hidden">Waiting for the host…</p>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/client.js"></script>
+</body>
+</html>

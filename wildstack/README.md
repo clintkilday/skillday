@@ -1,0 +1,45 @@
+# Wildstack
+
+A multiplayer browser card game for 2–6 players. Create a game, share the invite code or link, and race to empty your stockpile.
+
+## Run it
+
+```bash
+cd wildstack
+npm install
+npm start          # http://localhost:3000  (set PORT to change)
+npm test
+```
+
+To play with friends on other machines, deploy it anywhere that runs Node 18+ and supports WebSockets (Render, Fly.io, Railway, a VPS…), or expose your local server with a tunnel such as `cloudflared` or `ngrok`.
+
+## Inviting players
+
+1. Enter your name and click **Create a game**. You get a 5-character code (e.g. `K7QPM`).
+2. Friends either type the code into **Join**, or open the invite link `https://<your-host>/join/K7QPM` (the **Copy invite link** button).
+3. The host clicks **Start game** once 2–6 players are in.
+
+If you refresh or lose your connection, your browser reconnects you to your seat automatically. Seats are kept for the whole game.
+
+## Rules
+
+- **Deck:** 12 copies of each number 1–12 plus 18 ★ wild cards (162 cards).
+- **Stockpile:** each player gets 30 cards (20 with 5–6 players). Only the top card is face up. **Empty yours first to win.**
+- **Build piles:** four shared piles, built up in order from 1 to 12. A wild counts as whatever number comes next. A pile that reaches 12 is cleared, and those cards are reshuffled into the draw pile when it runs out.
+- **Your turn:** draw up to 5 cards. Play cards onto build piles from your hand, the top of your stockpile, or the top of any of your four discard piles. If you empty your hand mid-turn, draw 5 more.
+- **End of turn:** put one card from your hand onto one of your discard piles.
+
+Controls: click a card to pick it up (valid targets glow), then click where it goes. Press Esc to cancel.
+
+## Layout
+
+```
+server/game.js    rules engine (pure functions, unit-tested)
+server/index.js   HTTP static server + WebSocket rooms/invite codes
+public/           browser client (vanilla HTML/CSS/JS, no build step)
+test/             node:test unit + end-to-end WebSocket tests
+```
+
+The server holds all game state and checks every move. Each client only gets its own hand, plus what is visible to everyone at the table.
+
+Games are kept in memory, so restarting the server ends all games. Rooms left idle for 2 hours are removed.
