@@ -162,6 +162,7 @@ body::before {
 }
 body > * { position: relative; z-index: 1; }
 .hidden { display: none !important; }
+[hidden] { display: none !important; }
 .muted { color: var(--muted); font-size: 0.9rem; }
 .row { display: flex; align-items: center; }
 .gap { gap: 12px; }
@@ -512,6 +513,75 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .host-controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
 .spectating .me, .spectating .hand-wrap { display: none; }
 
+/* ============================== Avatars ============================== */
+.avatar {
+  --size: 32px;
+  width: var(--size); height: var(--size); border-radius: 50%; flex: none; position: relative;
+  display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
+  font-size: calc(var(--size) * 0.58); line-height: 1; user-select: none;
+  background: var(--av-bg, #4d96ff);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 3px 8px rgba(0, 0, 0, 0.35), 0 -3px 6px rgba(0, 0, 0, 0.18) inset;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', system-ui, sans-serif;
+}
+.avatar::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.45), transparent 50%);
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar.sm { --size: 24px; }
+.avatar.md { --size: 36px; }
+.avatar.lg { --size: 56px; }
+.avatar.xl { --size: 96px; }
+.avatar.turn { box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px rgba(255, 191, 71, 0.35), 0 0 18px rgba(255, 191, 71, 0.6); animation: turnPulse 1.6s infinite; }
+@keyframes turnPulse { 50% { box-shadow: 0 0 0 2px var(--accent), 0 0 0 8px rgba(255, 191, 71, 0.12), 0 0 24px rgba(255, 191, 71, 0.7); } }
+
+.account-btn { display: inline-flex; align-items: center; gap: 7px; padding-left: 6px; }
+.account-btn .avatar { --size: 22px; }
+.name-row { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 12px; }
+.name-row label { flex: 1; margin: 0; }
+.avatar-btn { background: none; border: 0; padding: 0; cursor: pointer; border-radius: 50%; margin-bottom: 2px; }
+.avatar-btn .avatar { --size: 46px; }
+.avatar-btn:hover .avatar { transform: scale(1.06); }
+.members li { align-items: center; }
+.members li > span:first-child { display: flex; align-items: center; gap: 10px; }
+.opp .name .avatar { --size: 30px; margin-right: 2px; }
+.status { display: flex; align-items: center; gap: 10px; justify-content: center; }
+.status .avatar { --size: 30px; }
+.standings li .avatar { --size: 28px; }
+.rematch-list li { display: inline-flex; align-items: center; gap: 6px; }
+.rematch-list li .avatar { --size: 18px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7); }
+.me-label { display: flex; align-items: center; gap: 8px; }
+.tag.reg { background: rgba(111, 227, 161, 0.2); color: var(--ok); }
+
+/* account dialog */
+.account { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; text-align: left !important; }
+.account h3 { margin: 18px 0 10px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.tabs { display: flex; gap: 6px; margin: 14px 0; background: rgba(0, 0, 0, 0.25); padding: 4px; border-radius: 12px; }
+.tab { flex: 1; padding: 9px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: 600 0.95rem var(--ui-font); cursor: pointer; }
+.tab.active { background: rgba(255, 255, 255, 0.14); color: var(--ink); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
+.form-error { color: #ff9a9a; font-size: 0.9rem; margin: 0 0 10px; }
+.small-print { font-size: 0.8rem; margin-top: 12px; }
+.avatar-editor { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.avatar-preview { padding: 6px; }
+.avatar-options { flex: 1; min-width: 220px; }
+.emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; margin-bottom: 10px; }
+.emoji-grid button {
+  height: 38px; border-radius: 10px; border: 2px solid transparent; background: rgba(0, 0, 0, 0.25); cursor: pointer;
+  font-size: 1.3rem; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+}
+.emoji-grid button.active, .color-grid button.active { border-color: var(--accent); }
+.color-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.color-grid button { width: 28px; height: 28px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35); }
+.photo-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.photo-row .btn { cursor: pointer; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.stat { background: rgba(0, 0, 0, 0.25); border-radius: 12px; padding: 10px 12px; }
+.stat b { display: block; font-size: 1.4rem; }
+.stat span { font-size: 0.78rem; color: var(--muted); }
+#passwordBox { margin-top: 16px; }
+#passwordBox summary { cursor: pointer; color: var(--muted); }
+#logoutBtn { margin-top: 14px; }
+
 /* ============================ Style picker ============================ */
 .settings { width: min(640px, 100%); max-height: calc(100vh - 32px); overflow: auto; text-align: left !important; }
 .settings h3 { margin: 18px 0 10px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
@@ -561,6 +631,8 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
   .logo { font-size: 1.3rem; }
   .wide-only { display: none; }
   .narrow-only { display: inline; }
+  #accountLabel { display: none; }
+  .account-btn { padding: 5px 7px; }
   .top-actions { width: 100%; gap: 6px; }
   .room-info { display: contents; }
   .name-label { max-width: 90px; }

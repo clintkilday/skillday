@@ -22,6 +22,9 @@
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     ws = new WebSocket(`${proto}://${location.host}/ws`);
     ws.onopen = () => {
+      // Identify as a signed-in player before anything else, so the server uses our saved profile.
+      const session = store.get('ws-session');
+      if (session) ws.send(JSON.stringify({ type: 'auth', session }));
       if (onOpen) onOpen();
       const pending = queue;
       queue = [];
@@ -45,7 +48,7 @@
 
   function rejoin(code) {
     me.playerId = null; // set again by the 'joined' reply; an error before then means the room is gone
-    sendMsg({ type: 'join', code, name: playerName(), token: store.get('ws-token-' + code) });
+    sendMsg({ type: 'join', code, name: playerName(), token: store.get('ws-token-' + code), avatar: guestAvatar() });
   }
 
   function onMessage(msg) {
@@ -68,6 +71,13 @@
         break;
       case 'left':
         goHome();
+        break;
+      case 'auth':
+        if (!msg.ok && store.get('ws-session')) {
+          // Session expired or server data was reset.
+          store.del('ws-session');
+          setProfile(null);
+        } else if (msg.profile) setProfile(msg.profile);
         break;
     }
   }
@@ -274,7 +284,9 @@
     list.innerHTML = '';
     for (const m of room.members) {
       const li = el('li');
-      const name = el('span', null, m.name + (m.id === me.playerId ? ' (you)' : ''));
+      const name = el('span');
+      name.append(avatarEl(m.avatar, 'md'), el('span', null, m.name + (m.id === me.playerId ? ' (you)' : '')));
+      if (m.registered) name.appendChild(el('span', 'tag reg', '✓'));
       if (m.id === room.hostId) name.appendChild(el('span', 'tag', 'host'));
       if (!m.connected) name.appendChild(el('span', 'tag off', 'offline'));
       li.appendChild(name);
@@ -402,7 +414,11 @@
       if (p.id === me.playerId) continue;
       const member = room.members.find((m) => m.id === p.id);
       const box = el('div', 'opp' + (p.id === game.currentPlayerId ? ' active' : ''));
-      const name = el('div', 'name', p.name);
+      const name = el('div', 'name');
+      name.append(
+        avatarEl(member && member.avatar, p.id === game.currentPlayerId && !game.over ? 'turn' : ''),
+        el('span', null, p.name),
+      );
       if (member && !member.connected) name.appendChild(el('span', 'tag off', 'offline'));
       if (p.place) {
         name.appendChild(el('span', 'tag place', `${MEDAL[p.place] || ''} ${ordinal(p.place)}`.trim()));
@@ -468,20 +484,28 @@
     // Status line
     const status = $('status');
     const cur = game.players.find((p) => p.id === game.currentPlayerId);
+    const curMember = room.members.find((m) => m.id === game.currentPlayerId);
+    let statusText;
     if (game.over) {
-      status.textContent = '';
+      statusText = '';
     } else if (spectating) {
-      status.textContent = `👀 Watching this round (${cur.name}'s turn). You'll be asked to join the next one.`;
+      statusText = `👀 Watching this round (${cur.name}'s turn). You'll be asked to join the next one.`;
     } else if (myPlace) {
-      status.textContent = `${MEDAL[myPlace] || ''} You finished ${ordinal(myPlace)}! Watching ${cur.name}'s turn…`.trim();
+      statusText = `${MEDAL[myPlace] || ''} You finished ${ordinal(myPlace)}! Watching ${cur.name}'s turn…`.trim();
     } else if (myTurn) {
-      status.textContent = selected
+      statusText = selected
         ? selected.type === 'hand'
           ? 'Place it on a glowing build pile, or on one of your discard piles to end your turn.'
           : 'Place it on a glowing build pile.'
         : 'Your turn — pick a card.';
     } else {
-      status.textContent = `${cur.name}'s turn…`;
+      statusText = `${cur.name}'s turn…`;
+    }
+    status.innerHTML = '';
+    if (statusText) {
+      // Whoever is taking their turn is shown by their avatar.
+      if (curMember && !myPlace) status.appendChild(avatarEl(curMember.avatar, 'turn'));
+      status.appendChild(el('span', null, statusText));
     }
     status.classList.toggle('mine', myTurn || !!myPlace);
 
@@ -548,7 +572,12 @@
       if (game.places.length > 1) {
         for (const x of game.places) {
           const li = el('li', x.id === me.playerId ? 'me' : '');
-          li.append(el('span', 'medal', MEDAL[x.place] || ordinal(x.place)), el('span', null, x.name + (x.id === me.playerId ? ' (you)' : '')));
+          const mem = room.members.find((m) => m.id === x.id);
+          li.append(
+            el('span', 'medal', MEDAL[x.place] || ordinal(x.place)),
+            avatarEl(mem && mem.avatar),
+            el('span', null, x.name + (x.id === me.playerId ? ' (you)' : '')),
+          );
           list.appendChild(li);
         }
       }
@@ -583,7 +612,9 @@
       const yes = !!room.rematch[m.id];
       const who = m.id === me.playerId ? 'You' : m.name;
       const label = yes ? `✓ ${who}` : m.connected ? `… ${who}` : `${who} (offline)`;
-      list.appendChild(el('li', yes ? 'yes' : '', label));
+      const li = el('li', yes ? 'yes' : '');
+      li.append(avatarEl(m.avatar), el('span', null, label));
+      list.appendChild(li);
     }
 
     const ready = room.members.filter((m) => room.rematch[m.id]).length;
@@ -624,6 +655,256 @@
     sendMsg({ type: 'move', source: selected, target });
     selected = null;
   }
+
+  // ---------- avatars & accounts ----------
+  const EMOJIS = ['🙂', '😎', '🤠', '🥳', '😺', '🐶', '🦊', '🐼', '🐸', '🐵', '🦁', '🐯', '🐨', '🐙', '🦄', '🐲',
+    '👽', '🤖', '👻', '🎃', '🍕', '🌮', '🍩', '⚽', '🏀', '🎸', '🚀', '⭐', '🌈', '🔥', '💎', '👑'];
+  const COLORS = ['#4d96ff', '#6bcb77', '#ffd93d', '#ff6b6b', '#b06bff', '#ff8fd1', '#2ec4b6', '#ff9f43', '#5f6caf', '#2d3436'];
+  let profile = null; // signed-in profile, or null for guests
+
+  function avatarEl(a, cls = '') {
+    a = a || { type: 'emoji', emoji: '🙂', bg: '#4d96ff' };
+    const d = el('span', 'avatar ' + cls);
+    if (a.type === 'image' && a.url) {
+      const img = document.createElement('img');
+      img.src = a.url;
+      img.alt = '';
+      d.appendChild(img);
+    } else {
+      d.style.setProperty('--av-bg', a.bg || '#4d96ff');
+      d.textContent = a.emoji || '🙂';
+    }
+    return d;
+  }
+
+  function guestAvatar() {
+    try {
+      const a = JSON.parse(store.get('ws-avatar') || 'null');
+      if (a && a.type === 'emoji') return a;
+    } catch {}
+    const a = { type: 'emoji', emoji: EMOJIS[Math.floor(Math.random() * 12)], bg: COLORS[Math.floor(Math.random() * COLORS.length)] };
+    store.set('ws-avatar', JSON.stringify(a));
+    return a;
+  }
+
+  function currentAvatar() {
+    return profile ? profile.avatar : guestAvatar();
+  }
+
+  async function api(path, body) {
+    const headers = { 'Content-Type': 'application/json' };
+    const session = store.get('ws-session');
+    if (session) headers.Authorization = 'Bearer ' + session;
+    const res = await fetch(path, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    let data = {};
+    try { data = await res.json(); } catch {}
+    if (!res.ok) {
+      if (res.status === 401 && session && !/\/(login|register)$/.test(path)) {
+        store.del('ws-session');
+        setProfile(null);
+      }
+      throw new Error(data.error || 'Something went wrong.');
+    }
+    return data;
+  }
+
+  function setProfile(p) {
+    profile = p;
+    // Use the saved display name unless the player has typed something else.
+    if (p && (!$('nameInput').value.trim() || $('nameInput').value.trim() === store.get('ws-name'))) {
+      $('nameInput').value = p.displayName;
+      store.set('ws-name', p.displayName);
+    }
+    renderAccountChrome();
+    if (!$('accountDlg').classList.contains('hidden')) renderAccount();
+  }
+
+  function renderAccountChrome() {
+    const a = currentAvatar();
+    $('accountAvatar').replaceChildren(avatarEl(a));
+    $('accountLabel').textContent = profile ? profile.displayName : 'Sign in';
+    $('homeAvatar').replaceChildren(avatarEl(a));
+    $('signedInNote').classList.toggle('hidden', !profile);
+    if (profile) $('signedInNote').textContent = `Signed in as ${profile.username}. Your stats are saved after each round.`;
+  }
+
+  let authMode = 'login';
+  function renderAccount() {
+    $('authBox').classList.toggle('hidden', !!profile);
+    $('profileBox').classList.toggle('hidden', !profile);
+    $('passwordBox').classList.toggle('hidden', !profile);
+    $('logoutBtn').classList.toggle('hidden', !profile);
+    $('guestAvatarNote').classList.toggle('hidden', !!profile);
+    $('accountTitle').textContent = profile ? 'Your profile' : 'Sign in or play as a guest';
+    $('photoLabel').classList.toggle('hidden', !profile);
+    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === authMode));
+    $('authSubmit').textContent = authMode === 'login' ? 'Sign in' : 'Create account';
+    $('authHint').classList.toggle('hidden', authMode === 'login');
+    $('authPass').autocomplete = authMode === 'login' ? 'current-password' : 'new-password';
+
+    if (profile) {
+      $('profileUsername').textContent = profile.username;
+      if (document.activeElement !== $('profileName')) $('profileName').value = profile.displayName;
+      const st = profile.stats || {};
+      const rate = st.gamesPlayed ? Math.round((100 * st.wins) / st.gamesPlayed) + '%' : '–';
+      const items = [
+        [st.gamesPlayed || 0, 'Rounds played'], [st.wins || 0, 'Wins'], [rate, 'Win rate'],
+        [st.bestStreak || 0, 'Best win streak'], [st.currentStreak || 0, 'Current streak'],
+        [st.cardsPlayed || 0, 'Cards played'], [st.stockPlayed || 0, 'Stockpile cards played'],
+      ];
+      $('statsGrid').replaceChildren(...items.map(([v, l]) => {
+        const d = el('div', 'stat');
+        d.append(el('b', null, String(v)), el('span', null, l));
+        return d;
+      }));
+    }
+
+    // avatar editor
+    const a = currentAvatar();
+    $('avatarPreview').replaceChildren(avatarEl(a, 'xl'));
+    $('emojiGrid').replaceChildren(...EMOJIS.map((e) => {
+      const b = el('button', a.type === 'emoji' && a.emoji === e ? 'active' : '', e);
+      b.type = 'button';
+      b.onclick = () => saveAvatar({ type: 'emoji', emoji: e, bg: a.type === 'emoji' ? a.bg : COLORS[0] });
+      return b;
+    }));
+    $('colorGrid').replaceChildren(...COLORS.map((c) => {
+      const b = el('button', a.type === 'emoji' && a.bg === c ? 'active' : '');
+      b.type = 'button';
+      b.style.background = c;
+      b.setAttribute('aria-label', 'Background ' + c);
+      b.onclick = () => saveAvatar({ type: 'emoji', emoji: a.type === 'emoji' ? a.emoji : '🙂', bg: c });
+      return b;
+    }));
+    $('photoNote').textContent = a.type === 'image' ? 'Using your photo. Pick an emoji to switch back.' : '';
+  }
+
+  async function saveAvatar(a) {
+    if (profile) {
+      try {
+        const { profile: p } = await api('/api/profile', { avatar: a });
+        setProfile(p);
+      } catch (e) { toast(e.message); }
+    } else {
+      store.set('ws-avatar', JSON.stringify(a));
+      renderAccountChrome();
+      renderAccount();
+      if (me.code) sendMsg({ type: 'avatar', avatar: a });
+    }
+  }
+
+  /** Center-crop and shrink a chosen picture to a 128px JPEG in the browser before uploading. */
+  function resizeImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const size = 128;
+        const c = document.createElement('canvas');
+        c.width = c.height = size;
+        const s = Math.min(img.width, img.height);
+        c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Couldn't read that picture.")); };
+      img.src = url;
+    });
+  }
+
+  function openAccount() {
+    renderAccount();
+    $('accountDlg').classList.remove('hidden');
+  }
+  function closeAccount() { $('accountDlg').classList.add('hidden'); }
+
+  $('accountBtn').onclick = openAccount;
+  $('homeAvatar').onclick = openAccount;
+  $('accountClose').onclick = closeAccount;
+  $('accountDlg').addEventListener('click', (e) => e.target.id === 'accountDlg' && closeAccount());
+  document.querySelectorAll('.tab').forEach((t) => {
+    t.onclick = () => {
+      authMode = t.dataset.tab;
+      $('authError').classList.add('hidden');
+      renderAccount();
+    };
+  });
+  $('authForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('authError').classList.add('hidden');
+    $('authSubmit').disabled = true;
+    const registering = authMode === 'register';
+    try {
+      const body = { username: $('authUser').value.trim(), password: $('authPass').value };
+      const { token, profile: p } = await api(registering ? '/api/register' : '/api/login', body);
+      store.set('ws-session', token);
+      $('authPass').value = '';
+      if (registering) {
+        // Keep the avatar and name the player was already using as a guest.
+        const r = await api('/api/profile', { avatar: guestAvatar(), displayName: $('nameInput').value.trim() || p.displayName });
+        setProfile(r.profile);
+      } else setProfile(p);
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'auth', session: token }));
+      if (me.code && registering) sendMsg({ type: 'rename', name: profile.displayName });
+      toast(registering ? 'Account created. Your stats will now be saved.' : `Welcome back, ${profile.displayName}!`, 'info');
+    } catch (err) {
+      $('authError').textContent = err.message;
+      $('authError').classList.remove('hidden');
+    } finally {
+      $('authSubmit').disabled = false;
+    }
+  });
+  $('profileNameSave').onclick = async () => {
+    const n = $('profileName').value.trim();
+    if (!n) return toast('Enter a name.');
+    try {
+      const { profile: p } = await api('/api/profile', { displayName: n });
+      $('nameInput').value = p.displayName;
+      store.set('ws-name', p.displayName);
+      setProfile(p);
+      if (me.code) sendMsg({ type: 'rename', name: p.displayName });
+      toast('Name saved.', 'info');
+    } catch (e) { toast(e.message); }
+  };
+  $('photoInput').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      const image = await resizeImage(f);
+      const { profile: p } = await api('/api/avatar', { image });
+      setProfile(p);
+      toast('Photo saved.', 'info');
+    } catch (err) { toast(err.message); }
+  });
+  $('passwordForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('pwError').classList.add('hidden');
+    try {
+      const { token } = await api('/api/password', { oldPassword: $('pwOld').value, newPassword: $('pwNew').value });
+      store.set('ws-session', token);
+      $('pwOld').value = $('pwNew').value = '';
+      $('passwordBox').open = false;
+      toast('Password updated. Other devices have been signed out.', 'info');
+    } catch (err) {
+      $('pwError').textContent = err.message;
+      $('pwError').classList.remove('hidden');
+    }
+  });
+  $('logoutBtn').onclick = async () => {
+    try { await api('/api/logout', {}); } catch {}
+    store.del('ws-session');
+    setProfile(null);
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'auth', session: null }));
+    if (me.code) sendMsg({ type: 'avatar', avatar: guestAvatar() });
+    toast('Signed out.', 'info');
+  };
+  renderAccountChrome();
+  if (store.get('ws-session')) api('/api/me').then((r) => setProfile(r.profile)).catch(() => {});
 
   // ---------- wire up controls ----------
   for (const [k, id] of Object.entries(SETUP_INPUTS)) {
@@ -681,13 +962,13 @@
 
   $('createBtn').onclick = () => {
     if (!requireName()) return;
-    sendMsg({ type: 'create', name: playerName() });
+    sendMsg({ type: 'create', name: playerName(), avatar: guestAvatar() });
   };
   $('joinBtn').onclick = () => {
     if (!requireName()) return;
     const code = $('codeInput').value.trim().toUpperCase();
     if (!code) return toast('Enter an invite code.');
-    sendMsg({ type: 'join', code, name: playerName(), token: store.get('ws-token-' + code) });
+    sendMsg({ type: 'join', code, name: playerName(), token: store.get('ws-token-' + code), avatar: guestAvatar() });
   };
   $('codeInput').addEventListener('keydown', (e) => e.key === 'Enter' && $('joinBtn').click());
   $('startBtn').onclick = () => sendMsg({ type: 'start' });
@@ -712,6 +993,7 @@
   };
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !$('renameDlg').classList.contains('hidden')) return closeRename();
+    if (e.key === 'Escape' && !$('accountDlg').classList.contains('hidden')) return closeAccount();
     if (e.key === 'Escape' && !$('settings').classList.contains('hidden')) {
       $('settings').classList.add('hidden');
       return;

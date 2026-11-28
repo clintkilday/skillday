@@ -1,0 +1,208 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+// Use a throwaway data directory for this test process.
+const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'wildstack-test-'));
+process.env.DATA_DIR = DATA_DIR;
+
+const WebSocket = require('ws');
+const { Store } = require('../server/store');
+const { cleanAvatar } = require('../server/accounts');
+const { server, wss, rooms, store } = require('../server/index');
+
+test.after(() => {
+  store.flush(); // write any pending save before removing the folder
+  fs.rmSync(DATA_DIR, { recursive: true, force: true });
+});
+
+test('store: register, login, wrong password, duplicate, validation', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wildstack-store-'));
+  const s = new Store(dir);
+  const u = s.register('Alice_1', 'secret123');
+  assert.notStrictEqual(u.passHash, 'secret123');
+  assert.ok(!JSON.stringify(u).includes('secret123'));
+  assert.strictEqual(s.login('alice_1', 'secret123').id, u.id, 'usernames are case-insensitive');
+  assert.throws(() => s.login('Alice_1', 'nope'), /Wrong username or password/);
+  assert.throws(() => s.login('nobody', 'secret123'), /Wrong username or password/);
+  assert.throws(() => s.register('ALICE_1', 'another1'), /taken/);
+  assert.throws(() => s.register('a', 'secret123'), /3–20/);
+  assert.throws(() => s.register('bad name', 'secret123'), /3–20/);
+  assert.throws(() => s.register('bob', '123'), /at least 6/);
+
+  const tok = s.createSession(u.id);
+  assert.strictEqual(s.userForSession(tok).id, u.id);
+  assert.ok(!JSON.stringify(s.data.sessions).includes(tok), 'session tokens are stored hashed');
+  s.deleteSession(tok);
+  assert.strictEqual(s.userForSession(tok), null);
+
+  s.recordGame(u.id, { won: true, cardsPlayed: 10, stockPlayed: 4 });
+  s.recordGame(u.id, { won: true, cardsPlayed: 5, stockPlayed: 1 });
+  s.recordGame(u.id, { won: false, cardsPlayed: 2, stockPlayed: 0 });
+  assert.deepStrictEqual(
+    { ...s.getUser(u.id).stats, lastPlayed: null },
+    { gamesPlayed: 3, wins: 2, cardsPlayed: 17, stockPlayed: 5, currentStreak: 0, bestStreak: 2, lastPlayed: null },
+  );
+
+  // Persists to disk and reloads
+  s.flush();
+  const s2 = new Store(dir);
+  assert.strictEqual(s2.login('Alice_1', 'secret123').stats.wins, 2);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('avatar validation', () => {
+  assert.deepStrictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: '#FF0000' }), { type: 'emoji', emoji: '🦊', bg: '#ff0000' });
+  assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '<img>', bg: '#ff0000' }), null);
+  assert.strictEqual(cleanAvatar({ type: 'image', url: 'http://evil' }), null, 'photos only via upload');
+  assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: 'red;x' }).bg, '#4d96ff');
+});
+
+function client(port) {
+  const ws = new WebSocket(`ws://localhost:${port}/ws`);
+  const inbox = [];
+  const waiters = [];
+  ws.on('message', (raw) => {
+    const m = JSON.parse(raw);
+    const w = waiters.findIndex((x) => x.pred(m));
+    if (w >= 0) waiters.splice(w, 1)[0].resolve(m);
+    else inbox.push(m);
+  });
+  return {
+    ws,
+    open: () => new Promise((r) => ws.on('open', r)),
+    send: (m) => ws.send(JSON.stringify(m)),
+    next(pred) {
+      const i = inbox.findIndex(pred);
+      if (i >= 0) return Promise.resolve(inbox.splice(i, 1)[0]);
+      return new Promise((resolve) => waiters.push({ pred, resolve }));
+    },
+  };
+}
+
+// A tiny valid JPEG (1x1 pixel)
+const JPEG_1PX =
+  '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+
+test('HTTP API + WebSocket: sign up, profile, photo, avatar at the table, stats saved', async () => {
+  await new Promise((r) => server.listen(0, r));
+  const port = server.address().port;
+  const base = `http://localhost:${port}`;
+  const post = async (p, body, token) => {
+    const res = await fetch(base + p, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+      body: JSON.stringify(body),
+    });
+    return { status: res.status, body: await res.json() };
+  };
+  try {
+    // register + bad attempts
+    const r1 = await post('/api/register', { username: 'casey', password: 'hunter22' });
+    assert.strictEqual(r1.status, 200);
+    assert.ok(r1.body.token);
+    assert.strictEqual(r1.body.profile.username, 'casey');
+    assert.ok(!('passHash' in r1.body.profile) && !('salt' in r1.body.profile));
+    assert.strictEqual((await post('/api/register', { username: 'casey', password: 'hunter22' })).status, 400);
+    assert.strictEqual((await post('/api/login', { username: 'casey', password: 'wrong!!' })).status, 400);
+    const { body: login } = await post('/api/login', { username: 'Casey', password: 'hunter22' });
+    const token = login.token;
+
+    // auth required
+    assert.strictEqual((await fetch(base + '/api/me')).status, 401);
+    const me = await (await fetch(base + '/api/me', { headers: { Authorization: 'Bearer ' + token } })).json();
+    assert.strictEqual(me.profile.username, 'casey');
+
+    // profile update
+    const up = await post('/api/profile', { displayName: '  Casey  Jones ', avatar: { type: 'emoji', emoji: '🐼', bg: '#6bcb77' } }, token);
+    assert.strictEqual(up.body.profile.displayName, 'Casey Jones');
+    assert.deepStrictEqual(up.body.profile.avatar, { type: 'emoji', emoji: '🐼', bg: '#6bcb77' });
+    assert.strictEqual((await post('/api/profile', { avatar: { type: 'image', url: 'x' } }, token)).status, 400);
+
+    // photo upload: rejects non-JPEG, accepts JPEG, served with image/jpeg
+    assert.strictEqual((await post('/api/avatar', { image: 'data:image/png;base64,iVBORw0KGgo=' }, token)).status, 400);
+    assert.strictEqual((await post('/api/avatar', { image: 'data:image/jpeg;base64,' + Buffer.from('notjpeg').toString('base64') }, token)).status, 400);
+    const ph = await post('/api/avatar', { image: 'data:image/jpeg;base64,' + JPEG_1PX }, token);
+    assert.strictEqual(ph.status, 200);
+    assert.match(ph.body.profile.avatar.url, /^\/avatars\/[0-9a-f-]{36}\.jpg\?v=1$/);
+    const img = await fetch(base + ph.body.profile.avatar.url);
+    assert.strictEqual(img.headers.get('content-type'), 'image/jpeg');
+    assert.strictEqual(img.headers.get('x-content-type-options'), 'nosniff');
+
+    // At the table: signed-in player shows their saved photo; guest shows their built avatar.
+    const a = client(port);
+    const g = client(port);
+    await Promise.all([a.open(), g.open()]);
+    a.send({ type: 'auth', session: token });
+    const au = await a.next((m) => m.type === 'auth');
+    assert.strictEqual(au.ok, true);
+    a.send({ type: 'create', name: 'Casey Jones', avatar: { type: 'emoji', emoji: '🤖', bg: '#000000' } });
+    const ja = await a.next((m) => m.type === 'joined');
+    g.send({ type: 'join', code: ja.code, name: 'Guest', avatar: { type: 'emoji', emoji: '🦊', bg: '#ff9f43' } });
+    await g.next((m) => m.type === 'joined');
+    const lobby = await a.next((m) => m.type === 'state' && m.room.members.length === 2);
+    const [ma, mg] = lobby.room.members;
+    assert.strictEqual(ma.avatar.type, 'image');
+    assert.strictEqual(ma.registered, true);
+    assert.deepStrictEqual(mg.avatar, { type: 'emoji', emoji: '🦊', bg: '#ff9f43' });
+    assert.strictEqual(mg.registered, false);
+
+    // guest changes avatar live; profile change via API is pushed to the table too
+    g.send({ type: 'avatar', avatar: { type: 'emoji', emoji: '🐸', bg: '#6bcb77' } });
+    await a.next((m) => m.type === 'state' && m.room.members[1]?.avatar.emoji === '🐸');
+    await post('/api/profile', { avatar: { type: 'emoji', emoji: '👑', bg: '#ffd93d' } }, token);
+    await g.next((m) => m.type === 'state' && m.room.members[0]?.avatar.emoji === '👑');
+    assert.ok(!fs.existsSync(store.avatarPath(ma.id)), 'photo removed when switching back to emoji');
+
+    // Play a round to the end -> stats recorded for the signed-in player only
+    a.send({ type: 'start' });
+    await a.next((m) => m.type === 'state' && m.room.status === 'playing');
+    const room = rooms.get(ja.code);
+    const caseyId = ja.playerId;
+    const casey = room.game.players.find((p) => p.id === caseyId);
+    room.game.turn = room.game.players.indexOf(casey);
+    casey.hand = [];
+    casey.stock = [5, 'W'];
+    a.send({ type: 'move', source: { type: 'stock' }, target: { type: 'build', index: 0 } }); // W as 1
+    await a.next((m) => m.type === 'state' && m.game && m.game.build[0].count === 1);
+    // casey's hand emptied -> refilled; force the stock 5 to be unplayable and just finish with a wild
+    casey.stock = ['W'];
+    a.send({ type: 'move', source: { type: 'stock' }, target: { type: 'build', index: 1 } });
+    await a.next((m) => m.type === 'state' && m.room.status === 'finished');
+    const stats = store.findByUsername('casey').stats;
+    assert.strictEqual(stats.gamesPlayed, 1);
+    assert.strictEqual(stats.wins, 1);
+    assert.strictEqual(stats.stockPlayed, 2);
+    assert.strictEqual(stats.cardsPlayed, 2);
+
+    // In-game rename also updates the saved display name
+    a.send({ type: 'rename', name: 'CJ' });
+    await g.next((m) => m.type === 'state' && m.room.members[0].name === 'CJ');
+    assert.strictEqual(store.findByUsername('casey').displayName, 'CJ');
+
+    // Logout invalidates the token
+    assert.strictEqual((await post('/api/logout', {}, token)).status, 200);
+    assert.strictEqual((await fetch(base + '/api/me', { headers: { Authorization: 'Bearer ' + token } })).status, 401);
+
+    // Data survives a "restart" (fresh Store from the same directory)
+    store.flush();
+    const reloaded = new Store(DATA_DIR);
+    assert.strictEqual(reloaded.login('casey', 'hunter22').stats.wins, 1);
+
+    // Rate limiting on repeated failed logins
+    let limited = false;
+    for (let i = 0; i < 15; i++) {
+      if ((await post('/api/login', { username: 'casey', password: 'bad-guess' })).status === 429) limited = true;
+    }
+    assert.ok(limited, 'login attempts are rate limited');
+
+    [a, g].forEach((c) => c.ws.close());
+  } finally {
+    for (const c of wss.clients) c.terminate();
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  }
+});

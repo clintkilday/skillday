@@ -1,0 +1,151 @@
+'use strict';
+// HTTP JSON API for accounts: register, login, logout, profile, avatar photo, password.
+const { publicProfile } = require('./store');
+
+const BODY_LIMIT = 200 * 1024;
+const MAX_AVATAR_BYTES = 80 * 1024;
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+function cleanName(name) {
+  const n = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 20);
+  return n || 'Player';
+}
+
+/**
+ * Validate a built avatar ({type:'emoji', emoji, bg}). Photo avatars can only be set by
+ * uploading through /api/avatar, never passed in directly.
+ * Returns a clean avatar object or null.
+ */
+function cleanAvatar(a) {
+  if (!a || typeof a !== 'object' || a.type !== 'emoji') return null;
+  const emoji = String(a.emoji || '').trim();
+  // A short visible symbol: up to 2 grapheme-ish code points with modifiers (≤ 16 UTF-16 units).
+  if (!emoji || emoji.length > 16 || /[<>&"'\s]/.test(emoji)) return null;
+  const bg = HEX_COLOR.test(String(a.bg)) ? String(a.bg).toLowerCase() : '#4d96ff';
+  return { type: 'emoji', emoji, bg };
+}
+
+// Simple fixed-window rate limiter for auth attempts, per IP.
+const attempts = new Map();
+function rateLimited(ip, limit = 10, windowMs = 60_000) {
+  const now = Date.now();
+  let a = attempts.get(ip);
+  if (!a || now - a.start > windowMs) a = { start: now, count: 0 };
+  a.count += 1;
+  attempts.set(ip, a);
+  if (attempts.size > 10_000) attempts.clear();
+  return a.count > limit;
+}
+
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > BODY_LIMIT) {
+        reject(Object.assign(new Error('Request too large.'), { status: 413 }));
+        req.destroy();
+      } else chunks.push(c);
+    });
+    req.on('end', () => {
+      if (!chunks.length) return resolve({});
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      } catch {
+        reject(Object.assign(new Error('Bad JSON.'), { status: 400 }));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function json(res, status, body) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(body));
+}
+
+function bearer(req) {
+  const h = req.headers.authorization || '';
+  return h.startsWith('Bearer ') ? h.slice(7).trim() : null;
+}
+
+/**
+ * Handle /api/* requests. Returns true if the request was handled.
+ * hooks.onProfileChange(user) lets the game server refresh live tables.
+ */
+async function handleApi(req, res, store, hooks = {}) {
+  const url = new URL(req.url, 'http://x');
+  if (!url.pathname.startsWith('/api/')) return false;
+  const route = `${req.method} ${url.pathname}`;
+  const ip = req.socket.remoteAddress || 'unknown';
+
+  try {
+    switch (route) {
+      case 'POST /api/register': {
+        if (rateLimited(ip)) return json(res, 429, { error: 'Too many attempts. Wait a minute and try again.' });
+        const { username, password } = await readJson(req);
+        const user = store.register(username, password);
+        return json(res, 200, { token: store.createSession(user.id), profile: publicProfile(user) });
+      }
+      case 'POST /api/login': {
+        if (rateLimited(ip)) return json(res, 429, { error: 'Too many attempts. Wait a minute and try again.' });
+        const { username, password } = await readJson(req);
+        const user = store.login(username, password);
+        return json(res, 200, { token: store.createSession(user.id), profile: publicProfile(user) });
+      }
+    }
+
+    // Everything below needs a signed-in user.
+    const token = bearer(req);
+    const user = store.userForSession(token);
+    if (!user) return json(res, 401, { error: 'Please sign in again.' });
+
+    switch (route) {
+      case 'POST /api/logout':
+        store.deleteSession(token);
+        return json(res, 200, { ok: true });
+      case 'GET /api/me':
+        return json(res, 200, { profile: publicProfile(user) });
+      case 'POST /api/profile': {
+        const body = await readJson(req);
+        const patch = {};
+        if (body.displayName !== undefined) patch.displayName = cleanName(body.displayName);
+        if (body.avatar !== undefined) {
+          const a = cleanAvatar(body.avatar);
+          if (!a) return json(res, 400, { error: 'That avatar is not valid.' });
+          patch.avatar = a;
+          store.deleteAvatarImage(user.id); // switching back to a built avatar removes the photo
+        }
+        const updated = store.updateProfile(user.id, patch);
+        hooks.onProfileChange?.(updated);
+        return json(res, 200, { profile: publicProfile(updated) });
+      }
+      case 'POST /api/avatar': {
+        if (rateLimited('avatar:' + user.id, 20)) return json(res, 429, { error: 'Too many uploads. Try again in a minute.' });
+        const { image } = await readJson(req);
+        const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(image || ''));
+        if (!m) return json(res, 400, { error: 'Upload a JPEG image.' });
+        const buf = Buffer.from(m[1], 'base64');
+        if (buf.length > MAX_AVATAR_BYTES) return json(res, 400, { error: 'That picture is too large.' });
+        if (!(buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff)) return json(res, 400, { error: 'That is not a JPEG image.' });
+        const updated = store.saveAvatarImage(user.id, buf);
+        hooks.onProfileChange?.(updated);
+        return json(res, 200, { profile: publicProfile(updated) });
+      }
+      case 'POST /api/password': {
+        if (rateLimited(ip)) return json(res, 429, { error: 'Too many attempts. Wait a minute and try again.' });
+        const { oldPassword, newPassword } = await readJson(req);
+        store.changePassword(user.id, oldPassword, newPassword);
+        return json(res, 200, { token: store.createSession(user.id) });
+      }
+      default:
+        return json(res, 404, { error: 'Not found.' });
+    }
+  } catch (e) {
+    const status = e.status || 400;
+    return json(res, status, { error: e.message || 'Something went wrong.' });
+  }
+}
+
+module.exports = { handleApi, cleanAvatar, cleanName, bearer };

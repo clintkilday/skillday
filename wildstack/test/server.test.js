@@ -3,6 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const WebSocket = require('ws');
+// Keep test accounts out of the real data folder.
+process.env.DATA_DIR = require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'wildstack-srv-'));
 const { server, wss, rooms } = require('../server/index');
 
 function client(port) {

@@ -5,11 +5,15 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const game = require('./game');
+const { Store, publicProfile } = require('./store');
+const { handleApi, cleanAvatar, cleanName } = require('./accounts');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const ROOM_IDLE_MS = 1000 * 60 * 60 * 2; // drop rooms idle for 2 hours
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I confusion
+const DEFAULT_AVATAR = { type: 'emoji', emoji: '🙂', bg: '#4d96ff' };
+const store = new Store(process.env.DATA_DIR || path.join(__dirname, '..', 'data'));
 
 /** @type {Map<string, Room>} */
 const rooms = new Map();
@@ -26,11 +30,6 @@ function makeCode() {
     code = Array.from({ length: 5 }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join('');
   } while (rooms.has(code));
   return code;
-}
-
-function cleanName(name) {
-  const n = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 20);
-  return n || 'Player';
 }
 
 function send(ws, msg) {
@@ -51,20 +50,31 @@ function broadcastRoom(room) {
         round: room.round,
         rematch: room.rematch,
         wins: room.wins,
-        members: room.members.map((x) => ({ id: x.id, name: x.name, connected: x.connected })),
+        members: room.members.map((x) => ({
+          id: x.id, name: x.name, connected: x.connected, avatar: x.avatar, registered: !!x.accountId,
+        })),
       },
       game: room.game ? game.viewFor(room.game, m.id) : null,
     });
   }
 }
 
-function joinRoom(ws, room, name, token) {
+/** The avatar a member shows: their saved profile avatar if signed in, else what they built as a guest. */
+function avatarFor(ws, requested) {
+  const user = ws.userId && store.getUser(ws.userId);
+  if (user) return user.avatar;
+  return cleanAvatar(requested) || DEFAULT_AVATAR;
+}
+
+function joinRoom(ws, room, name, token, avatar) {
   // Reconnect with an existing seat?
   let member = token && room.members.find((m) => m.token === token);
   if (member) {
     if (member.ws && member.ws !== ws) member.ws.close(4000, 'Replaced by new connection');
     member.ws = ws;
     member.connected = true;
+    if (ws.userId) member.accountId = ws.userId;
+    member.avatar = member.accountId ? avatarFor(ws, avatar) : cleanAvatar(avatar) || member.avatar;
   } else {
     // New players can join in the lobby, or between rounds (they'll be asked to play the next round).
     if (room.status === 'playing') {
@@ -77,6 +87,8 @@ function joinRoom(ws, room, name, token) {
       name: cleanName(name),
       ws,
       connected: true,
+      accountId: ws.userId || null,
+      avatar: avatarFor(ws, avatar),
     };
     room.members.push(member);
     if (!room.hostId) room.hostId = member.id;
@@ -105,6 +117,13 @@ function checkRoundOver(room) {
     room.rematch = {};
     const w = room.game.places[0];
     if (w) room.wins[w.id] = (room.wins[w.id] || 0) + 1;
+    // Save stats for signed-in players who played this round to the end.
+    for (const p of room.game.players) {
+      const m = room.members.find((x) => x.id === p.id);
+      if (m && m.accountId) {
+        store.recordGame(m.accountId, { won: !!w && w.id === p.id, cardsPlayed: p.cardsPlayed, stockPlayed: p.stockPlayed });
+      }
+    }
   }
 }
 
@@ -142,6 +161,30 @@ function handle(ws, msg) {
   const err = (e) => send(ws, { type: 'error', error: e });
 
   switch (msg.type) {
+    case 'auth': {
+      // Link this connection to an account (or sign out with session: null).
+      const user = msg.session ? store.userForSession(msg.session) : null;
+      ws.userId = user ? user.id : null;
+      if (me) {
+        me.accountId = ws.userId;
+        if (user) me.avatar = user.avatar;
+        broadcastRoom(ctxRoom);
+      }
+      return send(ws, { type: 'auth', ok: !!user, profile: user ? publicProfile(user) : null });
+    }
+    case 'avatar': {
+      // A guest changed their built avatar (signed-in players change it via the profile API).
+      if (!me) return;
+      if (me.accountId) {
+        const u = store.getUser(me.accountId);
+        if (u) me.avatar = u.avatar;
+      } else {
+        const a = cleanAvatar(msg.avatar);
+        if (!a) return err('That avatar is not valid.');
+        me.avatar = a;
+      }
+      return broadcastRoom(ctxRoom);
+    }
     case 'create': {
       const code = makeCode();
       const room = {
@@ -152,13 +195,13 @@ function handle(ws, msg) {
         wins: {}, // memberId -> rounds won in this room
       };
       rooms.set(code, room);
-      return joinRoom(ws, room, msg.name, null);
+      return joinRoom(ws, room, msg.name, null, msg.avatar);
     }
     case 'join': {
       const code = String(msg.code || '').trim().toUpperCase();
       const room = rooms.get(code);
       if (!room) return err(`No game found with code ${code || '(blank)'}.`);
-      return joinRoom(ws, room, msg.name, msg.token);
+      return joinRoom(ws, room, msg.name, msg.token, msg.avatar);
     }
     case 'start': {
       if (!me) return err('You are not in a game.');
@@ -183,6 +226,7 @@ function handle(ws, msg) {
       }
       me.name = name;
       if (ctxRoom.game) game.renamePlayer(ctxRoom.game, me.id, name);
+      if (me.accountId) store.updateProfile(me.accountId, { displayName: name });
       return broadcastRoom(ctxRoom);
     }
     case 'move': {
@@ -252,8 +296,44 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 
+/** When a profile changes (avatar/name via the API), refresh it at any table that player sits at. */
+function onProfileChange(user) {
+  for (const room of rooms.values()) {
+    let changed = false;
+    for (const m of room.members) {
+      if (m.accountId === user.id) {
+        m.avatar = user.avatar;
+        changed = true;
+      }
+    }
+    if (changed) broadcastRoom(room);
+  }
+}
+
+const AVATAR_RE = /^\/avatars\/([0-9a-f-]{36})\.jpg$/;
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (url.pathname.startsWith('/api/')) {
+    handleApi(req, res, store, { onProfileChange }).catch((e) => {
+      console.error(e);
+      if (!res.headersSent) res.writeHead(500);
+      res.end();
+    });
+    return;
+  }
+  const av = AVATAR_RE.exec(url.pathname);
+  if (av) {
+    return fs.readFile(store.avatarPath(av[1]), (e, data) => {
+      if (e) {
+        res.writeHead(404);
+        return res.end();
+      }
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' });
+      res.end(data);
+    });
+  }
   if (url.pathname === '/healthz') {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     return res.end('ok');
@@ -277,6 +357,14 @@ const server = http.createServer((req, res) => {
 
 // ---------- WebSocket ----------
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
+
+// Save account data on shutdown.
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  process.once(sig, () => {
+    try { store.flush(); } catch (e) { console.error(e); }
+    process.exit(0);
+  });
+}
 
 wss.on('connection', (ws) => {
   ws.isAlive = true;
@@ -334,4 +422,4 @@ if (require.main === module) {
   server.listen(PORT, () => console.log(`Wildstack running at http://localhost:${PORT}`));
 }
 
-module.exports = { server, wss, rooms };
+module.exports = { server, wss, rooms, store };

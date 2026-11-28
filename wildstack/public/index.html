@@ -19,6 +19,7 @@
         <button id="renameBtn" class="btn small" title="Change the name other players see">✏️ <span id="myName" class="name-label"></span></button>
         <button id="leaveBtn" class="btn small ghost">Leave</button>
       </div>
+      <button id="accountBtn" class="btn small account-btn" title="Your profile and avatar"><span id="accountAvatar"></span><span id="accountLabel">Sign in</span></button>
       <button id="styleBtn" class="btn small" title="Change deck and table style">🎨 Style</button>
     </div>
   </header>
@@ -28,7 +29,11 @@
     <section class="panel">
       <div id="heroCards" class="hero-cards"></div>
       <h2>Play with friends</h2>
-      <label>Your name <input id="nameInput" maxlength="20" placeholder="e.g. Sam" /></label>
+      <div class="name-row">
+        <button id="homeAvatar" class="avatar-btn" title="Change your avatar"></button>
+        <label>Your name <input id="nameInput" maxlength="20" placeholder="e.g. Sam" /></label>
+      </div>
+      <p id="signedInNote" class="muted hidden"></p>
       <button id="createBtn" class="btn primary">Create a game</button>
       <div class="divider"><span>or join with a code</span></div>
       <div class="row">
@@ -190,6 +195,64 @@
         <button type="submit" class="btn primary">Save</button>
       </div>
     </form>
+  </div>
+
+  <div id="accountDlg" class="overlay hidden">
+    <div class="panel account" role="dialog" aria-labelledby="accountTitle">
+      <div class="settings-head">
+        <h2 id="accountTitle">Profile</h2>
+        <button id="accountClose" class="btn small">Done</button>
+      </div>
+
+      <!-- Signed out -->
+      <div id="authBox">
+        <div class="tabs">
+          <button class="tab active" data-tab="login">Sign in</button>
+          <button class="tab" data-tab="register">Create account</button>
+        </div>
+        <form id="authForm" autocomplete="on">
+          <label>Username <input id="authUser" name="username" autocomplete="username" maxlength="20" required /></label>
+          <label>Password <input id="authPass" name="password" type="password" autocomplete="current-password" maxlength="200" required /></label>
+          <p id="authHint" class="muted hidden">3–20 characters for the username (letters, numbers, - and _). At least 6 characters for the password.</p>
+          <p id="authError" class="form-error hidden"></p>
+          <button type="submit" id="authSubmit" class="btn primary">Sign in</button>
+        </form>
+        <p class="muted small-print">An account just saves your name, avatar and game stats. We don't ask for email or any personal details. Don't reuse a password from somewhere important.</p>
+      </div>
+
+      <!-- Signed in -->
+      <div id="profileBox" class="hidden">
+        <p class="muted">Signed in as <b id="profileUsername"></b></p>
+        <label>Display name <span class="row gap"><input id="profileName" maxlength="20" /><button id="profileNameSave" class="btn">Save</button></span></label>
+        <h3>Stats</h3>
+        <div id="statsGrid" class="stats-grid"></div>
+      </div>
+
+      <h3>Avatar</h3>
+      <div class="avatar-editor">
+        <div id="avatarPreview" class="avatar-preview"></div>
+        <div class="avatar-options">
+          <div id="emojiGrid" class="emoji-grid"></div>
+          <div id="colorGrid" class="color-grid"></div>
+          <div class="photo-row">
+            <label id="photoLabel" class="btn small">📷 Upload photo<input id="photoInput" type="file" accept="image/*" hidden /></label>
+            <span id="photoNote" class="muted"></span>
+          </div>
+        </div>
+      </div>
+      <p id="guestAvatarNote" class="muted">Your avatar is saved on this device. Create an account to keep it, plus your stats, everywhere.</p>
+
+      <details id="passwordBox" class="hidden">
+        <summary>Change password</summary>
+        <form id="passwordForm">
+          <label>Current password <input id="pwOld" type="password" autocomplete="current-password" required /></label>
+          <label>New password <input id="pwNew" type="password" autocomplete="new-password" minlength="6" required /></label>
+          <p id="pwError" class="form-error hidden"></p>
+          <button type="submit" class="btn">Update password</button>
+        </form>
+      </details>
+      <button id="logoutBtn" class="btn ghost hidden">Sign out</button>
+    </div>
   </div>
 
   <div id="toast" class="toast hidden"></div>

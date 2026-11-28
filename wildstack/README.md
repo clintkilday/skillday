@@ -48,6 +48,21 @@ There are presets for Standard, Quick game (10-card stockpiles), Long game and W
 
 If you refresh or lose your connection, your browser reconnects you to your seat automatically. Seats are kept for the whole game.
 
+## Accounts, avatars and stats
+
+Anyone can play as a guest. Click your avatar (on the home screen or in the top bar) to build an avatar from an emoji and a background colour. For guests, it's saved in that browser only.
+
+To keep your name, avatar and stats across devices, **create an account** with just a username and password. No email or other personal details are collected. Signed-in players can also upload a profile photo, which the browser shrinks to 128×128 before uploading. Their stats are saved at the end of every round they play to the finish: rounds played, wins, win rate, current and best win streak, cards played, and stockpile cards played.
+
+Avatars appear in the waiting room, on each player's seat, in the end-of-round standings, and in the turn banner. The player whose turn it is has a glowing ring around their avatar.
+
+### How account data is stored
+
+- Everything lives in `wildstack/data/` (change the location with the `DATA_DIR` environment variable). There's `users.json` for accounts and sessions, and `avatars/` for uploaded photos. Back this folder up if you deploy the game. It's git-ignored.
+- Passwords are hashed with scrypt and a random per-user salt, and are never stored or logged in plain text. Session tokens are random, stored only as SHA-256 hashes, and expire after 30 days. Changing your password signs out your other devices.
+- Sign-in and sign-up are limited to 10 attempts per minute per IP address. Uploaded photos must be JPEGs under 80 KB and are served with `nosniff`.
+- When deployed, serve the game over **HTTPS** so passwords aren't sent in the clear. Render, Fly.io, Railway and Cloudflare tunnels all do this for you.
+
 ## Rules
 
 - **Deck:** 12 copies of each number 1–12 plus 18 ★ wild cards (162 cards).
@@ -72,6 +87,8 @@ Themes are just CSS custom properties keyed on `data-deck` / `data-table` in `pu
 ```
 server/game.js    rules engine (pure functions, unit-tested)
 server/index.js   HTTP static server + WebSocket rooms/invite codes
+server/store.js   account storage (users.json + avatars/), password hashing, sessions, stats
+server/accounts.js  /api/* endpoints: register, login, logout, profile, avatar upload, password
 public/           browser client (vanilla HTML/CSS/JS, no build step)
 test/             node:test unit + end-to-end WebSocket tests
 ```

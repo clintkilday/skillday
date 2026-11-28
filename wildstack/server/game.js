@@ -97,6 +97,8 @@ function createGame(players, opts = {}) {
     stock: draw.splice(0, stockSize), // last element is the top card
     hand: [],
     discards: Array.from({ length: settings.discardPiles }, () => []),
+    cardsPlayed: 0, // cards played onto build piles (for profile stats)
+    stockPlayed: 0,
   }));
   const game = {
     players: seats,
@@ -265,6 +267,8 @@ function applyMove(game, playerId, source, target) {
     }
     removeSourceCard(p, source);
     pile.push(card);
+    p.cardsPlayed += 1;
+    if (source.type === 'stock') p.stockPlayed += 1;
     const shown = card === WILD ? `Wild (as ${pile.length})` : cardLabel(card);
     addLog(game, `${p.name} played ${shown}${source.type === 'stock' ? ' from their stockpile' : ''}.`);
 
