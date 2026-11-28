@@ -37,6 +37,19 @@ function rateLimited(ip, limit = 10, windowMs = 60_000) {
   return a.count > limit;
 }
 
+/**
+ * The visitor's IP address. Behind a reverse proxy (TRUST_PROXY=1) every request comes from the
+ * proxy, so use the address the proxy appended to X-Forwarded-For (the right-most entry, which a
+ * client can't forge). Only enable TRUST_PROXY when the app is reachable solely through the proxy.
+ */
+function clientIp(req) {
+  if (process.env.TRUST_PROXY === '1') {
+    const xff = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (xff.length) return xff[xff.length - 1];
+  }
+  return req.socket.remoteAddress || 'unknown';
+}
+
 function readJson(req) {
   return new Promise((resolve, reject) => {
     let size = 0;
@@ -78,7 +91,7 @@ async function handleApi(req, res, store, hooks = {}) {
   const url = new URL(req.url, 'http://x');
   if (!url.pathname.startsWith('/api/')) return false;
   const route = `${req.method} ${url.pathname}`;
-  const ip = req.socket.remoteAddress || 'unknown';
+  const ip = clientIp(req);
 
   try {
     switch (route) {
@@ -148,4 +161,4 @@ async function handleApi(req, res, store, hooks = {}) {
   }
 }
 
-module.exports = { handleApi, cleanAvatar, cleanName, bearer };
+module.exports = { handleApi, cleanAvatar, cleanName, bearer, clientIp };

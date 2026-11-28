@@ -206,3 +206,13 @@ test('HTTP API + WebSocket: sign up, profile, photo, avatar at the table, stats 
     await new Promise((r) => server.close(r));
   }
 });
+
+test('client IP: ignores X-Forwarded-For unless TRUST_PROXY=1, then uses the proxy-added entry', () => {
+  const { clientIp } = require('../server/accounts');
+  const req = { headers: { 'x-forwarded-for': '6.6.6.6, 203.0.113.9' }, socket: { remoteAddress: '172.18.0.2' } };
+  delete process.env.TRUST_PROXY;
+  assert.strictEqual(clientIp(req), '172.18.0.2');
+  process.env.TRUST_PROXY = '1';
+  assert.strictEqual(clientIp(req), '203.0.113.9');
+  delete process.env.TRUST_PROXY;
+});

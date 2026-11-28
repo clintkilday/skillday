@@ -1,0 +1,23 @@
+# Wildstack behind a reverse proxy (e.g. Nginx Proxy Manager), which provides HTTPS.
+#   docker compose up -d --build
+services:
+  wildstack:
+    build: .
+    image: wildstack:latest
+    container_name: wildstack
+    restart: unless-stopped
+    init: true
+    ports:
+      # Host port the reverse proxy forwards to. Change the left side via WILDSTACK_PORT in .env.
+      - "${WILDSTACK_PORT:-3000}:3000"
+    environment:
+      # Use the visitor's real IP (from X-Forwarded-For) for sign-in rate limiting.
+      # Only safe because players reach the game through the proxy.
+      TRUST_PROXY: "1"
+    volumes:
+      - wildstack-data:/data
+    stop_grace_period: 10s
+
+volumes:
+  # Accounts (users.json) and avatar photos. Survives rebuilds and updates.
+  wildstack-data:

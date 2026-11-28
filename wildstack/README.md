@@ -11,7 +11,7 @@ npm start          # http://localhost:3000  (set PORT to change)
 npm test
 ```
 
-To play with friends on other machines, deploy it anywhere that runs Node 18+ and supports WebSockets (Render, Fly.io, Railway, a VPS…), or expose your local server with a tunnel such as `cloudflared` or `ngrok`.
+To play with friends on other machines, deploy it with Docker. **[DEPLOY.md](DEPLOY.md)** has a one-command install for a Debian server behind Nginx Proxy Manager. Any host that runs Node 18+ or Docker and supports WebSockets will also work.
 
 ## Inviting players
 

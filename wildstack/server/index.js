@@ -419,7 +419,8 @@ setInterval(() => {
 }, 30_000).unref();
 
 if (require.main === module) {
-  server.listen(PORT, () => console.log(`Wildstack running at http://localhost:${PORT}`));
+  const HOST = process.env.HOST || '0.0.0.0';
+  server.listen(PORT, HOST, () => console.log(`Wildstack running at http://${HOST}:${PORT} (data: ${store.dir})`));
 }
 
 module.exports = { server, wss, rooms, store };
