@@ -19,7 +19,8 @@ const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 6;
 
 // Host-configurable settings. stockSize 0 means "auto" (30 for 2-4 players, 20 for 5-6).
-const DEFAULT_SETTINGS = Object.freeze({ wilds: 18, copies: 12, handSize: 5, stockSize: 0, discardPiles: 4 });
+// playOn: when true, the game continues after the first player finishes, to decide 2nd, 3rd, ... places.
+const DEFAULT_SETTINGS = Object.freeze({ wilds: 18, copies: 12, handSize: 5, stockSize: 0, discardPiles: 4, playOn: false });
 const SETTING_LIMITS = Object.freeze({
   wilds: [0, 60],
   copies: [4, 24],
@@ -37,6 +38,7 @@ function normalizeSettings(input = {}) {
   }
   // stockSize: 0 (auto) or at least 5
   if (out.stockSize > 0 && out.stockSize < 5) out.stockSize = 5;
+  out.playOn = input.playOn === undefined ? DEFAULT_SETTINGS.playOn : input.playOn === true || input.playOn === 'true';
   return out;
 }
 
@@ -103,14 +105,17 @@ function createGame(players, opts = {}) {
     completed: [],
     turn: Math.floor(rng() * seats.length),
     settings: { ...settings, stockSize },
-    winner: null,
+    winner: null, // id of the first player to finish
+    places: [], // [{id, name}] in finishing order
+    over: false,
     rng,
     log: [],
   };
   addLog(
     game,
     `Game started: ${deckSize(settings)}-card deck, ${settings.wilds} wilds, ` +
-      `${stockSize}-card stockpiles, hands of ${settings.handSize}, ${settings.discardPiles} discard piles.`,
+      `${stockSize}-card stockpiles, hands of ${settings.handSize}, ${settings.discardPiles} discard piles` +
+      (settings.playOn ? ', playing on for every place.' : ', first to finish wins.'),
   );
   startTurn(game);
   return game;
@@ -136,6 +141,69 @@ function startTurn(game) {
   const p = currentPlayer(game);
   drawCards(game, p, game.settings.handSize - p.hand.length);
   addLog(game, `${p.name}'s turn.`);
+}
+
+function hasFinished(game, id) {
+  return game.places.some((x) => x.id === id);
+}
+
+function activePlayers(game) {
+  return game.players.filter((p) => !hasFinished(game, p.id));
+}
+
+/** Index of the first still-playing seat at or after `from` (wrapping). */
+function nextActiveIndex(game, from) {
+  const n = game.players.length;
+  for (let k = 0; k < n; k++) {
+    const i = (from + k) % n;
+    if (!hasFinished(game, game.players[i].id)) return i;
+  }
+  return -1;
+}
+
+function advanceTurn(game) {
+  game.turn = nextActiveIndex(game, game.turn + 1);
+  startTurn(game);
+}
+
+function ordinal(n) {
+  const s = ['th', 'st', 'nd', 'rd'];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+
+function endGame(game) {
+  game.over = true;
+  if (game.places.length > 1) {
+    addLog(game, 'Final standings: ' + game.places.map((x, i) => `${ordinal(i + 1)} ${x.name}`).join(', ') + '.');
+  }
+}
+
+/** If only one player is still playing (and others have finished), they take last place. */
+function placeLastIfAlone(game) {
+  const active = activePlayers(game);
+  if (active.length === 1 && game.places.length > 0) {
+    game.places.push({ id: active[0].id, name: active[0].name });
+    addLog(game, `${active[0].name} finishes ${ordinal(game.places.length)}.`);
+    return true;
+  }
+  return active.length === 0;
+}
+
+/** p just emptied their stockpile. */
+function finishPlayer(game, p) {
+  game.places.push({ id: p.id, name: p.name });
+  const place = game.places.length;
+  if (place === 1) {
+    game.winner = p.id;
+    addLog(game, `🎉 ${p.name} emptied their stockpile and wins!`);
+  } else {
+    addLog(game, `${p.name} emptied their stockpile and finishes ${ordinal(place)}!`);
+  }
+  if (!game.settings.playOn || placeLastIfAlone(game)) return endGame(game);
+  // They're out: their remaining hand goes back into circulation, and play moves on.
+  game.completed.push(...p.hand.splice(0));
+  advanceTurn(game);
 }
 
 function addLog(game, msg) {
@@ -179,7 +247,7 @@ function cardLabel(c) {
  * target: {type:'build'|'discard', index}
  */
 function applyMove(game, playerId, source, target) {
-  if (game.winner) return fail('The game is over.');
+  if (game.over) return fail('The game is over.');
   const p = currentPlayer(game);
   if (p.id !== playerId) return fail("It's not your turn.");
   if (!source || !target) return fail('Invalid move.');
@@ -205,8 +273,7 @@ function applyMove(game, playerId, source, target) {
       addLog(game, `Build pile ${target.index + 1} reached 12 and was cleared.`);
     }
     if (p.stock.length === 0) {
-      game.winner = p.id;
-      addLog(game, `🎉 ${p.name} emptied their stockpile and wins!`);
+      finishPlayer(game, p);
       return { ok: true };
     }
     if (p.hand.length === 0) drawCards(game, p, game.settings.handSize);
@@ -220,8 +287,7 @@ function applyMove(game, playerId, source, target) {
     removeSourceCard(p, source);
     pile.push(card);
     addLog(game, `${p.name} discarded ${cardLabel(card)}.`);
-    game.turn = (game.turn + 1) % game.players.length;
-    startTurn(game);
+    advanceTurn(game);
     return { ok: true };
   }
 
@@ -230,13 +296,12 @@ function applyMove(game, playerId, source, target) {
 
 /** End the turn without discarding. Only allowed when the hand is empty (deck exhausted). */
 function passTurn(game, playerId) {
-  if (game.winner) return fail('The game is over.');
+  if (game.over) return fail('The game is over.');
   const p = currentPlayer(game);
   if (p.id !== playerId) return fail("It's not your turn.");
   if (p.hand.length > 0) return fail('End your turn by discarding a card from your hand.');
   addLog(game, `${p.name} had no cards and passed.`);
-  game.turn = (game.turn + 1) % game.players.length;
-  startTurn(game);
+  advanceTurn(game);
   return { ok: true };
 }
 
@@ -246,6 +311,8 @@ function renamePlayer(game, playerId, name) {
   if (!p || p.name === name) return;
   addLog(game, `${p.name} is now ${name}.`);
   p.name = name;
+  const placed = game.places.find((x) => x.id === playerId);
+  if (placed) placed.name = name;
 }
 
 /** Remove a player mid-game (e.g. they left). Their cards go to the completed pile. */
@@ -255,15 +322,20 @@ function removePlayer(game, playerId) {
   const [p] = game.players.splice(idx, 1);
   game.completed.push(...p.hand, ...p.stock, ...p.discards.flat());
   addLog(game, `${p.name} left the game.`);
-  if (game.winner) return;
-  if (game.players.length === 1) {
-    game.winner = game.players[0].id;
-    addLog(game, `${game.players[0].name} wins — everyone else left.`);
-    return;
-  }
+  if (game.over) return;
+  const wasTheirTurn = idx === game.turn;
   if (idx < game.turn) game.turn -= 1;
-  else if (idx === game.turn) {
-    game.turn = game.turn % game.players.length;
+  const active = activePlayers(game);
+  if (active.length === 1 && game.places.length === 0) {
+    // Everyone else left before anyone finished.
+    game.winner = active[0].id;
+    game.places.push({ id: active[0].id, name: active[0].name });
+    addLog(game, `${active[0].name} wins — everyone else left.`);
+    return endGame(game);
+  }
+  if (placeLastIfAlone(game)) return endGame(game);
+  if (wasTheirTurn) {
+    game.turn = nextActiveIndex(game, game.turn % game.players.length);
     startTurn(game);
   }
 }
@@ -278,12 +350,15 @@ function viewFor(game, playerId) {
       stockTop: p.stock.length ? p.stock[p.stock.length - 1] : null,
       handCount: p.hand.length,
       discards: p.discards.map((d) => d.slice()),
+      place: game.places.findIndex((x) => x.id === p.id) + 1 || null,
     })),
     hand: (game.players.find((p) => p.id === playerId) || { hand: [] }).hand.slice(),
     build: game.build.map((b) => ({ count: b.length, top: b.length ? b[b.length - 1] : null })),
     drawCount: game.draw.length,
     currentPlayerId: currentPlayer(game).id,
     winner: game.winner,
+    over: game.over,
+    places: game.places.map((x, i) => ({ ...x, place: i + 1 })),
     settings: game.settings,
     log: game.log.slice(-15),
   };

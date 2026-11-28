@@ -193,6 +193,7 @@
       build: game.build.map((b) => b.count),
       discards: Object.fromEntries(game.players.map((p) => [p.id, p.discards.map((d) => d.length)])),
       hand: game.hand.length,
+      places: game.places.length,
       turn: game.currentPlayerId,
     };
   }
@@ -327,6 +328,8 @@
       // Don't overwrite a value the host is in the middle of typing.
       if (document.activeElement !== input) input.value = st[k];
     }
+    $('setPlayOn').checked = !!st.playOn;
+    $('setPlayOn').disabled = !isHost;
     const players = room.members.length;
     const stock = st.stockSize || (Math.max(2, players) <= 4 ? 30 : 20);
     const total = 12 * st.copies + st.wilds;
@@ -335,7 +338,10 @@
     sum.textContent = problem ||
       `Deck: ${total} cards (${12 * st.copies} numbered + ${st.wilds} wild). ` +
       `Each player gets a ${stock}-card stockpile${st.stockSize ? '' : ' (auto)'}, ` +
-      `draws up to ${st.handSize} cards per turn, and has ${st.discardPiles} discard pile${st.discardPiles === 1 ? '' : 's'}.`;
+      `draws up to ${st.handSize} cards per turn, and has ${st.discardPiles} discard pile${st.discardPiles === 1 ? '' : 's'}. ` +
+      (st.playOn
+        ? 'After someone wins, the rest keep playing for 2nd, 3rd and so on.'
+        : 'The game ends as soon as the first player wins.');
   }
 
   function sendSettings(patch) {
@@ -371,7 +377,16 @@
       // We were removed (left on another tab, etc.)
       return goHome();
     }
-    const myTurn = game.currentPlayerId === me.playerId && !game.winner;
+    const myPlace = mine.place;
+    const myTurn = game.currentPlayerId === me.playerId && !game.over && !myPlace;
+
+    // Announce finishes that happen while the game carries on.
+    if (prev && game.places.length > prev.places && !game.over) {
+      const f = game.places[game.places.length - 1];
+      toast(f.id === me.playerId
+        ? `🎉 You finished ${ordinal(f.place)}! The others play on for the remaining places.`
+        : `${f.name} finished ${ordinal(f.place)}!`, 'info');
+    }
     if (!myTurn) selected = null;
     const selCard = myTurn ? selectedCard(game, mine) : null;
     if (selected && (selCard === undefined || selCard === null)) selected = null;
@@ -385,6 +400,10 @@
       const box = el('div', 'opp' + (p.id === game.currentPlayerId ? ' active' : ''));
       const name = el('div', 'name', p.name);
       if (member && !member.connected) name.appendChild(el('span', 'tag off', 'offline'));
+      if (p.place) {
+        name.appendChild(el('span', 'tag place', `${MEDAL[p.place] || ''} ${ordinal(p.place)}`.trim()));
+        box.classList.add('finished');
+      }
       box.appendChild(name);
       const row = el('div', 'row gap');
       const stockWrap = el('div', 'pile-group');
@@ -445,8 +464,10 @@
     // Status line
     const status = $('status');
     const cur = game.players.find((p) => p.id === game.currentPlayerId);
-    if (game.winner) {
+    if (game.over) {
       status.textContent = '';
+    } else if (myPlace) {
+      status.textContent = `${MEDAL[myPlace] || ''} You finished ${ordinal(myPlace)}! Watching ${cur.name}'s turn…`.trim();
     } else if (myTurn) {
       status.textContent = selected
         ? selected.type === 'hand'
@@ -456,7 +477,7 @@
     } else {
       status.textContent = `${cur.name}'s turn…`;
     }
-    status.classList.toggle('mine', myTurn);
+    status.classList.toggle('mine', myTurn || !!myPlace);
 
     // My stock
     $('myStockCount').textContent = `(${mine.stockCount} left)`;
@@ -513,9 +534,20 @@
 
     // Winner overlay
     const over = $('winner');
-    if (game.winner) {
-      const w = game.players.find((p) => p.id === game.winner);
+    if (game.over) {
+      const w = game.places[0];
       $('winnerText').textContent = w && w.id === me.playerId ? '🎉 You win!' : `${w ? w.name : 'Someone'} wins!`;
+      const list = $('standings');
+      list.innerHTML = '';
+      if (game.places.length > 1) {
+        for (const x of game.places) {
+          const li = el('li', x.id === me.playerId ? 'me' : '');
+          li.append(el('span', 'medal', MEDAL[x.place] || ordinal(x.place)), el('span', null, x.name + (x.id === me.playerId ? ' (you)' : '')));
+          list.appendChild(li);
+        }
+      }
+      list.classList.toggle('hidden', game.places.length < 2);
+      if (over.classList.contains('hidden')) $('toast').classList.add('hidden');
       const isHost = room.hostId === me.playerId;
       $('againBtn').classList.toggle('hidden', !isHost);
       $('againWait').classList.toggle('hidden', isHost);
@@ -523,6 +555,13 @@
     } else {
       over.classList.add('hidden');
     }
+  }
+
+  const MEDAL = { 1: '🥇', 2: '🥈', 3: '🥉' };
+  function ordinal(n) {
+    const sfx = ['th', 'st', 'nd', 'rd'];
+    const v = n % 100;
+    return n + (sfx[(v - 20) % 10] || sfx[v] || sfx[0]);
   }
 
   function makeSelectable(cardNode, source) {
@@ -548,6 +587,7 @@
     $(id).addEventListener('change', (e) => sendSettings({ [k]: e.target.value }));
     $(id).addEventListener('keydown', (e) => e.key === 'Enter' && e.target.blur());
   }
+  $('setPlayOn').addEventListener('change', (e) => sendSettings({ playOn: e.target.checked }));
   document.querySelectorAll('[data-step]').forEach((b) => {
     b.addEventListener('click', (e) => {
       e.preventDefault();

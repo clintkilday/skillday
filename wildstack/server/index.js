@@ -86,7 +86,7 @@ function leaveRoom(room, memberId) {
   room.members.splice(idx, 1);
   if (room.game && room.status === 'playing') {
     game.removePlayer(room.game, memberId);
-    if (room.game.winner) room.status = 'finished';
+    if (room.game.over) room.status = 'finished';
   }
   if (room.hostId === memberId) room.hostId = room.members[0] ? room.members[0].id : null;
   if (room.members.length === 0) rooms.delete(room.code);
@@ -149,7 +149,7 @@ function handle(ws, msg) {
       if (!me || !ctxRoom.game || ctxRoom.status !== 'playing') return err('No game in progress.');
       const res = game.applyMove(ctxRoom.game, me.id, msg.source, msg.target);
       if (!res.ok) return err(res.error);
-      if (ctxRoom.game.winner) ctxRoom.status = 'finished';
+      if (ctxRoom.game.over) ctxRoom.status = 'finished';
       return broadcastRoom(ctxRoom);
     }
     case 'pass': {

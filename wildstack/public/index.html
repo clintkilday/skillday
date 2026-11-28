@@ -90,6 +90,13 @@
           <span>Discard piles <small>per player</small></span>
           <span class="stepper"><button data-step="discardPiles:-1">−</button><input id="setDiscards" data-key="discardPiles" type="number" inputmode="numeric" /><button data-step="discardPiles:1">+</button></span>
         </div>
+        <div class="field">
+          <span>Keep playing after a winner <small>Others play on for 2nd, 3rd… places</small></span>
+          <label class="switch" title="Keep playing after the first player wins">
+            <input id="setPlayOn" type="checkbox" role="switch" aria-label="Keep playing after a winner" />
+            <span class="slider"></span>
+          </label>
+        </div>
       </div>
       <div id="deckSummary" class="deck-summary"></div>
     </section>
@@ -139,6 +146,7 @@
     <div id="winner" class="overlay hidden">
       <div class="panel">
         <h2 id="winnerText"></h2>
+        <ol id="standings" class="standings hidden"></ol>
         <button id="againBtn" class="btn primary hidden">Back to lobby</button>
         <p id="againWait" class="muted hidden">Waiting for the host…</p>
       </div>

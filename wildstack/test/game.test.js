@@ -157,7 +157,7 @@ test('emptying hand mid-turn refills to the configured hand size', () => {
 
 test('settings are clamped and validated', () => {
   const s = g.normalizeSettings({ wilds: -5, copies: 999, handSize: 'x', stockSize: 2, discardPiles: 9 });
-  assert.deepStrictEqual(s, { wilds: 0, copies: 24, handSize: 5, stockSize: 5, discardPiles: 6 });
+  assert.deepStrictEqual(s, { wilds: 0, copies: 24, handSize: 5, stockSize: 5, discardPiles: 6, playOn: false });
   const tooSmall = g.normalizeSettings({ copies: 4, wilds: 0, stockSize: 50 });
   assert.match(g.checkSettings(tooSmall, 2), /Not enough|need at least/);
   assert.throws(() => g.createGame(players, { settings: tooSmall }));
@@ -169,4 +169,63 @@ test('renaming a player updates the game and logs it', () => {
   g.renamePlayer(game, 'a', 'Annie Real');
   assert.strictEqual(game.players[0].name, 'Annie Real');
   assert.match(game.log[game.log.length - 1], /Ann is now Annie Real/);
+});
+
+function threePlayer(playOn) {
+  const ps = [{ id: 'a', name: 'Ann' }, { id: 'b', name: 'Bob' }, { id: 'c', name: 'Cy' }];
+  const game = g.createGame(ps, { settings: { playOn } });
+  game.players.forEach((pl) => { game.draw.push(...pl.hand); pl.hand = []; });
+  game.turn = 0;
+  game.players[0].hand = game.draw.splice(-5);
+  return game;
+}
+
+test('playOn off: first player to empty their stockpile ends the game', () => {
+  const game = threePlayer(false);
+  game.players[0].stock = [g.WILD];
+  g.applyMove(game, 'a', { type: 'stock' }, { type: 'build', index: 0 });
+  assert.strictEqual(game.over, true);
+  assert.strictEqual(game.winner, 'a');
+  assert.deepStrictEqual(game.places.map((x) => x.id), ['a']);
+});
+
+test('playOn on: game continues, finished players are skipped, last player is placed', () => {
+  const game = threePlayer(true);
+  game.players[0].stock = [g.WILD];
+  g.applyMove(game, 'a', { type: 'stock' }, { type: 'build', index: 0 });
+  assert.strictEqual(game.over, false);
+  assert.strictEqual(game.winner, 'a');
+  assert.strictEqual(game.players[0].hand.length, 0, 'finished player hand returned to circulation');
+  assert.strictEqual(game.players[game.turn].id, 'b');
+
+  // Bob discards -> Cy; Cy discards -> should skip Ann and go to Bob
+  g.applyMove(game, 'b', { type: 'hand', index: 0 }, { type: 'discard', index: 0 });
+  assert.strictEqual(game.players[game.turn].id, 'c');
+  g.applyMove(game, 'c', { type: 'hand', index: 0 }, { type: 'discard', index: 0 });
+  assert.strictEqual(game.players[game.turn].id, 'b');
+  assert.strictEqual(g.applyMove(game, 'a', { type: 'hand', index: 0 }, { type: 'discard', index: 0 }).ok, false);
+
+  // Bob finishes 2nd -> Cy is placed 3rd automatically and the game ends
+  game.players[1].stock = [g.WILD];
+  g.applyMove(game, 'b', { type: 'stock' }, { type: 'build', index: 1 });
+  assert.strictEqual(game.over, true);
+  assert.deepStrictEqual(game.places.map((x) => x.id), ['a', 'b', 'c']);
+  const v = g.viewFor(game, 'c');
+  assert.deepStrictEqual(v.players.map((p) => p.place), [1, 2, 3]);
+  assert.match(game.log[game.log.length - 1], /Final standings: 1st Ann, 2nd Bob, 3rd Cy/);
+});
+
+test('playOn on: if the only other active player leaves, the game ends with standings', () => {
+  const game = threePlayer(true);
+  game.players[0].stock = [g.WILD];
+  g.applyMove(game, 'a', { type: 'stock' }, { type: 'build', index: 0 });
+  g.removePlayer(game, 'b');
+  assert.strictEqual(game.over, true);
+  assert.deepStrictEqual(game.places.map((x) => x.id), ['a', 'c']);
+});
+
+test('playOn setting normalizes to a boolean and defaults off', () => {
+  assert.strictEqual(g.normalizeSettings({}).playOn, false);
+  assert.strictEqual(g.normalizeSettings({ playOn: true }).playOn, true);
+  assert.strictEqual(g.normalizeSettings({ playOn: 'yes' }).playOn, false);
 });

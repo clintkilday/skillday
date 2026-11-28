@@ -31,6 +31,9 @@ Anyone can change the name other players see at any time, including mid-game. Us
 | Hand size | 5 | 3–10 |
 | Stockpile size | auto (30, or 20 with 5–6 players) | 5–50 |
 | Discard piles per player | 4 | 1–6 |
+| Keep playing after a winner | off | on / off |
+
+With **Keep playing after a winner** off, the game ends as soon as one player empties their stockpile. With it on, that player takes 1st place and drops out of the turn order, and everyone else keeps playing for 2nd, 3rd and so on. When only one player is left, they take last place and the game ends with a standings screen.
 
 There are presets for Standard, Quick game (10-card stockpiles), Long game and Wild chaos (48 wilds, 7-card hands). If the deck is too small for the number of players and stockpile size, the setup panel says so and Start is disabled.
 
