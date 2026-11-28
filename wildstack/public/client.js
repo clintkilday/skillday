@@ -76,6 +76,7 @@
     store.del('ws-last-room');
     me = { playerId: null, code: null };
     state = null;
+    prev = null;
     selected = null;
     history.replaceState(null, '', '/');
     $('roomInfo').classList.add('hidden');
@@ -107,20 +108,65 @@
     return e;
   }
 
-  function cardEl(value, extra = '') {
+  // Suit-style emblem per colour group, so each range is recognisable beyond colour alone.
+  const EMBLEM = { low: '◆', mid: '●', high: '▲' };
+  function group(v) { return v <= 4 ? 'low' : v <= 8 ? 'mid' : 'high'; }
+
+  /**
+   * Build a card element.
+   * value: 1-12, 'W', or null (empty slot). opts.as: number a wild stands for (on build piles).
+   */
+  function cardEl(value, extra = '', opts = {}) {
     if (value === null || value === undefined) return el('div', 'card empty ' + extra, '');
     const c = el('div', 'card ' + extra);
+    c.appendChild(el('span', 'frame'));
     if (value === WILD) {
       c.classList.add('wild');
-      c.textContent = '★';
-      c.dataset.v = 'W';
+      const idx = opts.as ? String(opts.as) : '★';
+      c.appendChild(cornerEl(idx, opts.as ? '★' : ''));
+      c.appendChild(el('span', 'pip', '★'));
+      c.appendChild(el('span', 'wild-label', opts.as ? `AS ${opts.as}` : 'WILD'));
+      c.appendChild(cornerEl(idx, opts.as ? '★' : '', true));
+      c.setAttribute('aria-label', opts.as ? `Wild card, counting as ${opts.as}` : 'Wild card');
     } else {
-      c.classList.add(value <= 4 ? 'v-low' : value <= 8 ? 'v-mid' : 'v-high');
-      c.textContent = value;
-      c.dataset.v = value;
+      const g = group(value);
+      c.classList.add('v-' + g);
+      c.appendChild(el('span', 'emblem', EMBLEM[g]));
+      c.appendChild(cornerEl(value, EMBLEM[g]));
+      c.appendChild(el('span', 'pip', String(value)));
+      c.appendChild(cornerEl(value, EMBLEM[g], true));
+      c.setAttribute('aria-label', `Card ${value}`);
     }
     return c;
   }
+
+  function cornerEl(text, sym, bottom) {
+    const k = el('span', 'corner ' + (bottom ? 'br' : 'tl'));
+    k.appendChild(el('b', null, String(text)));
+    if (sym) k.appendChild(el('i', null, sym));
+    return k;
+  }
+
+  function backEl(extra = '') {
+    const c = el('div', 'card back ' + extra);
+    c.appendChild(el('span', 'frame'));
+    c.appendChild(el('span', 'back-mark', 'W'));
+    c.setAttribute('aria-label', 'Face-down card');
+    return c;
+  }
+
+  /** Give a pile visible thickness: one thin "card edge" line per few cards. */
+  function setThickness(cardNode, count) {
+    const layers = Math.min(7, Math.ceil(count / 6));
+    if (layers <= 0) return;
+    const parts = [];
+    for (let i = 1; i <= layers; i++) {
+      parts.push(`0 ${2 * i}px 0 var(--card-edge)`, `0 ${2 * i + 1}px 0 rgba(0,0,0,.28)`);
+    }
+    cardNode.style.setProperty('--stack', parts.join(', '));
+  }
+
+  function badge(n) { return el('span', 'badge', String(n)); }
 
   function discardPileEl(cards, offset) {
     const wrap = el('div', 'discard');
@@ -138,13 +184,81 @@
     return wrap;
   }
 
+  // ---------- animation bookkeeping ----------
+  // Remember what was on the table last render so new cards can animate in.
+  let prev = null;
+  function snapshot(game) {
+    return {
+      build: game.build.map((b) => b.count),
+      discards: Object.fromEntries(game.players.map((p) => [p.id, p.discards.map((d) => d.length)])),
+      hand: game.hand.length,
+      turn: game.currentPlayerId,
+    };
+  }
+
+  // ---------- style picker ----------
+  const DECKS = [
+    { id: 'classic', name: 'Classic' },
+    { id: 'neon', name: 'Neon' },
+    { id: 'vintage', name: 'Vintage' },
+    { id: 'pastel', name: 'Pastel' },
+  ];
+  const TABLES = [
+    { id: 'emerald', name: 'Emerald felt' },
+    { id: 'walnut', name: 'Walnut' },
+    { id: 'midnight', name: 'Midnight' },
+    { id: 'crimson', name: 'Crimson felt' },
+    { id: 'ocean', name: 'Ocean' },
+  ];
+
+  function applyStyle(deck, table) {
+    if (deck) document.body.dataset.deck = deck;
+    if (table) document.body.dataset.table = table;
+    store.set('ws-deck', document.body.dataset.deck);
+    store.set('ws-table', document.body.dataset.table);
+    renderSettings();
+  }
+
+  function renderSettings() {
+    const dc = $('deckChoices');
+    dc.innerHTML = '';
+    for (const d of DECKS) {
+      const b = el('button', 'choice' + (document.body.dataset.deck === d.id ? ' active' : ''));
+      const pv = el('div', 'preview');
+      pv.dataset.deck = d.id;
+      pv.append(backEl(), cardEl(7), cardEl(WILD));
+      b.append(pv, el('div', null, d.name));
+      b.onclick = () => applyStyle(d.id, null);
+      dc.appendChild(b);
+    }
+    const tc = $('tableChoices');
+    tc.innerHTML = '';
+    for (const t of TABLES) {
+      const b = el('button', 'choice' + (document.body.dataset.table === t.id ? ' active' : ''));
+      const sw = el('div', 'swatch');
+      sw.dataset.table = t.id;
+      b.append(sw, el('div', null, t.name));
+      b.onclick = () => applyStyle(null, t.id);
+      tc.appendChild(b);
+    }
+  }
+
+  function renderHero() {
+    const h = $('heroCards');
+    h.innerHTML = '';
+    h.append(cardEl(3), cardEl(WILD), cardEl(7), cardEl(11));
+  }
+
   // ---------- rendering ----------
   function render() {
     const { room, game } = state;
     $('roomInfo').classList.remove('hidden');
     $('roomCode').textContent = room.code;
 
-    if (room.status === 'lobby' || !game) return renderLobby(room);
+    if (room.status === 'lobby' || !game) {
+      prev = null;
+      return renderLobby(room);
+    }
     showScreen('table');
     renderGame(room, game);
   }
@@ -206,13 +320,20 @@
       box.appendChild(name);
       const row = el('div', 'row gap');
       const stockWrap = el('div', 'pile-group');
-      stockWrap.appendChild(el('div', 'label', `Stock ${p.stockCount}`));
-      stockWrap.appendChild(cardEl(p.stockTop));
+      stockWrap.appendChild(el('div', 'label', 'Stock'));
+      const oStock = cardEl(p.stockTop);
+      setThickness(oStock, p.stockCount);
+      if (p.stockCount) oStock.appendChild(badge(p.stockCount));
+      stockWrap.appendChild(oStock);
       row.appendChild(stockWrap);
       const dWrap = el('div', 'pile-group');
       dWrap.appendChild(el('div', 'label', `Hand ${p.handCount} · Discards`));
       const drow = el('div', 'row gap');
-      p.discards.forEach((d) => drow.appendChild(discardPileEl(d, 10)));
+      p.discards.forEach((d, di) => {
+        const pe = discardPileEl(d, 10);
+        if (prev && prev.discards[p.id] && d.length > prev.discards[p.id][di]) pe.lastChild.classList.add('pop');
+        drow.appendChild(pe);
+      });
       dWrap.appendChild(drow);
       row.appendChild(dWrap);
       box.appendChild(row);
@@ -220,7 +341,14 @@
     }
 
     // Draw pile
-    $('drawPile').textContent = game.drawCount;
+    const dp = $('drawPile');
+    dp.innerHTML = '';
+    const dcard = game.drawCount ? backEl() : cardEl(null);
+    if (game.drawCount) {
+      setThickness(dcard, game.drawCount);
+      dcard.appendChild(badge(game.drawCount));
+    } else dcard.textContent = 'empty';
+    dp.appendChild(dcard);
 
     // Build piles
     const bp = $('buildPiles');
@@ -231,11 +359,9 @@
         c = cardEl(null);
         c.textContent = 'start 1';
       } else {
-        c = cardEl(pile.top);
-        if (pile.top === WILD) {
-          // show the effective value of the wild
-          c.dataset.v = pile.count;
-        }
+        c = cardEl(pile.top, '', { as: pile.top === WILD ? pile.count : null });
+        setThickness(c, pile.count);
+        if (prev && pile.count > prev.build[i]) c.classList.add('pop');
       }
       const sub = el('div', 'sub', pile.count ? `next: ${pile.count + 1}` : '');
       c.appendChild(sub);
@@ -269,6 +395,7 @@
     const ms = $('myStock');
     ms.innerHTML = '';
     const stockCard = cardEl(mine.stockTop);
+    setThickness(stockCard, mine.stockCount);
     if (myTurn && mine.stockTop !== null) makeSelectable(stockCard, { type: 'stock', index: 0 });
     ms.appendChild(stockCard);
 
@@ -278,6 +405,7 @@
     mine.discards.forEach((d, i) => {
       const pileEl = discardPileEl(d, 22);
       const topEl = pileEl.lastChild;
+      if (prev && prev.discards[mine.id] && d.length > prev.discards[mine.id][i]) topEl.classList.add('pop');
       if (selected && selected.type === 'hand') {
         topEl.classList.add('target');
         topEl.onclick = () => move({ type: 'discard', index: i });
@@ -290,8 +418,18 @@
     // Hand
     const hand = $('hand');
     hand.innerHTML = '';
+    const n = game.hand.length;
+    // New cards are always appended to the hand, so anything past the old length was just drawn.
+    const dealtFrom = prev && game.hand.length > prev.hand ? prev.hand : n;
     game.hand.forEach((v, i) => {
       const c = cardEl(v);
+      const off = i - (n - 1) / 2;
+      c.style.setProperty('--fan', off * 4 + 'deg');
+      c.style.setProperty('--arc', Math.abs(off) * Math.abs(off) * 3 + 'px');
+      if (i >= dealtFrom) {
+        c.classList.add('deal');
+        c.style.animationDelay = (i - dealtFrom) * 70 + 'ms';
+      }
       if (myTurn) makeSelectable(c, { type: 'hand', index: i });
       hand.appendChild(c);
     });
@@ -302,6 +440,8 @@
     log.innerHTML = '';
     for (const line of game.log) log.appendChild(el('li', null, line));
     log.scrollTop = log.scrollHeight;
+
+    prev = snapshot(game);
 
     // Winner overlay
     const over = $('winner');
@@ -336,6 +476,17 @@
   }
 
   // ---------- wire up controls ----------
+  applyStyle(store.get('ws-deck') || 'classic', store.get('ws-table') || 'emerald');
+  renderHero();
+  $('styleBtn').onclick = () => {
+    renderSettings();
+    $('settings').classList.remove('hidden');
+  };
+  $('settingsClose').onclick = () => $('settings').classList.add('hidden');
+  $('settings').addEventListener('click', (e) => {
+    if (e.target.id === 'settings') $('settings').classList.add('hidden');
+  });
+
   $('nameInput').value = store.get('ws-name') || '';
   $('nameInput').addEventListener('change', () => store.set('ws-name', $('nameInput').value.trim()));
 
@@ -377,6 +528,10 @@
     }
   };
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('settings').classList.contains('hidden')) {
+      $('settings').classList.add('hidden');
+      return;
+    }
     if (e.key === 'Escape' && selected) {
       selected = null;
       render();

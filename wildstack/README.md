@@ -31,6 +31,15 @@ If you refresh or lose your connection, your browser reconnects you to your seat
 
 Controls: click a card to pick it up (valid targets glow), then click where it goes. Press Esc to cancel.
 
+## Styles
+
+Click **🎨 Style** (top right) to change how the game looks. Your choice is saved in your browser, and each player can pick their own.
+
+- **Decks:** Classic, Neon, Vintage, Pastel
+- **Tables:** Emerald felt, Walnut, Midnight, Crimson felt, Ocean
+
+Themes are just CSS custom properties keyed on `data-deck` / `data-table` in `public/style.css`. To add one, copy an existing block, then add it to the `DECKS` or `TABLES` list in `public/client.js`.
+
 ## Layout
 
 ```

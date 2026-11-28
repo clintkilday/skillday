@@ -4,21 +4,28 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Wildstack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Orbitron:wght@700;800&family=Playfair+Display:wght@700;800&display=swap" />
   <link rel="stylesheet" href="/style.css" />
 </head>
-<body>
+<body data-deck="classic" data-table="emerald">
   <header class="topbar">
-    <h1 class="logo">Wild<span>stack</span></h1>
-    <div id="roomInfo" class="room-info hidden">
-      Code <strong id="roomCode"></strong>
-      <button id="copyLink" class="btn small">Copy invite link</button>
-      <button id="leaveBtn" class="btn small ghost">Leave</button>
+    <h1 class="logo"><span class="logo-mark"><i></i><i></i></span><span class="logo-text">Wild<em>stack</em></span></h1>
+    <div class="top-actions">
+      <div id="roomInfo" class="room-info hidden">
+        Code <strong id="roomCode"></strong>
+        <button id="copyLink" class="btn small">Copy invite link</button>
+        <button id="leaveBtn" class="btn small ghost">Leave</button>
+      </div>
+      <button id="styleBtn" class="btn small" title="Change deck and table style">🎨 Style</button>
     </div>
   </header>
 
   <!-- Home -->
   <main id="home" class="screen">
     <section class="panel">
+      <div id="heroCards" class="hero-cards"></div>
       <h2>Play with friends</h2>
       <label>Your name <input id="nameInput" maxlength="20" placeholder="e.g. Sam" /></label>
       <button id="createBtn" class="btn primary">Create a game</button>
@@ -38,7 +45,7 @@
         <li>Empty your hand mid-turn and you draw 5 more.</li>
         <li>End your turn by putting one hand card on one of your 4 <b>discard piles</b>.</li>
       </ul>
-      <p class="muted">Click a card to pick it up, then click where it goes.</p>
+      <p class="muted">Click a card to pick it up, then click where it goes. Press Esc to cancel.</p>
     </section>
   </main>
 
@@ -58,16 +65,18 @@
   <main id="table" class="screen hidden">
     <div id="opponents" class="opponents"></div>
 
+    <div class="center-wrap">
     <section class="center">
       <div class="pile-group">
         <div class="label">Draw</div>
-        <div id="drawPile" class="card back"></div>
+        <div id="drawPile"></div>
       </div>
       <div class="pile-group">
         <div class="label">Build piles</div>
         <div id="buildPiles" class="row gap"></div>
       </div>
     </section>
+    </div>
 
     <div id="status" class="status"></div>
 
@@ -101,6 +110,20 @@
       </div>
     </div>
   </main>
+
+  <div id="settings" class="overlay hidden">
+    <div class="panel settings" role="dialog" aria-labelledby="settingsTitle">
+      <div class="settings-head">
+        <h2 id="settingsTitle">Table style</h2>
+        <button id="settingsClose" class="btn small">Done</button>
+      </div>
+      <h3>Deck</h3>
+      <div id="deckChoices" class="choices"></div>
+      <h3>Table</h3>
+      <div id="tableChoices" class="choices"></div>
+      <p class="muted">Only you see your style choices. Each player can pick their own.</p>
+    </div>
+  </div>
 
   <div id="toast" class="toast hidden"></div>
   <script src="/client.js"></script>
