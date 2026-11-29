@@ -1747,7 +1747,9 @@
       const mine = m.from === me.playerId;
       const li = el('li', mine ? 'mine' : '');
       const bubble = el('div', 'chat-bubble');
-      bubble.append(el('b', null, mine ? 'You' : m.name), el('span', null, m.text));
+      bubble.append(el('b', null, mine ? 'You' : m.name));
+      if (m.text) bubble.append(el('span', null, m.text));
+      if (m.gif) bubble.append(gifImg(m.gif));
       if (!mine && !m.bot) {
         // Mute / report: required for games with player chat.
         const more = el('button', 'msg-menu-btn', '⋯');
@@ -1787,6 +1789,7 @@
   }
   function setChatOpen(open) {
     $('chatPanel').classList.toggle('hidden', !open);
+    if (!open) closePickers();
     if (open) {
       unread = 0;
       renderChat();
@@ -1821,7 +1824,8 @@
     const box = document.querySelector(`.opp[data-id="${CSS.escape(m.from)}"]`);
     if (!box) return;
     box.querySelector('.speech')?.remove();
-    const b = el('div', 'speech', m.text.length > 80 ? m.text.slice(0, 77) + '…' : m.text);
+    const b = el('div', 'speech', m.text ? (m.text.length > 80 ? m.text.slice(0, 77) + '…' : m.text) : '');
+    if (m.gif) b.appendChild(gifImg(m.gif, 'speech-gif'));
     box.appendChild(b);
     clearTimeout(speechTimers[m.from]);
     speechTimers[m.from] = setTimeout(() => b.remove(), 4500);
@@ -1835,6 +1839,92 @@
     sendMsg({ type: 'chat', text });
     $('chatInput').value = '';
   });
+
+  // ---------- emoji & GIFs in chat ----------
+  function gifImg(g, cls = 'chat-gif') {
+    const img = el('img', cls);
+    img.src = g.url;
+    img.alt = g.title || 'GIF';
+    img.loading = 'lazy';
+    img.referrerPolicy = 'no-referrer';
+    if (g.w && g.h) img.style.aspectRatio = `${g.w} / ${g.h}`;
+    return img;
+  }
+  const CHAT_EMOJI = ['😀', '😂', '🤣', '😊', '😍', '😎', '🤩', '🥳', '😜', '🤪', '😇', '🙃', '😉', '😏', '🤔', '🤨',
+    '😬', '😅', '😭', '😱', '😤', '😡', '🤯', '🥺', '😴', '🤗', '🤫', '🫣', '😈', '👻', '💀', '🤖',
+    '👍', '👎', '👏', '🙌', '🙏', '💪', '🤞', '✌️', '👋', '🫶', '❤️', '💔', '🔥', '⭐', '✨', '💯',
+    '🎉', '🏆', '👑', '🃏', '🍀', '🎯', '💥', '⚡', '🐢', '🐌', '🚀', '🍿', '☕', '🍕', '🙈', '🤝'];
+  function closePickers(except) {
+    for (const [p, b] of [['emojiPicker', 'emojiBtn'], ['gifPicker', 'gifBtn']]) {
+      if (p === except) continue;
+      $(p).classList.add('hidden');
+      $(b).setAttribute('aria-expanded', 'false');
+    }
+  }
+  function togglePicker(id, btn) {
+    const open = $(id).classList.contains('hidden');
+    closePickers(id);
+    $(id).classList.toggle('hidden', !open);
+    $(btn).setAttribute('aria-expanded', String(open));
+    return open;
+  }
+  $('emojiPicker').replaceChildren(...CHAT_EMOJI.map((e) => {
+    const b = el('button', 'emoji-opt', e);
+    b.type = 'button';
+    b.setAttribute('aria-label', e);
+    b.onclick = () => {
+      const input = $('chatInput');
+      const at = input.selectionStart ?? input.value.length;
+      const v = input.value;
+      if (v.length + e.length > 200) return;
+      input.value = v.slice(0, at) + e + v.slice(input.selectionEnd ?? at);
+      input.focus();
+      input.setSelectionRange(at + e.length, at + e.length);
+    };
+    return b;
+  }));
+  $('emojiBtn').onclick = () => togglePicker('emojiPicker', 'emojiBtn');
+
+  let gifTimer = null;
+  let gifSeq = 0;
+  async function loadGifs(q) {
+    const seq = ++gifSeq;
+    const box = $('gifResults');
+    box.replaceChildren(el('p', 'muted gif-note', 'Loading…'));
+    try {
+      const r = await fetch('/api/gifs?q=' + encodeURIComponent(q || ''));
+      const body = await r.json();
+      if (seq !== gifSeq) return;
+      if (!r.ok) throw new Error(body.error || 'GIF search failed.');
+      if (!body.results.length) return box.replaceChildren(el('p', 'muted gif-note', 'No GIFs found. Try another word.'));
+      box.replaceChildren(...body.results.map((g) => {
+        const b = el('button', 'gif-opt');
+        b.type = 'button';
+        b.title = g.title;
+        b.appendChild(gifImg({ ...g, url: g.preview }));
+        b.onclick = () => {
+          sendMsg({ type: 'chat', gif: g.id });
+          closePickers();
+        };
+        return b;
+      }));
+    } catch (e) {
+      if (seq === gifSeq) box.replaceChildren(el('p', 'muted gif-note', e.message));
+    }
+  }
+  $('gifBtn').onclick = () => {
+    if (togglePicker('gifPicker', 'gifBtn')) {
+      if (!$('gifResults').children.length) loadGifs($('gifSearch').value);
+      setTimeout(() => $('gifSearch').focus(), 30);
+    }
+  };
+  $('gifSearch').addEventListener('input', () => {
+    clearTimeout(gifTimer);
+    gifTimer = setTimeout(() => loadGifs($('gifSearch').value), 400);
+  });
+  $('gifSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+  $('chatForm').addEventListener('submit', () => closePickers());
+  fetch('/api/gifs/config').then((r) => r.json()).then((c) => $('gifBtn').classList.toggle('hidden', !c.enabled)).catch(() => {});
 
   // ---------- level chip & unlocks ----------
   function levelInfo() {

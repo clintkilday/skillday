@@ -6,7 +6,9 @@ const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const game = require('./game');
 const { Store, publicProfile } = require('./store');
-const { handleApi, cleanAvatar, cleanName, profileOut } = require('./accounts');
+const { handleApi, cleanAvatar, cleanName, profileOut, clientIp } = require('./accounts');
+const { createGifs } = require('./gifs');
+const gifs = createGifs();
 const bot = require('./bot');
 const { rigTutorial } = require('./tutorial');
 const shop = require('./shop');
@@ -202,7 +204,7 @@ function checkRoundOver(room) {
 const CHAT_MAX = 200;
 const CHAT_HISTORY = 50;
 
-function postChat(room, member, text) {
+function postChat(room, member, text, gif = null) {
   if (!rooms.has(room.code)) return;
   const message = {
     id: crypto.randomUUID(),
@@ -213,6 +215,7 @@ function postChat(room, member, text) {
     text,
     at: Date.now(),
   };
+  if (gif) message.gif = gif;
   room.chat.push(message);
   if (room.chat.length > CHAT_HISTORY) room.chat.shift();
   for (const m of room.members) if (m.connected) send(m.ws, { type: 'chat', message });
@@ -409,13 +412,16 @@ function handle(ws, msg) {
     case 'chat': {
       if (!me) return err('You are not in a game.');
       const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
-      if (!text) return;
+      // GIFs must be ones our own (rating-filtered) search returned.
+      const gif = msg.gif ? gifs.resolve(msg.gif) : null;
+      if (msg.gif && !gif) return err('That GIF has expired. Search for it again.');
+      if (!text && !gif) return;
       // At most 5 messages per 10 seconds per player.
       const now = Date.now();
       me.chatTimes = (me.chatTimes || []).filter((t) => now - t < 10_000);
       if (me.chatTimes.length >= 5) return err('Slow down a little: too many messages.');
       me.chatTimes.push(now);
-      return postChat(ctxRoom, me, text);
+      return postChat(ctxRoom, me, text, gif);
     }
     case 'report': {
       // Report a chat message for review. Saved to DATA_DIR/reports.jsonl.
@@ -435,6 +441,7 @@ function handle(ws, msg) {
         reporter: { name: me.name, account: account(me.accountId) },
         reported: { name: m.name, account: account(reportedMember && reportedMember.accountId) },
         text: m.text,
+        gif: m.gif ? m.gif.url : undefined,
       });
       return send(ws, { type: 'reported', messageId: m.id });
     }
@@ -763,11 +770,28 @@ function serveDownloadPage(res) {
   });
 }
 
+const gifHits = new Map(); // ip -> recent GIF search times
 const AVATAR_RE = /^\/avatars\/([0-9a-f-]{36})\.jpg$/;
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (url.pathname === '/api/gifs/config') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    return res.end(JSON.stringify({ enabled: gifs.enabled }));
+  }
+  if (url.pathname === '/api/gifs') {
+    const ip = clientIp(req);
+    const now = Date.now();
+    const hits = (gifHits.get(ip) || []).filter((t) => now - t < 60_000);
+    if (hits.length >= 30) { res.writeHead(429, { 'Content-Type': 'application/json' }); return res.end('{"error":"Too many GIF searches. Wait a moment."}'); }
+    hits.push(now); gifHits.set(ip, hits);
+    if (gifHits.size > 5000) gifHits.clear();
+    gifs.search(url.searchParams.get('q'), url.searchParams.get('offset'))
+      .then((results) => { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify({ results })); })
+      .catch((e) => { res.writeHead(gifs.enabled ? 502 : 404, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: e.message })); });
+    return;
+  }
   if (url.pathname.startsWith('/api/')) {
     handleApi(req, res, store, { onProfileChange, onAccountDeleted, onlineInfo }).catch((e) => {
       console.error(e);
@@ -898,4 +922,4 @@ if (require.main === module) {
   server.listen(PORT, HOST, () => console.log(`Wildstack v${VERSION.version}${VERSION.commit ? ' (' + VERSION.commit + ')' : ''} running at http://${HOST}:${PORT} (data: ${store.dir})`));
 }
 
-module.exports = { server, wss, rooms, store, broadcastRoom };
+module.exports = { server, wss, rooms, store, broadcastRoom, gifs };

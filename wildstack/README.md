@@ -66,6 +66,7 @@ If no one can play and there's nothing left to draw, all discard piles are shuff
 - **Sound effects** for shuffling, placing and discarding cards, completed piles, your turn, chat messages and buying items. Toggle them with 🔊 in the header. Every sound is generated in the browser with the Web Audio API, so there are no audio files.
 - **Background music** is off by default. Turn it on in **🎨 Style → Music**. Chill is free, and Arcade, Jazz club and Zen garden can be unlocked in the shop.
 - **Chat:** the 💬 button (bottom-left) opens the table chat. It works in the waiting room and during games, and shows an unread count. Messages also pop up briefly over the sender's seat. Messages are plain text, up to 200 characters, and limited to 5 every 10 seconds per player. The last 50 messages are kept while the table exists and are never saved to disk. Computer players say "gg" at the end of a round.
+- **Emoji and GIFs in chat:** the 😊 button opens an emoji picker. The **GIF** button searches GIPHY (shown only when `GIPHY_API_KEY` is set in `.env`, see DEPLOY.md). GIF searches go through the server, results are limited to G-rated GIFs by default (`GIF_RATING`), and players can only send GIFs from those search results. GIF messages can be muted and reported like any other message.
 - **Game log** sits behind the 📜 button in the header.
 - **Winning** plays a fanfare and shows a crown over the winner's avatar, with twinkling stars and confetti.
 
@@ -158,6 +159,7 @@ server/accounts.js  /api/* endpoints: register, login, logout, profile, avatar u
 server/bot.js     computer player strategy (easy / normal / hard)
 server/tutorial.js  scripted opening deal for tutorial mode
 server/shop.js    unlock list, XP rules and levels
+server/gifs.js    GIF search for chat (GIPHY), rating filter and allowed-GIF list
 public/decks/     card images for picture decks (one 300x425 .webp per card: 1-12, wild, back)
 public/audio.js   synthesised sound effects and music (Web Audio API)
 public/           browser client (vanilla HTML/CSS/JS, no build step)

@@ -1880,3 +1880,21 @@ body.drag-on .card.draggable { touch-action: none; cursor: grab; }
 .share-opt { text-decoration: none; text-align: center; justify-content: center; }
 .share-opt.messenger { background: linear-gradient(135deg, #0a7cff, #a033ff); color: #fff; }
 .share-opt.whatsapp { background: #1fa855; color: #fff; }
+
+/* Chat emoji & GIFs */
+.chat-form .icon-btn { padding: 6px 8px; }
+.gif-btn { font-weight: 800; font-size: 0.72rem; letter-spacing: 0.5px; padding: 6px 7px; }
+.chat-picker { border-top: 1px solid var(--glass-line); background: rgba(0, 0, 0, 0.25); padding: 8px; }
+.emoji-picker { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; max-height: 170px; overflow: auto; }
+.emoji-picker.hidden, .gif-picker.hidden { display: none; }
+.emoji-opt { border: 0; background: none; font-size: 1.35rem; line-height: 1; padding: 5px 0; border-radius: 8px; cursor: pointer; }
+.emoji-opt:hover, .emoji-opt:focus-visible { background: rgba(255, 255, 255, 0.12); }
+.gif-picker { display: flex; flex-direction: column; gap: 6px; }
+.gif-picker input { width: 100%; }
+.gif-results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-height: 210px; overflow: auto; }
+.gif-opt { border: 0; padding: 0; background: rgba(255, 255, 255, 0.06); border-radius: 8px; overflow: hidden; cursor: pointer; }
+.gif-opt img { display: block; width: 100%; height: 72px; object-fit: cover; }
+.gif-note { grid-column: 1 / -1; margin: 6px 0; font-size: 0.85rem; text-align: center; }
+.giphy-credit { font-size: 0.68rem; color: var(--muted); text-align: right; letter-spacing: 0.3px; }
+.chat-gif { display: block; max-width: 180px; width: 100%; border-radius: 10px; margin-top: 4px; background: rgba(0, 0, 0, 0.2); }
+.speech-gif { display: block; max-width: 110px; border-radius: 8px; margin-top: 2px; }

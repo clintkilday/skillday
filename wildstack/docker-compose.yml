@@ -24,6 +24,9 @@ services:
       CONTACT_EMAIL: "${CONTACT_EMAIL:-}"
       # Usernames that can open /admin (comma-separated). Set in .env.
       ADMIN_USERNAMES: "${ADMIN_USERNAMES:-}"
+      # GIFs in chat (optional): a free GIPHY API key, and the strictest rating to allow (g, pg or pg-13).
+      GIPHY_API_KEY: "${GIPHY_API_KEY:-}"
+      GIF_RATING: "${GIF_RATING:-g}"
     volumes:
       - wildstack-data:/data
     stop_grace_period: 10s

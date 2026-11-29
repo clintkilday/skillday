@@ -374,7 +374,15 @@
     <div class="chat-head"><b>Table chat</b><button id="chatClose" class="coach-icon" aria-label="Close chat">×</button></div>
     <div id="mutedBar" class="muted-bar hidden"></div>
     <ol id="chatList" class="chat-list"></ol>
+    <div id="emojiPicker" class="chat-picker emoji-picker hidden" role="dialog" aria-label="Emoji"></div>
+    <div id="gifPicker" class="chat-picker gif-picker hidden" role="dialog" aria-label="GIFs">
+      <input id="gifSearch" type="search" maxlength="50" placeholder="Search GIFs…" aria-label="Search GIFs" />
+      <div id="gifResults" class="gif-results"></div>
+      <div class="giphy-credit">Powered by GIPHY</div>
+    </div>
     <form id="chatForm" class="chat-form" autocomplete="off">
+      <button id="emojiBtn" class="btn small icon-btn" type="button" title="Emoji" aria-label="Emoji" aria-expanded="false">😊</button>
+      <button id="gifBtn" class="btn small gif-btn hidden" type="button" title="Send a GIF" aria-label="GIF" aria-expanded="false">GIF</button>
       <input id="chatInput" maxlength="200" placeholder="Say something nice…" aria-label="Chat message" />
       <button class="btn small" type="submit">Send</button>
     </form>
