@@ -2,6 +2,9 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 2.1.1
+- Fix: locked decks and tables in the 🎨 Style menu said "undefined". They now show the level they unlock at (e.g. "Cat · 🔒 Lv 2"), and locked music tracks do too
+
 ## 2.1.0
 - **Picture decks:** Wildstack Neo, Cat and Meme now use the card artwork from your Wildstack design sheets (each card is its own image, in `public/decks/`)
 - The Meme deck uses emoji for the cards whose artwork showed other people's meme characters (Doge and the trollface): 1, 2, 5, 7, 12, the back and the wild, restyled to match the picture cards

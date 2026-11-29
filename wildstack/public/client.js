@@ -362,7 +362,7 @@
       const unlocked = owns('deck', d.id);
       if (!unlocked) b.classList.add('locked');
       const it = itemFor('deck', d.id);
-      b.append(pv, el('div', null, d.name + (unlocked || !it ? '' : ` · ⭐${it.price}`)));
+      b.append(pv, el('div', null, d.name + (unlocked || !it ? '' : ` · 🔒 Lv ${it.level}`)));
       b.onclick = () => {
         if (!unlocked) return openShop('deck');
         store.set('ws-deck-chosen', '1');
@@ -408,7 +408,7 @@
       const unlocked = owns('table', t.id);
       if (!unlocked) b.classList.add('locked');
       const it = itemFor('table', t.id);
-      b.append(sw, el('div', null, t.name + (unlocked || !it ? '' : ` · ⭐${it.price}`)));
+      b.append(sw, el('div', null, t.name + (unlocked || !it ? '' : ` · 🔒 Lv ${it.level}`)));
       b.onclick = () => (unlocked ? applyStyle(null, t.id) : openShop('table'));
       tc.appendChild(b);
     }
@@ -1436,7 +1436,8 @@
     const tracks = window.WSAudio ? WSAudio.tracks : { chill: 'Chill' };
     $('musicChoices').replaceChildren(...Object.entries(tracks).map(([id, name]) => {
       const unlocked = owns('music', id);
-      const b = el('button', (musicTrack() === id ? 'active' : '') + (unlocked ? '' : ' locked'), name);
+      const it = itemFor('music', id);
+      const b = el('button', (musicTrack() === id ? 'active' : '') + (unlocked ? '' : ' locked'), name + (unlocked || !it ? '' : ` · Lv ${it.level}`));
       b.type = 'button';
       b.onclick = () => (unlocked ? setMusic(id, true) : openShop('music'));
       return b;
