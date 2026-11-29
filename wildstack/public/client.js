@@ -1797,5 +1797,12 @@
     }
   } else {
     connect();
+    // App shortcuts (long-press the app icon): /?start=solo or /?start=tutorial
+    const startAction = new URLSearchParams(location.search).get('start');
+    if (startAction === 'tutorial') $('tutorialBtn').click();
+    else if (startAction === 'solo') {
+      if ($('nameInput').value.trim()) $('soloBtn').click();
+      else document.querySelector('.solo').scrollIntoView({ behavior: 'smooth' });
+    }
   }
 })();

@@ -3,17 +3,129 @@
   "name": "Wildstack",
   "short_name": "Wildstack",
   "description": "A multiplayer stockpile card game. Play friends with an invite code, or practise against computer players.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/?source=app",
   "scope": "/",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
   "background_color": "#0c3221",
   "theme_color": "#13241c",
-  "categories": ["games", "entertainment"],
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
+  "prefer_related_applications": false,
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Play vs computer",
+      "short_name": "Solo",
+      "description": "Start a game against computer players",
+      "url": "/?start=solo",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Learn to play",
+      "short_name": "Tutorial",
+      "description": "Start the interactive tutorial",
+      "url": "/?start=tutorial",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/phone-1-home.jpg",
+      "sizes": "540x1080",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Home screen: play with friends, play solo, or learn to play"
+    },
+    {
+      "src": "/screenshots/phone-2-gameplay.jpg",
+      "sizes": "540x1080",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Build the piles from 1 to 12 and empty your stockpile first"
+    },
+    {
+      "src": "/screenshots/phone-3-tutorial.jpg",
+      "sizes": "540x1080",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "An interactive tutorial shows you every move"
+    },
+    {
+      "src": "/screenshots/phone-4-win.jpg",
+      "sizes": "540x1080",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Win rounds, earn points and claim the crown"
+    },
+    {
+      "src": "/screenshots/phone-5-shop.jpg",
+      "sizes": "540x1080",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Unlock new decks, tables, avatars and music"
+    },
+    {
+      "src": "/screenshots/wide-1-home.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Wildstack home screen"
+    },
+    {
+      "src": "/screenshots/wide-2-gameplay.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "A game against computer players"
+    }
   ]
 }

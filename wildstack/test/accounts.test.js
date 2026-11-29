@@ -297,6 +297,13 @@ test('Android/Play support: manifest, asset links, policy pages, account deletio
     assert.strictEqual(mj.display, 'standalone');
     assert.ok(mj.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'));
     for (const i of mj.icons) assert.strictEqual((await fetch(base + i.src)).status, 200, i.src);
+    assert.ok(mj.screenshots.some((x) => x.form_factor === 'narrow') && mj.screenshots.some((x) => x.form_factor === 'wide'));
+    for (const x of mj.screenshots) {
+      const r = await fetch(base + x.src);
+      assert.strictEqual(r.status, 200, x.src);
+      assert.strictEqual(r.headers.get('content-type'), 'image/jpeg');
+    }
+    for (const sc of mj.shortcuts) assert.match(sc.url, /^\/\?start=(solo|tutorial)$/);
     assert.strictEqual((await fetch(base + '/sw.js')).headers.get('cache-control'), 'no-cache');
     assert.strictEqual((await fetch(base + '/offline.html')).status, 200);
     assert.strictEqual((await fetch(base + '/fonts/fonts.css')).status, 200);
