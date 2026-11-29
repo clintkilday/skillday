@@ -2,6 +2,11 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 1.5.0
+- Your hand now sits right under the build piles, with your stockpile and discard piles below it. On phones, you no longer need to scroll to reach your hand.
+- Card condition is now an easy choice in 🎨 Style: **✨ Like new** or **🃏 Well-loved** (worn), with preview cards
+- New free avatar: a custom-drawn 🧁 blueberry muffin
+
 ## 1.4.0
 - Worn cards: some cards are scuffed, creased, faded, coffee-stained or dog-eared, the way a well-loved deck looks. Each card keeps its look while it stays in place. Switch it off in 🎨 Style → Cards.
 - New free avatars: a custom-drawn 🍞🐱 cat-loaf, 🐰 bunny, 🧟 zombie, 🚗 car and 💲 dollar sign

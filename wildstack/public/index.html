@@ -162,6 +162,12 @@
 
     <div id="status" class="status"></div>
 
+    <section class="hand-wrap">
+      <div class="label">Your hand</div>
+      <div id="hand" class="hand"></div>
+      <button id="passBtn" class="btn hidden">Pass turn</button>
+    </section>
+
     <section class="me">
       <span class="zone-tag">You</span>
       <div class="pile-group">
@@ -172,12 +178,6 @@
         <div class="label">Your discard piles</div>
         <div id="myDiscards" class="row gap"></div>
       </div>
-    </section>
-
-    <section class="hand-wrap">
-      <div class="label">Your hand</div>
-      <div id="hand" class="hand"></div>
-      <button id="passBtn" class="btn hidden">Pass turn</button>
     </section>
 
 
@@ -234,16 +234,10 @@
       </div>
       <h3>Deck</h3>
       <div id="deckChoices" class="choices"></div>
+      <h3>Card condition</h3>
+      <div id="wearChoices" class="choices wear-choices" role="radiogroup" aria-label="Card condition"></div>
       <h3>Table</h3>
       <div id="tableChoices" class="choices"></div>
-      <h3>Cards</h3>
-      <div class="music-row">
-        <label class="switch" title="Show wear and tear on some cards">
-          <input id="wearToggle" type="checkbox" role="switch" aria-label="Worn cards" />
-          <span class="slider"></span>
-        </label>
-        <span>Worn cards <span class="muted">(scuffs, creases and the odd coffee ring)</span></span>
-      </div>
       <h3>Music</h3>
       <div class="music-row">
         <label class="switch" title="Background music on/off">

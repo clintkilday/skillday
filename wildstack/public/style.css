@@ -426,7 +426,7 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
   border-radius: 18px; background: rgba(0, 0, 0, 0.12);
 }
 .me .discard { min-height: 170px; }
-.hand-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.hand-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 26px; }
 .hand {
   display: flex; justify-content: center; min-height: calc(var(--ch) + 24px); padding: 12px 20px 0;
   perspective: 900px;

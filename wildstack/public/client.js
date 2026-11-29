@@ -205,6 +205,20 @@
     c.appendChild(w);
   }
 
+  /** Force a particular wear look (used for the Style menu previews). */
+  function showWear(c, level, { stain = false, dogear = false } = {}) {
+    c.classList.add('worn', 'wear-' + level);
+    if (stain) c.classList.add('wear-stain');
+    if (dogear) c.classList.add('wear-dogear');
+    c.style.setProperty('--crease-angle', '62deg');
+    c.style.setProperty('--crease-pos', '46%');
+    c.style.setProperty('--stain-x', '62%');
+    c.style.setProperty('--stain-y', '38%');
+    const w = el('span', 'wear');
+    w.setAttribute('aria-hidden', 'true');
+    c.appendChild(w);
+  }
+
   function cornerEl(text, sym, bottom) {
     const k = el('span', 'corner ' + (bottom ? 'br' : 'tl'));
     k.appendChild(el('b', null, String(text)));
@@ -308,6 +322,35 @@
       b.onclick = () => (unlocked ? applyStyle(d.id, null) : openShop('deck'));
       dc.appendChild(b);
     }
+    // Card condition: like new vs well-loved (worn)
+    const wc = $('wearChoices');
+    wc.innerHTML = '';
+    const wornOn = store.get('ws-wear') !== 'off';
+    for (const opt of [
+      { id: 'off', name: '✨ Like new', worn: false },
+      { id: 'on', name: '🃏 Well-loved', worn: true },
+    ]) {
+      const active = opt.worn === wornOn;
+      const b = el('button', 'choice' + (active ? ' active' : ''));
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', active);
+      const pv = el('div', 'preview');
+      const cards = [cardEl(4), cardEl(9), cardEl(12)];
+      if (opt.worn) {
+        showWear(cards[0], 2, { stain: true });
+        showWear(cards[1], 3, { dogear: true });
+        showWear(cards[2], 1);
+      }
+      pv.append(...cards);
+      b.append(pv, el('div', null, opt.name));
+      b.onclick = () => {
+        store.set('ws-wear', opt.id);
+        renderSettings();
+        if (state) render();
+      };
+      wc.appendChild(b);
+    }
+
     const tc = $('tableChoices');
     tc.innerHTML = '';
     for (const t of TABLES) {
@@ -757,7 +800,7 @@
   const EMOJIS = ['🙂', '😎', '🤠', '🥳', '😺', '🐶', '🦊', '🐼', '🐸', '🐵', '🦁', '🐯', '🐨', '🐙', '🦄', '🐲',
     '👽', '🤖', '👻', '🎃', '🍕', '🌮', '🍩', '⚽', '🏀', '🎸', '🚀', '⭐', '🌈', '🔥', '💎', '👑',
     '🍞', '🥐', '🧀', '🐧', '🦉', '🐢', '🐝', '🌵',
-    'art:catloaf', '🐰', '🧟', '🚗', '💲'];
+    'art:catloaf', 'art:muffin', '🐰', '🧟', '🚗', '💲'];
   const COLORS = ['#4d96ff', '#6bcb77', '#ffd93d', '#ff6b6b', '#b06bff', '#ff8fd1', '#2ec4b6', '#ff9f43', '#5f6caf', '#2d3436'];
   let profile = null; // signed-in profile, or null for guests
 
@@ -1348,11 +1391,7 @@
     }));
   }
   $('musicToggle').addEventListener('change', (e) => setMusic(null, e.target.checked));
-  $('wearToggle').checked = store.get('ws-wear') !== 'off';
-  $('wearToggle').addEventListener('change', (e) => {
-    store.set('ws-wear', e.target.checked ? 'on' : 'off');
-    if (state) render();
-  });
+
   // Music can only start after a click/tap (browser rule), so resume it on the first interaction.
   if (musicOn()) {
     const kick = () => {

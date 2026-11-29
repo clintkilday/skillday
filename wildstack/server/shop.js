@@ -7,7 +7,7 @@ const FREE = {
   emoji: ['🙂', '😎', '🤠', '🥳', '😺', '🐶', '🦊', '🐼', '🐸', '🐵', '🦁', '🐯', '🐨', '🐙', '🦄', '🐲',
     '👽', '🤖', '👻', '🎃', '🍕', '🌮', '🍩', '⚽', '🏀', '🎸', '🚀', '⭐', '🌈', '🔥', '💎', '👑',
     '🍞', '🥐', '🧀', '🐧', '🦉', '🐢', '🐝', '🌵',
-    'art:catloaf', '🐰', '🧟', '🚗', '💲'],
+    'art:catloaf', 'art:muffin', '🐰', '🧟', '🚗', '💲'],
   bg: ['#4d96ff', '#6bcb77', '#ffd93d', '#ff6b6b', '#b06bff', '#ff8fd1', '#2ec4b6', '#ff9f43', '#5f6caf', '#2d3436'],
   deck: ['classic', 'neon', 'vintage', 'pastel'],
   table: ['emerald', 'walnut', 'midnight', 'crimson', 'ocean'],

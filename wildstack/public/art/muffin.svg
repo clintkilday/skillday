@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Muffin">
+  <defs>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e3a457"/>
+      <stop offset="0.6" stop-color="#c9823a"/>
+      <stop offset="1" stop-color="#a8652a"/>
+    </linearGradient>
+    <linearGradient id="liner" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4d8fd6"/>
+      <stop offset="0.5" stop-color="#7fb4ee"/>
+      <stop offset="1" stop-color="#4d8fd6"/>
+    </linearGradient>
+    <radialGradient id="shine" cx="0.35" cy="0.3" r="0.55">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="64" cy="112" rx="34" ry="6" fill="#000" opacity="0.18"/>
+  <!-- paper liner (tapered, pleated) -->
+  <path d="M30 66 L98 66 L90 108 C89 111 87 112 84 112 L44 112 C41 112 39 111 38 108 Z" fill="url(#liner)" stroke="#2c5f99" stroke-width="3" stroke-linejoin="round"/>
+  <g stroke="#2c5f99" stroke-width="2" opacity="0.55">
+    <path d="M41 68 L46 110"/><path d="M52 68 L55 111"/><path d="M64 68 L64 111"/><path d="M76 68 L73 111"/><path d="M87 68 L82 110"/>
+  </g>
+  <!-- domed muffin top, spilling over the liner -->
+  <path d="M22 70 C16 66 18 56 26 54 C26 36 44 24 64 24 C84 24 102 36 102 54 C110 56 112 66 106 70 C100 74 90 72 84 74 C76 77 52 77 44 74 C38 72 28 74 22 70 Z"
+        fill="url(#top)" stroke="#7a4518" stroke-width="3" stroke-linejoin="round"/>
+  <!-- crumbly cracks -->
+  <path d="M46 38 C50 42 52 46 50 50" stroke="#8f5320" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <path d="M74 34 C78 38 78 42 75 46" stroke="#8f5320" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <!-- blueberries -->
+  <g stroke="#1d1b4a" stroke-width="1.5">
+    <circle cx="40" cy="58" r="5.5" fill="#3b3a8f"/>
+    <circle cx="62" cy="46" r="5.5" fill="#46449e"/>
+    <circle cx="86" cy="56" r="5.5" fill="#3b3a8f"/>
+    <circle cx="56" cy="64" r="4.5" fill="#46449e"/>
+    <circle cx="76" cy="66" r="4.5" fill="#3b3a8f"/>
+    <circle cx="94" cy="66" r="4" fill="#46449e"/>
+    <circle cx="30" cy="66" r="4" fill="#3b3a8f"/>
+  </g>
+  <g fill="#fff" opacity="0.6">
+    <circle cx="38.5" cy="56.5" r="1.5"/><circle cx="60.5" cy="44.5" r="1.5"/><circle cx="84.5" cy="54.5" r="1.5"/>
+  </g>
+  <!-- sugar sparkle -->
+  <g fill="#fff6dd">
+    <rect x="50" y="32" width="3" height="3" rx="1" transform="rotate(20 51 33)"/>
+    <rect x="70" y="54" width="3" height="3" rx="1" transform="rotate(-15 71 55)"/>
+    <rect x="34" y="46" width="3" height="3" rx="1" transform="rotate(35 35 47)"/>
+    <rect x="90" y="44" width="3" height="3" rx="1"/>
+  </g>
+  <path d="M26 54 C26 36 44 24 64 24 C84 24 102 36 102 54 Z" fill="url(#shine)"/>
+</svg>
