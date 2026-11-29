@@ -16,6 +16,39 @@ The game already includes everything Google asks for:
 
 ---
 
+## Sharing with family and friends (no Google Play)
+
+There are two ways, and both are on the game's **📲 Get the app** page: https://wildstack.skillday.xyz/download
+
+### Option 1: install from the browser (easiest, nothing to build)
+
+On Android, open the site in **Chrome** → **⋮** menu → **Add to Home screen / Install app**. Where Chrome supports it, the home screen button installs in one tap. Chrome builds a real app on the phone, with its own icon, full-screen and automatic updates. No "unknown apps" setting is needed. On iPhone, use **Safari → Share → Add to Home Screen**.
+
+### Option 2: host your own APK file
+
+1. **Build it:** follow *Step 2* below (PWABuilder). You only need the **`.apk`** from the zip. Keep `signing.keystore` and its password safe: future versions must be signed with the same key, or phones refuse to update.
+2. **Link the app to your site** so it opens without an address bar. Add PWABuilder's fingerprint to the server's `.env` (just the one fingerprint: Google's second key only applies to Play Store installs):
+   ```bash
+   cd /opt/skillday/wildstack
+   sudo tee -a .env <<'ENV'
+   ANDROID_PACKAGE=com.yourname.wildstack
+   ANDROID_SHA256=AB:CD:EF:...:12
+   ENV
+   sudo docker compose up -d
+   ```
+3. **Upload the APK to the server.** Copy the file to the VM (e.g. `scp app-release-signed.apk you@<vm-ip>:~/wildstack.apk` from your computer, or WinSCP on Windows), then on the VM run:
+   ```bash
+   sudo docker cp ~/wildstack.apk wildstack:/data/downloads/wildstack.apk
+   ```
+   It's stored in the data volume, so it survives updates. The download page now shows a **Download Wildstack.apk** button with the file size and SHA-256 checksum.
+4. **Share the link:** https://wildstack.skillday.xyz/download. The page walks people through installing, including allowing "install unknown apps" and tapping **Install anyway** if Play Protect calls the app *unrecognised*. That warning is normal for apps from outside the Play Store.
+
+**Updates:** game changes reach everyone automatically. Only rebuild the APK to change the app's name or icon. Use the **same package ID and signing key**, a higher version code, and upload it the same way, and people install it over the old one.
+
+> If you later publish on Google Play too, the Play version is signed with Google's key, so someone with the self-hosted APK must uninstall it before installing the Play version. Their account and stats live on the server, so nothing is lost.
+
+---
+
 ## Step 1: Update the server and set your contact email
 
 On the VM, set the email address shown on the privacy and deletion pages. This must be a real address you check:

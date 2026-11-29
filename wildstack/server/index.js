@@ -20,6 +20,10 @@ const DEFAULT_AVATAR = { type: 'emoji', emoji: '🙂', bg: '#4d96ff' };
 const BOT_DELAY = Number(process.env.BOT_DELAY ?? 850);
 const BOT_FIRST_DELAY = Number(process.env.BOT_FIRST_DELAY ?? 1200);
 const store = new Store(process.env.DATA_DIR || path.join(__dirname, '..', 'data'));
+// Self-hosted Android app: drop a signed APK at DATA_DIR/downloads/wildstack.apk (see ANDROID.md).
+const DOWNLOAD_DIR = path.join(store.dir, 'downloads');
+const APK_PATH = path.join(DOWNLOAD_DIR, 'wildstack.apk');
+fs.mkdirSync(DOWNLOAD_DIR, { recursive: true });
 
 /** @type {Map<string, Room>} */
 const rooms = new Map();
@@ -572,6 +576,51 @@ function servePolicyPage(res, file) {
   });
 }
 
+// ---------- self-hosted APK ----------
+let apkCache = null; // { mtimeMs, size, sha256 }
+function apkInfo() {
+  let st;
+  try { st = fs.statSync(APK_PATH); } catch { return null; }
+  if (!st.isFile() || st.size === 0) return null;
+  if (!apkCache || apkCache.mtimeMs !== st.mtimeMs || apkCache.size !== st.size) {
+    const sha256 = crypto.createHash('sha256').update(fs.readFileSync(APK_PATH)).digest('hex');
+    apkCache = { mtimeMs: st.mtimeMs, size: st.size, sha256, updated: st.mtime };
+  }
+  return apkCache;
+}
+
+function serveApk(req, res) {
+  const info = apkInfo();
+  if (!info) {
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    return res.end('The Android app has not been uploaded yet.');
+  }
+  res.writeHead(200, {
+    'Content-Type': 'application/vnd.android.package-archive',
+    'Content-Length': info.size,
+    'Content-Disposition': 'attachment; filename="wildstack.apk"',
+    'Cache-Control': 'no-cache',
+  });
+  if (req.method === 'HEAD') return res.end();
+  fs.createReadStream(APK_PATH).pipe(res);
+}
+
+function serveDownloadPage(res) {
+  fs.readFile(path.join(PUBLIC_DIR, 'download.html'), 'utf8', (e, html) => {
+    if (e) {
+      res.writeHead(404);
+      return res.end();
+    }
+    const info = apkInfo();
+    const apkBlock = info
+      ? `<a class="btn primary" href="/download/wildstack.apk" download>⬇️ Download Wildstack.apk (${(info.size / 1048576).toFixed(1)} MB)</a>
+         <p class="muted small-print">Updated ${escHtml(info.updated.toISOString().slice(0, 10))} · SHA-256 <code>${escHtml(info.sha256)}</code></p>`
+      : '<p class="muted"><em>The APK hasn\'t been uploaded yet. Use option 1 for now, it works the same way.</em></p>';
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.end(html.replace('{{APK_BLOCK}}', apkBlock));
+  });
+}
+
 const AVATAR_RE = /^\/avatars\/([0-9a-f-]{36})\.jpg$/;
 
 const server = http.createServer((req, res) => {
@@ -590,6 +639,13 @@ const server = http.createServer((req, res) => {
     return res.end(JSON.stringify(assetLinks(), null, 2));
   }
   if (url.pathname === '/privacy' || url.pathname === '/privacy.html') return servePolicyPage(res, 'privacy.html');
+  if (url.pathname === '/download' || url.pathname === '/download/') return serveDownloadPage(res);
+  if (url.pathname === '/download/wildstack.apk') return serveApk(req, res);
+  if (url.pathname === '/app-info.json') {
+    const info = apkInfo();
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify({ apk: !!info, size: info ? info.size : 0 }));
+  }
   if (url.pathname === '/delete-account' || url.pathname === '/delete-account.html') return servePolicyPage(res, 'delete-account.html');
   if (url.pathname === '/sw.js') res.setHeader('Cache-Control', 'no-cache');
   const av = AVATAR_RE.exec(url.pathname);

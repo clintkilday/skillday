@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#13241c" />
+  <title>Get the Wildstack app</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="stylesheet" href="/fonts/fonts.css" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .doc { max-width: 760px; margin: 0 auto; padding: 18px 16px 60px; line-height: 1.6; }
+    .doc .panel { padding: 22px 26px; margin-bottom: 18px; }
+    .doc h1 { display: flex; align-items: center; gap: 14px; margin: 6px 0 10px; }
+    .doc h1 img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
+    .doc h2 { margin: 0 0 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .doc ol { padding-left: 22px; }
+    .doc a:not(.btn) { color: var(--accent); }
+    .doc code { font-size: 0.75rem; word-break: break-all; background: rgba(0, 0, 0, 0.3); padding: 2px 5px; border-radius: 5px; }
+    .doc .btn.primary { display: inline-block; text-align: center; text-decoration: none; margin: 8px 0 4px; }
+    .tag.rec { background: #6fe3a1; color: #0b2a1a; }
+    .installed { color: var(--ok); font-weight: 700; }
+  </style>
+</head>
+<body data-deck="classic" data-table="emerald">
+  <main class="doc">
+    <p><a href="/">← Back to the game</a></p>
+    <h1><img src="/icons/icon-192.png" alt="" /> Get Wildstack on your phone</h1>
+    <p class="muted">Wildstack is free, with no ads. Both options give you an app icon on your home screen that opens full-screen. Game updates arrive automatically.</p>
+
+    <section class="panel">
+      <h2>1. Install from your browser <span class="tag rec">Easiest</span></h2>
+      <button id="installBtn" class="btn primary hidden">📲 Install Wildstack</button>
+      <p id="installedMsg" class="installed hidden">✓ Wildstack is installed. Look for it on your home screen.</p>
+      <p><b>Android (Chrome):</b></p>
+      <ol>
+        <li>Open <b>this site</b> in <b>Chrome</b>.</li>
+        <li>Tap the <b>⋮</b> menu (top right) → <b>Add to Home screen</b> (or <b>Install app</b>).</li>
+        <li>Tap <b>Install</b>. Wildstack appears with your other apps.</li>
+      </ol>
+      <p><b>iPhone / iPad (Safari):</b> tap the <b>Share</b> button → <b>Add to Home Screen</b> → <b>Add</b>.</p>
+      <p class="muted">No downloads or security settings needed, and it updates by itself.</p>
+    </section>
+
+    <section class="panel">
+      <h2>2. Download the Android app file (APK)</h2>
+      {{APK_BLOCK}}
+      <ol>
+        <li>Tap the download button above on your Android phone.</li>
+        <li>Open the downloaded <b>wildstack.apk</b>, from the notification or your <b>Files / Downloads</b> app.</li>
+        <li>If asked, allow your browser or Files app to <b>install unknown apps</b>, then go back.</li>
+        <li>Tap <b>Install</b>. If Google Play Protect says the app is <i>unrecognised</i>, that only means it isn't from the Play Store: tap <b>More details → Install anyway</b>.</li>
+      </ol>
+      <p class="muted">Only download Wildstack from this page. You never need to reinstall it for game updates. If an updated app file is ever posted here, install it over the top and your settings are kept.</p>
+    </section>
+
+    <p class="muted small-print"><a href="/privacy">Privacy policy</a></p>
+  </main>
+  <script>
+    // Offer a one-tap install where the browser supports it (Chrome / Edge on Android and desktop).
+    let deferred = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferred = e;
+      document.getElementById('installBtn').classList.remove('hidden');
+    });
+    document.getElementById('installBtn').addEventListener('click', async () => {
+      if (!deferred) return;
+      deferred.prompt();
+      await deferred.userChoice;
+      deferred = null;
+      document.getElementById('installBtn').classList.add('hidden');
+    });
+    window.addEventListener('appinstalled', () => {
+      document.getElementById('installBtn').classList.add('hidden');
+      document.getElementById('installedMsg').classList.remove('hidden');
+    });
+    if (window.matchMedia('(display-mode: standalone)').matches) document.getElementById('installedMsg').classList.remove('hidden');
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  </script>
+</body>
+</html>

@@ -359,3 +359,38 @@ test('Android/Play support: manifest, asset links, policy pages, account deletio
     await new Promise((r) => server.close(r));
   }
 });
+
+test('self-hosted app: download page, APK serving and checksum', async () => {
+  await new Promise((r) => server.listen(0, r));
+  const base = `http://localhost:${server.address().port}`;
+  const apk = path.join(DATA_DIR, 'downloads', 'wildstack.apk');
+  try {
+    // Before an APK is uploaded
+    try { fs.unlinkSync(apk); } catch {}
+    let page = await (await fetch(base + '/download')).text();
+    assert.match(page, /Install from your browser/);
+    assert.match(page, /hasn't been uploaded yet/);
+    assert.ok(!page.includes('{{APK_BLOCK}}'));
+    assert.strictEqual((await fetch(base + '/download/wildstack.apk')).status, 404);
+    assert.deepStrictEqual(await (await fetch(base + '/app-info.json')).json(), { apk: false, size: 0 });
+
+    // After uploading
+    const bytes = Buffer.from('PK\x03\x04 pretend apk contents');
+    fs.writeFileSync(apk, bytes);
+    const sha = require('crypto').createHash('sha256').update(bytes).digest('hex');
+    page = await (await fetch(base + '/download')).text();
+    assert.ok(page.includes('href="/download/wildstack.apk"'));
+    assert.ok(page.includes(sha), 'checksum shown');
+    const dl = await fetch(base + '/download/wildstack.apk');
+    assert.strictEqual(dl.status, 200);
+    assert.strictEqual(dl.headers.get('content-type'), 'application/vnd.android.package-archive');
+    assert.match(dl.headers.get('content-disposition'), /attachment; filename="wildstack.apk"/);
+    assert.ok(Buffer.from(await dl.arrayBuffer()).equals(bytes));
+    assert.deepStrictEqual(await (await fetch(base + '/app-info.json')).json(), { apk: true, size: bytes.length });
+    fs.unlinkSync(apk);
+  } finally {
+    for (const c of wss.clients) c.terminate();
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  }
+});

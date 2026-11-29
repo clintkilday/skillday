@@ -1653,6 +1653,29 @@
   setHeaderVar();
 
   // ---------- installable app (service worker) ----------
+  // "Get the app": one-tap install where the browser offers it, otherwise the /download page.
+  // Hidden when already running as an installed app (home-screen app or the Android APK).
+  const runningAsApp = matchMedia('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://');
+  if (runningAsApp) $('getAppBtn').classList.add('hidden');
+  let installPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installPrompt = e;
+    $('getAppBtn').textContent = '📲 Install the app';
+  });
+  $('getAppBtn').addEventListener('click', async (e) => {
+    if (!installPrompt) return; // follow the link to /download
+    e.preventDefault();
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    $('getAppBtn').textContent = '📲 Get the app';
+  });
+  window.addEventListener('appinstalled', () => {
+    $('getAppBtn').classList.add('hidden');
+    toast('Wildstack installed! Find it on your home screen.', 'info');
+  });
+
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
   }
