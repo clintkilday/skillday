@@ -361,6 +361,7 @@
   function renderSettings() {
     $('quickToggle').checked = quickOn();
     $('dragToggle').checked = dragOn();
+    $('zoomToggle').checked = store.get('ws-zoom') === 'on';
     document.body.classList.toggle('drag-on', dragOn());
     const dc = $('deckChoices');
     dc.innerHTML = '';
@@ -1591,6 +1592,11 @@
     input.form?.addEventListener('submit', () => set(false));
   });
   $('quickToggle').addEventListener('change', (e) => { store.set('ws-quick', e.target.checked ? 'on' : 'off'); });
+  $('zoomToggle').addEventListener('change', (e) => {
+    store.set('ws-zoom', e.target.checked ? 'on' : 'off');
+    document.body.classList.toggle('zoom-on', e.target.checked);
+  });
+  document.body.classList.toggle('zoom-on', store.get('ws-zoom') === 'on');
   $('dragToggle').addEventListener('change', (e) => {
     store.set('ws-drag', e.target.checked ? 'on' : 'off');
     document.body.classList.toggle('drag-on', e.target.checked);

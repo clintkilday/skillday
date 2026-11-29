@@ -2,6 +2,9 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 2.6.0
+- **🔍 Zoom cards** (opt-in, in ⚙️ Settings → Gameplay): the card you select gets about 30% bigger, and on computers the card under the mouse pointer zooms in too, so numbers are easier to read
+
 ## 2.5.0
 - **Emoji in chat:** a 😊 button opens a picker with 64 popular emoji
 - **GIFs in chat:** a **GIF** button searches GIPHY (trending GIFs show first). Family-friendly (G-rated) by default. Needs a free GIPHY API key in the server's `.env` (`GIPHY_API_KEY`); without one, the GIF button stays hidden. GIFs also pop up over the sender's seat, and can be muted and reported like any message.

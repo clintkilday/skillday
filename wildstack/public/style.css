@@ -1898,3 +1898,15 @@ body.drag-on .card.draggable { touch-action: none; cursor: grab; }
 .giphy-credit { font-size: 0.68rem; color: var(--muted); text-align: right; letter-spacing: 0.3px; }
 .chat-gif { display: block; max-width: 180px; width: 100%; border-radius: 10px; margin-top: 4px; background: rgba(0, 0, 0, 0.2); }
 .speech-gif { display: block; max-width: 110px; border-radius: 8px; margin-top: 2px; }
+
+/* Zoom cards (opt-in): the selected card, and the card under the mouse, get bigger. */
+body.zoom-on .card.selected { transform: translateY(-20px) rotateX(6deg) scale(1.28); z-index: 6; }
+body.zoom-on .hand .card.selected { transform: rotate(0deg) translateY(-34px) rotateX(6deg) scale(1.32); z-index: 6; }
+@media (hover: hover) {
+  body.zoom-on .card.clickable:not(.selected):hover { transform: translateY(-12px) rotateX(6deg) scale(1.22); z-index: 5; }
+  body.zoom-on .hand .card.clickable:not(.selected):hover { transform: rotate(0deg) translateY(calc(var(--arc, 0px) - 26px)) rotateX(6deg) scale(1.26); z-index: 5; }
+  body.zoom-on .card.target:hover { transform: scale(1.12); z-index: 5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.zoom-on .card.selected, body.zoom-on .hand .card.selected { transition: none; }
+}

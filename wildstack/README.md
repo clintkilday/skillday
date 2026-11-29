@@ -77,10 +77,11 @@ If no one can play and there's nothing left to draw, all discard piles are shuff
 
 ## Gameplay settings
 
-Open **⚙️ Settings** (in the header, or the ☰ menu on phones). Both options are off by default and saved on each device:
+Open **⚙️ Settings** (in the header, or the ☰ menu on phones). These options are off by default and saved on each device:
 
 - **⚡ Quick play:** tapping a card that fits a build pile plays it straight away. Wilds still ask which pile when more than one would work, and cards that don't fit are simply picked up so you can discard them.
 - **✋ Drag and drop:** drag a card onto a glowing pile instead of tapping card then pile. Works with a mouse or a finger; tapping still works too.
+- **🔍 Zoom cards:** the selected card (and, with a mouse, the card you point at) gets bigger so it's easier to read.
 
 ## Levels and unlocks
 
