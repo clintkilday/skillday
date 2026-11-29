@@ -116,6 +116,12 @@
       for (let i = 0; i < 8; i++) tone(t + 1.6 + i * 0.07, midi(96 + (i % 4) * 2), { dur: 0.12, vol: 0.05 });
       [0, 0.45, 0.75, 1.5].forEach((at) => noise(t + at, { dur: 0.25, freq: 6000, q: 0.5, type: 'highpass', vol: 0.12 }));
     },
+    nudge(t) { // "ding-dong" doorbell, louder than other effects so it gets noticed
+      tone(t, midi(88), { dur: 0.45, type: 'triangle', vol: 0.4 });
+      tone(t, midi(76), { dur: 0.45, type: 'sine', vol: 0.25 });
+      tone(t + 0.42, midi(84), { dur: 0.7, type: 'triangle', vol: 0.38 });
+      tone(t + 0.42, midi(72), { dur: 0.7, type: 'sine', vol: 0.25 });
+    },
     lose(t) {
       [67, 64, 60].forEach((n, i) => tone(t + i * 0.22, midi(n), { dur: 0.35, type: 'triangle', vol: 0.15 }));
     },

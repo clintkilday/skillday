@@ -382,6 +382,7 @@ function viewFor(game, playerId) {
 }
 
 module.exports = {
+  addLog,
   WILD,
   DEFAULT_SETTINGS,
   SETTING_LIMITS,

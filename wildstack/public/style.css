@@ -1033,6 +1033,19 @@ body.has-coach .chat-panel { bottom: 316px; }
 .danger-zone summary { cursor: pointer; color: #ff9a9a; }
 .btn.danger { background: linear-gradient(180deg, #e0525b, #b8333a); border-color: #ff8a8a; }
 
+/* ============================ Nudges & takeover ============================ */
+.nudge-bar { display: flex; justify-content: center; align-items: center; gap: 10px; margin: -6px auto 14px; flex-wrap: wrap; text-align: center; }
+.nudge-bar .muted { font-size: 0.85rem; }
+.btn.nudge { background: linear-gradient(180deg, #ffd27a, #ffaa2b); color: var(--accent-ink); border-color: #ffcf73; }
+.btn.nudge:disabled { background: rgba(255, 255, 255, 0.08); color: var(--muted); border-color: var(--glass-line); }
+.autoplay-banner {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+  padding: 8px 14px; border-radius: 14px; background: rgba(76, 110, 245, 0.22); border: 1px solid rgba(140, 170, 255, 0.5);
+}
+.status.nudge-flash { animation: nudgeFlash 0.5s ease-in-out 6; }
+@keyframes nudgeFlash { 50% { background: #ffd23f; color: #3a2a00; box-shadow: 0 0 30px rgba(255, 210, 63, 0.8); transform: scale(1.06); } }
+.tag.auto { background: rgba(120, 150, 255, 0.3); color: #dfe6ff; }
+
 /* ============================ Celebration ============================ */
 /* The round-end screen sits below the header so points, shop, sound and style stay usable. */
 #winner.overlay { z-index: 4; padding-top: calc(var(--hdr, 64px) + 12px); align-items: flex-start; overflow-y: auto; }

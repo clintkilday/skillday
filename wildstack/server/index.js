@@ -24,6 +24,12 @@ const DEFAULT_AVATAR = { type: 'emoji', emoji: '🙂', bg: '#4d96ff' };
 // How long a computer player "thinks" before each card (ms). BOT_SPEED=0 in tests.
 const BOT_DELAY = Number(process.env.BOT_DELAY ?? 850);
 const BOT_FIRST_DELAY = Number(process.env.BOT_FIRST_DELAY ?? 1200);
+// Nudging slow players, and a computer player taking over for anyone who doesn't respond.
+const NUDGE_AFTER_MS = Number(process.env.NUDGE_AFTER_MS ?? 30_000); // idle time before others can nudge
+const NUDGE_COOLDOWN_MS = Number(process.env.NUDGE_COOLDOWN_MS ?? 10_000); // gap between nudges
+const NUDGE_LIMIT = Number(process.env.NUDGE_LIMIT ?? 3); // nudges before a takeover can happen
+const NUDGE_GRACE_MS = Number(process.env.NUDGE_GRACE_MS ?? 20_000); // time to respond after the last nudge
+const OFFLINE_GRACE_MS = Number(process.env.OFFLINE_GRACE_MS ?? 30_000); // offline on their turn this long -> takeover
 const store = new Store(process.env.DATA_DIR || path.join(__dirname, '..', 'data'));
 // Self-hosted Android app: drop a signed APK at DATA_DIR/downloads/wildstack.apk (see ANDROID.md).
 const DOWNLOAD_DIR = path.join(store.dir, 'downloads');
@@ -53,6 +59,7 @@ function send(ws, msg) {
 
 function broadcastRoom(room) {
   room.lastActive = Date.now();
+  trackTurn(room);
   scheduleBot(room);
   for (const m of room.members) {
     if (!m.connected) continue;
@@ -67,8 +74,18 @@ function broadcastRoom(room) {
         rematch: room.rematch,
         wins: room.wins,
         tutorial: !!room.tutorial,
+        serverNow: Date.now(),
+        turnInfo: room.status === 'playing' ? {
+          idleSince: room.turnIdleSince || Date.now(),
+          nudges: room.nudges || 0,
+          lastNudgeAt: room.lastNudgeAt || 0,
+          nudgeAfterMs: NUDGE_AFTER_MS,
+          nudgeCooldownMs: NUDGE_COOLDOWN_MS,
+          nudgeLimit: NUDGE_LIMIT,
+        } : null,
         members: room.members.map((x) => ({
           id: x.id, name: x.name, connected: x.connected, avatar: x.avatar, registered: !!x.accountId,
+          autoplay: !!x.autoplay,
           isBot: !!x.isBot, level: x.level || null,
         })),
       },
@@ -91,6 +108,7 @@ function joinRoom(ws, room, name, token, avatar) {
     if (member.ws && member.ws !== ws) member.ws.close(4000, 'Replaced by new connection');
     member.ws = ws;
     member.connected = true;
+    if (member.autoplay) stopAutoplay(room, member); // they're back: hand control back
     if (ws.userId) member.accountId = ws.userId;
     member.avatar = member.accountId ? avatarFor(ws, avatar) : cleanAvatar(avatar) || member.avatar;
   } else {
@@ -124,6 +142,8 @@ function startRound(room, members) {
   const problem = game.checkSettings(room.settings, members.length);
   if (problem) return problem;
   room.game = game.createGame(members.map((m) => ({ id: m.id, name: m.name })), { settings: room.settings });
+  for (const m of room.members) { m.autoplayUsed = false; if (m.autoplay && members.includes(m)) m.autoplay = false; }
+  room.turnPlayer = null;
   room.status = 'playing';
   room.round += 1;
   room.rematch = {};
@@ -153,7 +173,10 @@ function checkRoundOver(room) {
       let tutorialBonus = 0;
       if (wasTutorial && store.completeTutorial(m.accountId)) tutorialBonus = shop.POINTS.tutorial;
       points += tutorialBonus;
-      store.recordGame(m.accountId, { won: place === 1, cardsPlayed: p.cardsPlayed, stockPlayed: p.stockPlayed, points });
+      // If a computer player had to take over their seat, the round doesn't earn points or a win.
+      const helped = !!m.autoplayUsed;
+      if (helped) points = 0;
+      store.recordGame(m.accountId, { won: place === 1 && !helped, cardsPlayed: p.cardsPlayed, stockPlayed: p.stockPlayed, points });
       const user = store.getUser(m.accountId);
       send(m.ws, { type: 'reward', points, tutorialBonus, profile: user ? profileOut(user) : null });
     }
@@ -195,7 +218,7 @@ function postChat(room, member, text) {
  */
 function maybeStartNextRound(room) {
   if (room.status !== 'finished') return false;
-  const connected = room.members.filter((m) => m.connected);
+  const connected = room.members.filter((m) => m.connected && !m.autoplay);
   const ready = room.members.filter((m) => room.rematch[m.id]);
   if (ready.length < game.MIN_PLAYERS || !connected.every((m) => room.rematch[m.id])) return false;
   if (!ready.some((m) => !m.isBot)) return false;
@@ -231,7 +254,7 @@ function scheduleBot(room) {
   if (room.botTimer || room.status !== 'playing' || !room.game || room.game.over) return;
   const cur = room.game.players[room.game.turn];
   const member = cur && room.members.find((m) => m.id === cur.id);
-  if (!member || !member.isBot) return;
+  if (!member || !(member.isBot || member.autoplay)) return;
   const firstOfTurn = room.botTurnOf !== cur.id;
   room.botTurnOf = cur.id;
   room.botTimer = setTimeout(() => {
@@ -246,7 +269,8 @@ function botAct(room, member) {
   const g = room.game;
   const cur = g.players[g.turn];
   if (!cur || cur.id !== member.id) return;
-  const action = bot.chooseMove(g, member.id, member.level);
+  if (!member.isBot && !member.autoplay) return; // the player took back control
+  const action = bot.chooseMove(g, member.id, member.level || 'normal');
   let res = { ok: false };
   if (action && action.type === 'move') res = game.applyMove(g, member.id, action.source, action.target);
   else if (action && action.type === 'pass') res = game.passTurn(g, member.id);
@@ -260,6 +284,60 @@ function botAct(room, member) {
   if (g.players[g.turn] && g.players[g.turn].id !== member.id) room.botTurnOf = null;
   checkRoundOver(room);
   broadcastRoom(room);
+}
+
+// ---------- nudges & takeover ----------
+/** Notice when the turn moves to someone new: restart their idle clock and nudge count. */
+function trackTurn(room) {
+  if (room.status !== 'playing' || !room.game || room.game.over) return;
+  const cur = room.game.players[room.game.turn];
+  if (!cur) return;
+  if (room.turnPlayer !== cur.id) {
+    room.turnPlayer = cur.id;
+    room.turnIdleSince = Date.now();
+    room.nudges = 0;
+    room.lastNudgeAt = 0;
+  }
+}
+
+/** A computer player takes over a seat whose person has gone quiet or offline. */
+function startAutoplay(room, member, reason) {
+  if (member.autoplay || member.isBot) return;
+  member.autoplay = true;
+  member.autoplayUsed = true;
+  if (room.game) {
+    game.addLog(room.game, reason === 'offline'
+      ? `${member.name} went offline, so a computer player is taking their turns.`
+      : `${member.name} didn't respond, so a computer player is taking their turns.`);
+  }
+  send(member.ws, { type: 'autoplay', on: true });
+  broadcastRoom(room);
+}
+
+function stopAutoplay(room, member) {
+  if (!member.autoplay) return;
+  member.autoplay = false;
+  if (room.game && room.status === 'playing') game.addLog(room.game, `${member.name} is back and playing again.`);
+  room.turnIdleSince = Date.now();
+  room.nudges = 0;
+  send(member.ws, { type: 'autoplay', on: false });
+}
+
+/** Checked every couple of seconds: take over for anyone who ignored nudges or dropped offline. */
+function checkIdlePlayers() {
+  const now = Date.now();
+  for (const room of rooms.values()) {
+    if (room.status !== 'playing' || !room.game || room.game.over || room.tutorial) continue;
+    const cur = room.game.players[room.game.turn];
+    const m = cur && room.members.find((x) => x.id === cur.id);
+    if (!m || m.isBot || m.autoplay) continue;
+    // Only when other people are waiting (in a solo game there's no one to hold up).
+    const othersWaiting = room.members.some((x) => x.id !== m.id && !x.isBot && x.connected);
+    if (!othersWaiting && m.connected) continue;
+    const idle = now - (room.turnIdleSince || now);
+    if (!m.connected && idle >= OFFLINE_GRACE_MS) startAutoplay(room, m, 'offline');
+    else if ((room.nudges || 0) >= NUDGE_LIMIT && now - (room.lastNudgeAt || 0) >= NUDGE_GRACE_MS) startAutoplay(room, m, 'nudges');
+  }
 }
 
 function stopBots(room) {
@@ -456,9 +534,35 @@ function handle(ws, msg) {
     }
     case 'move': {
       if (!me || !ctxRoom.game || ctxRoom.status !== 'playing') return err('No game in progress.');
+      if (me.autoplay) return err('A computer player is playing for you. Tap "Take back control" first.');
       const res = game.applyMove(ctxRoom.game, me.id, msg.source, msg.target);
       if (!res.ok) return err(res.error);
+      ctxRoom.turnIdleSince = Date.now(); // they're active
+      ctxRoom.nudges = 0;
       checkRoundOver(ctxRoom);
+      return broadcastRoom(ctxRoom);
+    }
+    case 'nudge': {
+      if (!me || !ctxRoom.game || ctxRoom.status !== 'playing') return err('No game in progress.');
+      const g = ctxRoom.game;
+      const cur = g.players[g.turn];
+      const target = cur && ctxRoom.members.find((x) => x.id === cur.id);
+      if (!target || target.id === me.id) return err("It's your turn!");
+      if (target.isBot || target.autoplay) return err('A computer player is taking this turn.');
+      const now = Date.now();
+      if (now - (ctxRoom.turnIdleSince || now) < NUDGE_AFTER_MS) return err(`Give ${target.name} a little longer first.`);
+      if (now - (ctxRoom.lastNudgeAt || 0) < NUDGE_COOLDOWN_MS) return err('They were just nudged. Give them a moment.');
+      ctxRoom.nudges = (ctxRoom.nudges || 0) + 1;
+      ctxRoom.lastNudgeAt = now;
+      game.addLog(g, `${me.name} nudged ${target.name} (${ctxRoom.nudges}/${NUDGE_LIMIT}).`);
+      for (const m of ctxRoom.members) {
+        if (m.connected) send(m.ws, { type: 'nudged', by: me.name, target: target.id, targetName: target.name, count: ctxRoom.nudges, limit: NUDGE_LIMIT });
+      }
+      return broadcastRoom(ctxRoom);
+    }
+    case 'resume': {
+      if (!me) return err('You are not in a game.');
+      stopAutoplay(ctxRoom, me);
       return broadcastRoom(ctxRoom);
     }
     case 'pass': {
@@ -477,6 +581,7 @@ function handle(ws, msg) {
         return send(ws, { type: 'left' });
       }
       ctxRoom.rematch[me.id] = true;
+      if (me.autoplay) stopAutoplay(ctxRoom, me);
       maybeStartNextRound(ctxRoom);
       return broadcastRoom(ctxRoom);
     }
@@ -765,6 +870,8 @@ wss.on('connection', (ws) => {
 });
 
 // Heartbeat + idle room cleanup
+setInterval(checkIdlePlayers, 2000).unref();
+
 setInterval(() => {
   for (const ws of wss.clients) {
     if (!ws.isAlive) {

@@ -2,6 +2,12 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 1.8.0
+- **Nudge:** if someone is taking a while (30 seconds or more), everyone else gets a **👋 Nudge** button. The nudged player hears a ding-dong, their phone vibrates, the turn banner flashes and the browser tab blinks. You can nudge once every 10 seconds.
+- **Computer takeover:** if a player doesn't respond after 3 nudges, or goes offline for 30 seconds, a computer player takes their turns so the game keeps moving. Their seat shows **🤖 auto**.
+- Tap **Take back control** (or reconnect) to play again yourself. A round where the computer played for you doesn't earn points or count as a win.
+- Solo games and the tutorial are never taken over.
+
 ## 1.7.1
 - New app icon, Play Store feature banner and screenshots, all using the Wildstack deck
 - Fix: deck previews in the Style menu and shop always show their own design (Wildstack/Bold styling no longer leaks into other decks' previews)

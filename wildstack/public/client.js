@@ -62,6 +62,7 @@
         break;
       case 'state':
         state = msg;
+        if (msg.room && msg.room.serverNow) clockOffset = msg.room.serverNow - Date.now();
         render();
         break;
       case 'error':
@@ -80,6 +81,14 @@
         break;
       case 'chat':
         onChat(msg.message);
+        break;
+      case 'nudged':
+        onNudged(msg);
+        break;
+      case 'autoplay':
+        toast(msg.on
+          ? '🤖 You were away, so a computer player is taking your turns. Tap "Take back control" when you\'re ready.'
+          : "You're back in control. Welcome back!", 'info');
         break;
       case 'reported':
         toast('Thanks: that message has been reported for review.', 'info');
@@ -101,6 +110,8 @@
 
   function goHome() {
     stopCoach();
+    clearInterval(nudgeTicker);
+    stopTitleBlink();
     if (me.code) store.del('ws-token-' + me.code);
     store.del('ws-last-room');
     me = { playerId: null, code: null };
@@ -549,7 +560,8 @@
     $('table').classList.toggle('spectating', spectating);
     if (spectating) mine = { id: me.playerId, place: null, stockTop: null, stockCount: 0, discards: [] };
     const myPlace = mine.place;
-    const myTurn = game.currentPlayerId === me.playerId && !game.over && !myPlace;
+    const meMember = room.members.find((m) => m.id === me.playerId);
+    const myTurn = game.currentPlayerId === me.playerId && !game.over && !myPlace && !(meMember && meMember.autoplay);
 
     // Announce finishes that happen while the game carries on.
     if (prev && game.places.length > prev.places && !game.over) {
@@ -576,6 +588,7 @@
         el('span', null, p.name),
       );
       if (member && !member.connected) name.appendChild(el('span', 'tag off', 'offline'));
+      if (member && member.autoplay) name.appendChild(el('span', 'tag auto', '🤖 auto'));
       if (p.place) {
         name.appendChild(el('span', 'tag place', `${MEDAL[p.place] || ''} ${ordinal(p.place)}`.trim()));
         box.classList.add('finished');
@@ -664,6 +677,8 @@
       status.appendChild(el('span', null, statusText));
     }
     status.classList.toggle('mine', myTurn || !!myPlace);
+    renderNudgeBar(room, game, myTurn);
+    if (!myTurn) stopTitleBlink();
 
     // My stock
     $('myStockCount').textContent = `(${mine.stockCount} left)`;
@@ -1770,6 +1785,78 @@
   window.addEventListener('resize', setHeaderVar);
   new ResizeObserver(setHeaderVar).observe(document.querySelector('.topbar'));
   setHeaderVar();
+
+  // ---------- nudges ----------
+  let clockOffset = 0; // server time minus local time
+  const serverNow = () => Date.now() + clockOffset;
+  let nudgeTicker = null;
+
+  function renderNudgeBar(room, game, myTurn) {
+    const bar = $('nudgeBar');
+    const meMember = room.members.find((m) => m.id === me.playerId);
+    bar.innerHTML = '';
+    clearInterval(nudgeTicker);
+    if (game.over) return bar.classList.add('hidden');
+    // I'm being played by the computer: offer to take back control.
+    if (meMember && meMember.autoplay) {
+      const banner = el('div', 'autoplay-banner');
+      banner.append(el('span', null, '🤖 A computer player is playing for you.'));
+      const btn = el('button', 'btn small primary-small', 'Take back control');
+      btn.onclick = () => sendMsg({ type: 'resume' });
+      banner.appendChild(btn);
+      bar.appendChild(banner);
+      return bar.classList.remove('hidden');
+    }
+    const cur = room.members.find((m) => m.id === game.currentPlayerId);
+    const t = room.turnInfo;
+    if (myTurn || !t || !cur || cur.isBot || cur.autoplay || cur.id === me.playerId) return bar.classList.add('hidden');
+    const btn = el('button', 'btn small nudge');
+    const note = el('span', 'muted');
+    bar.append(btn, note);
+    btn.onclick = () => { sendMsg({ type: 'nudge' }); btn.disabled = true; };
+    const update = () => {
+      const now = serverNow();
+      const readyAt = Math.max(t.idleSince + t.nudgeAfterMs, (t.lastNudgeAt || 0) + t.nudgeCooldownMs);
+      const wait = Math.ceil((readyAt - now) / 1000);
+      btn.disabled = wait > 0;
+      btn.textContent = wait > 0 ? `👋 Nudge ${cur.name} in ${wait}s` : `👋 Nudge ${cur.name}`;
+      note.textContent = t.nudges
+        ? `Nudged ${t.nudges}/${t.nudgeLimit}.` + (t.nudges >= t.nudgeLimit ? ' A computer player will step in if they don\'t respond.' : '')
+        : cur.connected ? '' : `${cur.name} is offline. A computer player will take over shortly.`;
+    };
+    update();
+    nudgeTicker = setInterval(update, 1000);
+    bar.classList.remove('hidden');
+  }
+
+  function onNudged(msg) {
+    if (msg.target === me.playerId) {
+      sfx('nudge');
+      if (navigator.vibrate) navigator.vibrate([220, 120, 220]);
+      toast(`👋 ${msg.by} nudged you: it's your turn!`, 'info');
+      const st = $('status');
+      st.classList.remove('nudge-flash'); void st.offsetWidth; st.classList.add('nudge-flash');
+      st.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      startTitleBlink();
+    } else {
+      toast(`${msg.by} nudged ${msg.targetName} (${msg.count}/${msg.limit})`, 'info');
+    }
+  }
+
+  // Flash the browser tab title so a player in another tab notices.
+  let blinkTimer = null;
+  const baseTitle = document.title;
+  function startTitleBlink() {
+    stopTitleBlink();
+    let on = false;
+    blinkTimer = setInterval(() => { on = !on; document.title = on ? '👋 Your turn!' : baseTitle; }, 900);
+  }
+  function stopTitleBlink() {
+    clearInterval(blinkTimer);
+    blinkTimer = null;
+    document.title = baseTitle;
+  }
+  window.addEventListener('focus', () => setTimeout(stopTitleBlink, 4000));
 
   // ---------- leaderboard ----------
   let lbSort = 'wins';
