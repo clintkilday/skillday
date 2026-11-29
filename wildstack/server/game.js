@@ -380,10 +380,10 @@ function passTurn(game, playerId) {
 }
 
 /** Change a player's display name mid-game. */
-function renamePlayer(game, playerId, name) {
+function renamePlayer(game, playerId, name, { silent = false } = {}) {
   const p = game.players.find((x) => x.id === playerId);
   if (!p || p.name === name) return;
-  addLog(game, `${p.name} is now ${name}.`);
+  if (!silent) addLog(game, `${p.name} is now ${name}.`);
   p.name = name;
   const placed = game.places.find((x) => x.id === playerId);
   if (placed) placed.name = name;

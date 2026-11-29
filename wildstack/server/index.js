@@ -59,7 +59,27 @@ function send(ws, msg) {
   if (ws && ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
 }
 
+/**
+ * What other players see for a signed-in member: their username, or their first name if they chose
+ * that and every other person at the table is signed in too (computer players don't count).
+ */
+function tableNameFor(room, member) {
+  const user = member.accountId && store.getUser(member.accountId);
+  if (!user) return null;
+  const othersSignedIn = room.members.every((m) => m === member || m.isBot || (m.accountId && store.getUser(m.accountId)));
+  return user.showName === 'first' && user.firstName && othersSignedIn ? user.firstName : user.username;
+}
+function refreshNames(room) {
+  for (const m of room.members) {
+    const name = tableNameFor(room, m);
+    if (!name || name === m.name) continue;
+    m.name = name;
+    if (room.game) game.renamePlayer(room.game, m.id, name, { silent: true });
+  }
+}
+
 function broadcastRoom(room) {
+  refreshNames(room);
   room.lastActive = Date.now();
   trackTurn(room);
   scheduleBot(room);
@@ -539,13 +559,13 @@ function handle(ws, msg) {
     }
     case 'rename': {
       if (!me) return err('You are not in a game.');
+      if (me.accountId) return err('Signed-in players are shown by their username or first name. Choose which in your profile.');
       const name = cleanName(msg.name);
       if (ctxRoom.members.some((m) => m.id !== me.id && m.name.toLowerCase() === name.toLowerCase())) {
         return err(`Someone here is already called ${name}.`);
       }
       me.name = name;
       if (ctxRoom.game) game.renamePlayer(ctxRoom.game, me.id, name);
-      if (me.accountId) store.updateProfile(me.accountId, { displayName: name });
       return broadcastRoom(ctxRoom);
     }
     case 'move': {

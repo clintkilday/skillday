@@ -527,7 +527,7 @@
         li.appendChild(actions);
       }
       if (m.id === me.playerId) {
-        const edit = el('button', 'edit', 'Change name');
+        const edit = el('button', 'edit', profile ? 'Name shown' : 'Change name');
         edit.onclick = openRename;
         li.appendChild(edit);
       }
@@ -600,6 +600,11 @@
   }
 
   function openRename() {
+    if (profile) {
+      // Signed-in players choose between username and first name in their profile.
+      openAccount();
+      return toast('Choose whether players see your username or first name here.', 'info');
+    }
     const mem = state && state.room.members.find((m) => m.id === me.playerId);
     $('renameInput').value = mem ? mem.name : playerName();
     $('renameDlg').classList.remove('hidden');
@@ -1115,14 +1120,16 @@
     return data;
   }
 
+  let lastUsername = null;
   function setProfile(p) {
     profile = p;
     if (typeof renderChatAccess === 'function') renderChatAccess();
-    // Use the saved display name unless the player has typed something else.
-    if (p && (!$('nameInput').value.trim() || $('nameInput').value.trim() === store.get('ws-name'))) {
-      $('nameInput').value = p.displayName;
-      store.set('ws-name', p.displayName);
-    }
+    // Signed-in players are shown by their username (or first name): the name box is for guests.
+    $('nameInput').readOnly = !!p;
+    $('nameInput').title = p ? 'Signed-in players are shown by their username, or first name (see your profile).' : '';
+    if (p) $('nameInput').value = p.username;
+    else if ($('nameInput').value === lastUsername) $('nameInput').value = store.get('ws-name') || '';
+    lastUsername = p ? p.username : null;
     renderAccountChrome();
     if (!$('accountDlg').classList.contains('hidden')) renderAccount();
     if (!$('shopDlg').classList.contains('hidden')) renderShop();
@@ -1132,7 +1139,7 @@
   function renderAccountChrome() {
     const a = currentAvatar();
     $('accountAvatar').replaceChildren(avatarEl(a));
-    $('accountLabel').textContent = profile ? profile.displayName : 'Sign in';
+    $('accountLabel').textContent = profile ? profile.username : 'Sign in';
     $('homeAvatar').replaceChildren(avatarEl(a));
     $('signedInNote').classList.toggle('hidden', !profile);
     if (profile) $('signedInNote').textContent = `Signed in as ${profile.username}. Your stats and XP are saved after each round.`;
@@ -1152,13 +1159,16 @@
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === authMode));
     $('authSubmit').textContent = authMode === 'login' ? 'Sign in' : 'Create account';
     $('authHint').classList.toggle('hidden', authMode === 'login');
+    $('authFirstLabel').classList.toggle('hidden', authMode === 'login');
     $('authPass').autocomplete = authMode === 'login' ? 'current-password' : 'new-password';
 
     if (profile) {
       $('profileUsername').textContent = profile.username;
       $('lbToggle').checked = profile.showOnLeaderboard !== false;
       $('adminLink').classList.toggle('hidden', !profile.isAdmin);
-      if (document.activeElement !== $('profileName')) $('profileName').value = profile.displayName;
+      if (document.activeElement !== $('profileFirst')) $('profileFirst').value = profile.firstName || '';
+      $('showNameSelect').value = profile.showName === 'first' ? 'first' : 'username';
+      $('showNameSelect').options[1].disabled = !profile.firstName;
       const st = profile.stats || {};
       const rate = st.gamesPlayed ? Math.round((100 * st.wins) / st.gamesPlayed) + '%' : '–';
       const items = [
@@ -1265,17 +1275,18 @@
     const registering = authMode === 'register';
     try {
       const body = { username: $('authUser').value.trim(), password: $('authPass').value };
+      if (registering) body.firstName = $('authFirst').value.trim();
       const { token, profile: p } = await api(registering ? '/api/register' : '/api/login', body);
       store.set('ws-session', token);
       $('authPass').value = '';
       if (registering) {
-        // Keep the avatar and name the player was already using as a guest.
-        const r = await api('/api/profile', { avatar: guestAvatar(), displayName: $('nameInput').value.trim() || p.displayName });
+        // Keep the avatar the player was already using as a guest.
+        const r = await api('/api/profile', { avatar: guestAvatar() });
         setProfile(r.profile);
+        $('authFirst').value = '';
       } else setProfile(p);
       if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'auth', session: token }));
-      if (me.code && registering) sendMsg({ type: 'rename', name: profile.displayName });
-      toast(registering ? 'Account created. Your stats will now be saved.' : `Welcome back, ${profile.displayName}!`, 'info');
+      toast(registering ? 'Account created. Your stats will now be saved.' : `Welcome back, ${profile.firstName || profile.username}!`, 'info');
     } catch (err) {
       $('authError').textContent = err.message;
       $('authError').classList.remove('hidden');
@@ -1283,18 +1294,24 @@
       $('authSubmit').disabled = false;
     }
   });
-  $('profileNameSave').onclick = async () => {
-    const n = $('profileName').value.trim();
-    if (!n) return toast('Enter a name.');
+  async function saveProfile(patch, msg) {
     try {
-      const { profile: p } = await api('/api/profile', { displayName: n });
-      $('nameInput').value = p.displayName;
-      store.set('ws-name', p.displayName);
+      const { profile: p } = await api('/api/profile', patch);
       setProfile(p);
-      if (me.code) sendMsg({ type: 'rename', name: p.displayName });
-      toast('Name saved.', 'info');
+      if (!$('accountDlg').classList.contains('hidden')) renderAccount();
+      toast(msg, 'info');
     } catch (e) { toast(e.message); }
+  }
+  $('profileFirstSave').onclick = () => {
+    const first = $('profileFirst').value.trim();
+    // Clearing your first name also stops it being shown.
+    saveProfile(first ? { firstName: first } : { firstName: '', showName: 'username' }, first ? 'First name saved.' : 'First name removed.');
   };
+  $('showNameSelect').addEventListener('change', (e) => {
+    saveProfile({ showName: e.target.value }, e.target.value === 'first'
+      ? 'Players will see your first name at tables where everyone is signed in.'
+      : 'Players will see your username.');
+  });
   $('photoInput').addEventListener('change', async (e) => {
     const f = e.target.files[0];
     e.target.value = '';
@@ -1568,7 +1585,7 @@
     sendMsg({ type: 'createSolo', name: playerName(), avatar: guestAvatar(), bots: soloBots(), level: soloLevel });
   };
   $('tutorialBtn').onclick = () => {
-    const n = $('nameInput').value.trim() || (profile && profile.displayName) || 'You';
+    const n = $('nameInput').value.trim() || (profile && profile.username) || 'You';
     sendMsg({ type: 'createTutorial', name: n, avatar: guestAvatar() });
   };
   $('addBotBtn').onclick = () => sendMsg({ type: 'addBot', level: $('botLevel').value });

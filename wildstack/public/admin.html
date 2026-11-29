@@ -64,7 +64,7 @@
       <section class="panel">
         <h2>👥 Registered players
           <span class="toolbar">
-            <input id="search" placeholder="Search name or username…" aria-label="Search players" />
+            <input id="search" placeholder="Search username or first name…" aria-label="Search players" />
             <button id="csvBtn" class="btn small">⬇️ Download CSV</button>
           </span>
         </h2>
@@ -131,7 +131,8 @@
     const date = (iso) => (iso ? new Date(iso).toLocaleDateString() : '–');
 
     const COLS = [
-      { key: 'name', label: 'Player', get: (u) => u.displayName.toLowerCase() },
+      { key: 'name', label: 'Username', get: (u) => u.username.toLowerCase() },
+      { key: 'first', label: 'First name', get: (u) => (u.firstName || '').toLowerCase() },
       { key: 'createdAt', label: 'Joined', get: (u) => u.createdAt },
       { key: 'lastSeen', label: 'Last seen', get: (u) => u.lastSeen },
       { key: 'played', label: 'Rounds', num: true, get: (u) => u.stats?.gamesPlayed || 0 },
@@ -155,7 +156,7 @@
       const q = $('search').value.trim().toLowerCase();
       const col = COLS.find((c) => c.key === sortKey);
       const rows = data.users
-        .filter((u) => !q || u.displayName.toLowerCase().includes(q) || u.username.toLowerCase().includes(q))
+        .filter((u) => !q || u.username.toLowerCase().includes(q) || (u.firstName || '').toLowerCase().includes(q))
         .sort((a, b) => { const x = col.get(a), y = col.get(b); return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
       const tb = $('users').tBodies[0];
       tb.innerHTML = '';
@@ -164,10 +165,10 @@
         const tr = el('tr');
         const who = el('div', 'who');
         const names = el('div');
-        names.append(el('span', null, u.displayName + (u.isAdmin ? ' 🛠' : '') + (u.onLeaderboard ? '' : ' 🙈')));
-        names.appendChild(el('small', null, '@' + u.username));
+        names.append(el('span', null, '@' + u.username + (u.isAdmin ? ' 🛠' : '') + (u.onLeaderboard ? '' : ' 🙈')));
         who.append(av(u.avatar), names);
         const tdWho = el('td'); tdWho.appendChild(who); tr.appendChild(tdWho);
+        tr.appendChild(el('td', u.firstName ? '' : 'muted-cell', u.firstName || '–'));
         tr.appendChild(el('td', null, date(u.createdAt)));
         const seen = el('td', null, ago(u.lastSeen)); seen.title = u.lastSeen || ''; tr.appendChild(seen);
         const st = u.stats || {};
@@ -256,7 +257,7 @@
     }
 
     async function deleteUser(u) {
-      const typed = prompt(`Permanently delete @${u.username} (${u.displayName})? Their stats, level and items will be gone.\n\nType the username to confirm:`);
+      const typed = prompt(`Permanently delete @${u.username}${u.firstName ? ` (${u.firstName})` : ''}? Their stats, level and items will be gone.\n\nType the username to confirm:`);
       if (typed === null) return;
       if (typed.trim().toLowerCase() !== u.username.toLowerCase()) return toast("That didn't match, so nothing was deleted.");
       try { await api('/api/admin/delete-user', { userId: u.id }); toast(`@${u.username} deleted.`); load(); }
@@ -270,9 +271,9 @@
     $('search').addEventListener('input', () => data && renderUsers());
     $('csvBtn').onclick = () => {
       const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-      const lines = [['username', 'display_name', 'joined', 'last_seen', 'rounds', 'wins', 'best_streak', 'level', 'xp', 'items'].join(',')];
+      const lines = [['username', 'first_name', 'joined', 'last_seen', 'rounds', 'wins', 'best_streak', 'level', 'xp', 'items'].join(',')];
       for (const u of data.users) {
-        lines.push([u.username, u.displayName, u.createdAt, u.lastSeen, u.stats?.gamesPlayed || 0, u.stats?.wins || 0, u.stats?.bestStreak || 0, u.level, u.xp, u.items].map(esc).join(','));
+        lines.push([u.username, u.firstName || '', u.createdAt, u.lastSeen, u.stats?.gamesPlayed || 0, u.stats?.wins || 0, u.stats?.bestStreak || 0, u.level, u.xp, u.items].map(esc).join(','));
       }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));

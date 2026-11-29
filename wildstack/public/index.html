@@ -314,20 +314,29 @@
         </div>
         <form id="authForm" autocomplete="on">
           <label>Username <input id="authUser" name="username" autocomplete="username" maxlength="20" required /></label>
+          <label id="authFirstLabel" class="hidden">First name <small class="muted">(optional)</small> <input id="authFirst" name="given-name" autocomplete="given-name" maxlength="30" />
+            <small class="muted field-help">Helps the site admin know who you are. Other players only see your username, unless you choose to show your first name in your profile.</small></label>
           <label>Password <input id="authPass" name="password" type="password" autocomplete="current-password" maxlength="200" required /></label>
           <p id="authHint" class="muted hidden">3–20 characters for the username (letters, numbers, - and _). At least 6 characters for the password.</p>
           <p id="authError" class="form-error hidden"></p>
           <button type="submit" id="authSubmit" class="btn primary">Sign in</button>
         </form>
-        <p class="muted small-print">An account just saves your name, avatar and game stats. We don't ask for email or any personal details. Don't reuse a password from somewhere important.</p>
+        <p class="muted small-print">An account saves your username, avatar and game stats, plus your first name if you give it. We don't ask for email or any other personal details. Don't reuse a password from somewhere important.</p>
       </div>
 
       <!-- Signed in -->
       <div id="profileBox" class="hidden">
         <p class="muted">Signed in as <b id="profileUsername"></b></p>
-        <label>Display name <span class="row gap"><input id="profileName" maxlength="20" /><button id="profileNameSave" class="btn">Save</button></span></label>
+        <label>First name <small class="muted">(optional, seen by the site admin)</small> <span class="row gap"><input id="profileFirst" maxlength="30" autocomplete="given-name" /><button id="profileFirstSave" class="btn">Save</button></span></label>
+        <label>Name other players see
+          <select id="showNameSelect">
+            <option value="username">My username</option>
+            <option value="first">My first name (if everyone is signed in)</option>
+          </select>
+          <small class="muted field-help">If anyone at the table is playing as a guest, they'll always see your username.</small>
+        </label>
         <button id="openShopBtn" class="btn">🎁 Unlocks: level <span id="profilePoints">1</span></button>
-        <label class="field lb-toggle"><span>Show me on the leaderboard <small>Your display name, avatar and wins</small></span>
+        <label class="field lb-toggle"><span>Show me on the leaderboard <small>Your username, avatar and wins</small></span>
           <span class="switch"><input id="lbToggle" type="checkbox" role="switch" aria-label="Show me on the leaderboard" /><span class="slider"></span></span>
         </label>
         <a id="adminLink" class="btn hidden" href="/admin">🛠 Admin dashboard</a>

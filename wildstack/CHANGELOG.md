@@ -2,6 +2,12 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 2.8.0
+- **First names:** an optional *First name* field when creating an account (and in your profile), so the site admin knows who's who. The admin dashboard's player table now shows **Username** and **First name** columns (both searchable, and in the CSV download).
+- **Name other players see** (in your profile): *My username* (default) or *My first name (if everyone is signed in)*. Your first name is only shown at tables where every other person has an account; if anyone is a guest, everyone sees your username.
+- Signed-in players are now always shown by their username or first name (the free-text display name is for guests only). The leaderboard shows usernames, never first names.
+- Privacy policy updated to cover first names.
+
 ## 2.7.1
 - **Chat is for signed-in players only** (plus computer players). Guests can still read the table chat and mute or report messages, but need to sign in to send messages, emoji or GIFs. A "Sign in" button sits where the message box would be.
 

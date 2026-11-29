@@ -118,8 +118,8 @@ async function handleApi(req, res, store, hooks = {}) {
     switch (route) {
       case 'POST /api/register': {
         if (rateLimited(ip)) return json(res, 429, { error: 'Too many attempts. Wait a minute and try again.' });
-        const { username, password } = await readJson(req);
-        const user = store.register(username, password);
+        const { username, password, firstName } = await readJson(req);
+        const user = store.register(username, password, firstName);
         return json(res, 200, { token: store.createSession(user.id), profile: profileOut(user) });
       }
       case 'GET /api/shop':
@@ -152,6 +152,8 @@ async function handleApi(req, res, store, hooks = {}) {
         const patch = {};
         if (body.displayName !== undefined) patch.displayName = cleanName(body.displayName);
         if (body.showOnLeaderboard !== undefined) patch.showOnLeaderboard = !!body.showOnLeaderboard;
+        if (body.firstName !== undefined) patch.firstName = String(body.firstName);
+        if (body.showName !== undefined) patch.showName = String(body.showName);
         if (body.avatar !== undefined) {
           const a = cleanAvatar(body.avatar, shop.ownedIds(user));
           if (!a) return json(res, 400, { error: 'That avatar is not valid (or not unlocked yet).' });
@@ -200,6 +202,7 @@ async function handleApi(req, res, store, hooks = {}) {
             id: u.id,
             username: u.username,
             displayName: u.displayName,
+            firstName: u.firstName || '',
             avatar: u.avatar,
             createdAt: u.createdAt,
             lastSeen: u.lastSeen || u.stats?.lastPlayed || u.createdAt,

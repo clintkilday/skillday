@@ -243,7 +243,7 @@ test('HTTP API + WebSocket: sign up, profile, photo, avatar at the table, stats 
     a.send({ type: 'chat', text: '   hello    table  ' });
     const c1 = await g.next((m) => m.type === 'chat');
     assert.strictEqual(c1.message.text, 'hello table');
-    assert.strictEqual(c1.message.name, 'Casey Jones');
+    assert.strictEqual(c1.message.name, 'casey', 'signed-in players are shown by their username');
     // Guests can read the chat but not send to it.
     g.send({ type: 'chat', text: 'hi from a guest' });
     assert.match((await g.next((m) => m.type === 'error')).error, /Sign in to chat/);
@@ -252,10 +252,24 @@ test('HTTP API + WebSocket: sign up, profile, photo, avatar at the table, stats 
     for (let i = 0; i < 6; i++) a.send({ type: 'chat', text: 'spam ' + i });
     assert.match((await a.next((m) => m.type === 'error')).error, /Slow down/);
 
-    // In-game rename also updates the saved display name
+    // Signed-in players can't type a name: they choose username or first name in their profile.
     a.send({ type: 'rename', name: 'CJ' });
-    await g.next((m) => m.type === 'state' && m.room.members[0].name === 'CJ');
-    assert.strictEqual(store.findByUsername('casey').displayName, 'CJ');
+    assert.ok(await a.next((m) => m.type === 'error' && /username or first name/.test(m.error)));
+    assert.strictEqual((await post('/api/profile', { firstName: 'Bad<Name>' }, token)).status, 400, 'first names are validated');
+    const fn = await post('/api/profile', { firstName: '  Cassie ', showName: 'first' }, token);
+    assert.strictEqual(fn.body.profile.firstName, 'Cassie');
+    assert.strictEqual(fn.body.profile.showName, 'first');
+    // A guest is at the table, so everyone still sees the username...
+    await g.next((m) => m.type === 'state');
+    assert.strictEqual(rooms.get(ja.code).members[0].name, 'casey', 'guests only ever see usernames');
+    // ...until the guest signs in too.
+    g.send({ type: 'auth', session: store.createSession(store.register('guest2', 'password2').id) });
+    await g.next((m) => m.type === 'state' && m.room.members[0].name === 'Cassie' && m.room.members[1].name === 'guest2');
+    // Switching back to username, or removing the first name, shows the username again.
+    await post('/api/profile', { showName: 'username' }, token);
+    await g.next((m) => m.type === 'state' && m.room.members[0].name === 'casey');
+    const ov = store.findByUsername('casey');
+    assert.strictEqual(ov.firstName, 'Cassie');
 
     // Logout invalidates the token
     assert.strictEqual((await post('/api/logout', {}, token)).status, 200);
@@ -365,8 +379,7 @@ test('Android/Play support: manifest, asset links, policy pages, account deletio
     await b.next((m) => m.type === 'joined');
     b.send({ type: 'auth', session: store.createSession(store.register('rude1', 'password1').id) }); // only signed-in players can chat
     await b.next((m) => m.type === 'auth' && m.ok);
-    b.send({ type: 'rename', name: 'Rude' });
-    await a.next((m) => m.type === 'state' && m.room.members.some((x) => x.name === 'Rude' && x.registered));
+    await a.next((m) => m.type === 'state' && m.room.members.some((x) => x.name === 'rude1' && x.registered));
     b.send({ type: 'chat', text: 'something nasty' });
     const msg = await a.next((m) => m.type === 'chat');
     a.send({ type: 'report', messageId: msg.message.id, reason: 'insult' });
@@ -374,7 +387,7 @@ test('Android/Play support: manifest, asset links, policy pages, account deletio
     const reports = fs.readFileSync(path.join(DATA_DIR, 'reports.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
     const r = reports[reports.length - 1];
     assert.strictEqual(r.text, 'something nasty');
-    assert.strictEqual(r.reported.name, 'Rude');
+    assert.strictEqual(r.reported.name, 'rude1');
     assert.strictEqual(r.reporter.name, 'Reporter');
     assert.strictEqual(r.reason, 'insult');
     a.send({ type: 'report', messageId: 'nope' });
@@ -473,6 +486,7 @@ test('leaderboard (public, opt-out) and admin dashboard (admins only)', async ()
     assert.strictEqual((await get('/api/me', cat.token)).body.profile.isAdmin, false);
     const ov = (await get('/api/admin/overview', bob.token)).body;
     assert.ok(ov.users.some((u) => u.username === 'lb_new' && u.lastSeen));
+    assert.ok(ov.users.every((u) => 'firstName' in u), 'admin sees first names');
     assert.ok(ov.users.every((u) => !('passHash' in u) && !('salt' in u)), 'never exposes password hashes');
     assert.ok(ov.online && Array.isArray(ov.online.tables));
     assert.ok(Array.isArray(ov.reports));
@@ -491,4 +505,24 @@ test('leaderboard (public, opt-out) and admin dashboard (admins only)', async ()
     server.closeAllConnections();
     await new Promise((r) => server.close(r));
   }
+});
+
+test('first names: optional at sign-up, validated, never on the leaderboard', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wildstack-first-'));
+  const s = new Store(dir);
+  const a = s.register('noname', 'secret123');
+  assert.strictEqual(a.firstName, '');
+  assert.strictEqual(a.showName, 'username');
+  const b = s.register('withname', 'secret123', "  Mary-Jane  O'Neil ");
+  assert.strictEqual(b.firstName, "Mary-Jane O'Neil");
+  assert.strictEqual(s.register('accents', 'secret123', 'Zoë').firstName, 'Zoë');
+  assert.throws(() => s.register('badname', 'secret123', '<script>'), /First names/);
+  assert.throws(() => s.register('longname', 'secret123', 'x'.repeat(31)), /First names/);
+  assert.strictEqual(s.findByUsername('badname'), null, 'nothing saved when the name is rejected');
+  s.recordGame(b.id, { won: true });
+  assert.strictEqual(s.leaderboard().find((p) => p.id === b.id).name, 'withname', 'leaderboard shows usernames');
+  s.updateProfile(b.id, { showName: 'nonsense' });
+  assert.strictEqual(s.getUser(b.id).showName, 'username');
+  s.flush();
+  fs.rmSync(dir, { recursive: true, force: true });
 });

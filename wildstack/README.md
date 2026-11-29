@@ -79,7 +79,8 @@ If no one can play and there's nothing left to draw, all discard piles are shuff
 ## Leaderboard and admin dashboard
 
 - **🏆 Leaderboard** (home screen): signed-in players ranked by wins, win rate (5+ rounds) or best streak. Players can switch off "Show me on the leaderboard" in their profile.
-- **🛠 Admin dashboard** at `/admin`: set `ADMIN_USERNAMES=yourusername` in the server's `.env`, run `sudo docker compose up -d`, sign in with that account, and open **Profile → Admin dashboard**. It shows every registered account (joined, last seen, rounds, wins, level), who's online right now (including guests), and chat reports, and lets you clear reports, delete accounts and download a CSV. Guests aren't stored, so they only appear while they're online.
+- **Names:** guests type any name. Signed-in players are shown by their **username**, or, if they choose *My first name (if everyone is signed in)* in their profile, by their **first name** at tables where every other person is signed in too. First names are optional (asked for at sign-up, editable in the profile), visible to the admin, and never shown on the leaderboard.
+- **🛠 Admin dashboard** at `/admin`: set `ADMIN_USERNAMES=yourusername` in the server's `.env`, run `sudo docker compose up -d`, sign in with that account, and open **Profile → Admin dashboard**. It shows every registered account (username, first name, joined, last seen, rounds, wins, level), who's online right now (including guests), and chat reports, and lets you clear reports, delete accounts and download a CSV. Guests aren't stored, so they only appear while they're online.
 
 ## Gameplay settings
 

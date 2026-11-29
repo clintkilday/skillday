@@ -78,9 +78,10 @@ class Store {
     return this.data.users[id] || null;
   }
 
-  register(username, password) {
+  register(username, password, firstName = '') {
     username = String(username || '').trim();
     password = String(password || '');
+    firstName = Store.cleanFirstName(firstName);
     if (!USERNAME_RE.test(username)) {
       throw new Error('Usernames are 3–20 characters: letters, numbers, - and _.');
     }
@@ -96,6 +97,8 @@ class Store {
       passHash: hash,
       createdAt: new Date().toISOString(),
       displayName: username,
+      firstName, // optional; the admin sees it, other players only if the user chooses
+      showName: 'username', // what other players see: 'username', or 'first' (when everyone at the table is signed in)
       avatar: { type: 'emoji', emoji: '🙂', bg: '#4d96ff' },
       avatarRev: 0,
       stats: emptyStats(),
@@ -146,10 +149,22 @@ class Store {
     this.save();
   }
 
-  updateProfile(userId, { displayName, avatar, showOnLeaderboard }) {
+  /** Optional first name: letters (any language), spaces, hyphens, apostrophes and full stops. */
+  static cleanFirstName(name) {
+    const n = String(name || '').trim().replace(/\s+/g, ' ');
+    if (!n) return '';
+    if (n.length > 30 || !/^[\p{L}\p{M}][\p{L}\p{M} '’.-]*$/u.test(n)) {
+      throw new Error('First names can use letters, spaces, hyphens and apostrophes (up to 30 characters).');
+    }
+    return n;
+  }
+
+  updateProfile(userId, { displayName, avatar, showOnLeaderboard, firstName, showName }) {
     const user = this.getUser(userId);
     if (!user) throw new Error('No such user.');
     if (displayName !== undefined) user.displayName = displayName;
+    if (firstName !== undefined) user.firstName = Store.cleanFirstName(firstName);
+    if (showName !== undefined) user.showName = showName === 'first' ? 'first' : 'username';
     if (avatar !== undefined) user.avatar = avatar;
     if (showOnLeaderboard !== undefined) user.showOnLeaderboard = !!showOnLeaderboard;
     this.save();
@@ -242,7 +257,7 @@ class Store {
       .filter((u) => u.showOnLeaderboard !== false && u.stats && u.stats.gamesPlayed > 0)
       .map((u) => ({
         id: u.id,
-        name: u.displayName,
+        name: u.username, // public: usernames only, never first names
         avatar: u.avatar,
         wins: u.stats.wins,
         played: u.stats.gamesPlayed,
@@ -311,6 +326,8 @@ function publicProfile(user) {
     id: user.id,
     username: user.username,
     displayName: user.displayName,
+    firstName: user.firstName || '',
+    showName: user.showName === 'first' ? 'first' : 'username',
     avatar: user.avatar,
     stats: user.stats,
     createdAt: user.createdAt,
