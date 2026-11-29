@@ -104,6 +104,85 @@
   --back-ink: #ffffff;
 }
 
+[data-deck='retro'] {
+  --card-face: radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, 0.5), transparent 70%), linear-gradient(160deg, #f8edd2, #efdcb2);
+  --card-frame: rgba(107, 62, 38, 0.55);
+  --card-edge: #dcc79a;
+  --card-ink: #6b3e26;
+  --c-low: #d9531e; --c-mid: #b8860b; --c-high: #6b3e26;
+  --num-font: 'Outfit', system-ui, sans-serif;
+  --num-glow: 2px 2px 0 rgba(107, 62, 38, 0.18);
+  --emblem-opacity: 0.16;
+  --wild-face: repeating-linear-gradient(180deg, #6b3e26 0 9px, #d9531e 9px 18px, #e98a1f 18px 27px, #f2c14e 27px 36px);
+  --back-face: repeating-linear-gradient(115deg, #d9531e 0 8px, #e98a1f 8px 16px, #f2c14e 16px 24px, #6b3e26 24px 46px);
+  --back-frame: #f8edd2; --back-ink: #f8edd2;
+}
+[data-deck='noir'] {
+  --card-face: linear-gradient(160deg, #262626, #121212 70%);
+  --card-frame: rgba(224, 195, 106, 0.55);
+  --card-edge: #060606;
+  --card-ink: #f5f5f5;
+  --c-low: #f5f5f5; --c-mid: #e0c36a; --c-high: #e85d5d;
+  --num-font: 'Playfair Display', Georgia, serif;
+  --num-glow: none;
+  --emblem-opacity: 0.12;
+  --wild-face: radial-gradient(circle at 50% 45%, #f3dc8e, #b08a2e 70%, #6b5216);
+  --back-face:
+    repeating-linear-gradient(45deg, transparent 0 10px, rgba(224, 195, 106, 0.22) 10px 11px),
+    repeating-linear-gradient(-45deg, transparent 0 10px, rgba(224, 195, 106, 0.22) 10px 11px),
+    linear-gradient(160deg, #1c1c1c, #080808);
+  --back-frame: #e0c36a; --back-ink: #e0c36a;
+}
+[data-deck='tropical'] {
+  --card-face: linear-gradient(165deg, #fffdf6, #fff1dc);
+  --card-frame: rgba(0, 168, 150, 0.45);
+  --card-edge: #f0dcbc;
+  --card-ink: #2b3a4a;
+  --c-low: #f2545b; --c-mid: #00a896; --c-high: #2a6fdb;
+  --num-font: 'Outfit', system-ui, sans-serif;
+  --num-glow: none;
+  --emblem-opacity: 0.18;
+  --wild-face: radial-gradient(circle at 70% 25%, #fff3b0 0 9%, transparent 10%), linear-gradient(170deg, #ffb347, #ff6f61 50%, #6a4c93);
+  --back-face:
+    radial-gradient(ellipse 30% 14% at 30% 30%, rgba(255, 255, 255, 0.18), transparent 70%),
+    repeating-linear-gradient(60deg, rgba(255, 255, 255, 0.08) 0 6px, transparent 6px 16px),
+    linear-gradient(160deg, #0f9b8e, #0b6e64);
+  --back-frame: #ffe9c7; --back-ink: #ffe9c7;
+}
+/* Bold: full-colour faces with big white numbers, colour-coded by range (original Wildstack design) */
+[data-deck='bold'] {
+  --card-face: #ffffff;
+  --card-frame: transparent;
+  --card-edge: #dedede;
+  --card-ink: #ffffff;
+  --c-low: #ffffff; --c-mid: #ffffff; --c-high: #ffffff;
+  --num-font: 'Outfit', system-ui, sans-serif;
+  --num-glow: 0 3px 0 rgba(0, 0, 0, 0.22);
+  --emblem-opacity: 0;
+  --wild-face:
+    radial-gradient(circle at 50% 46%, #22222e 0 30%, transparent 31%),
+    conic-gradient(from 0deg at 50% 46%, #7b52e0, #11a394, #f0a71c, #7b52e0),
+    #22222e;
+  --back-face:
+    linear-gradient(118deg, transparent 0 38%, #11a394 38% 46%, #f0a71c 46% 54%, #7b52e0 54% 62%, transparent 62%),
+    radial-gradient(circle at 50% 40%, #2b2f55, #171a33 80%);
+  --back-frame: #ffffff; --back-ink: #ffffff;
+}
+[data-deck='bold'] .card:not(.back):not(.empty):not(.wild) {
+  border: calc(var(--cw) * 0.06) solid #fff;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0 5px, transparent 5px 13px),
+    radial-gradient(ellipse at 30% 18%, rgba(255, 255, 255, 0.3), transparent 60%),
+    var(--bold-fill);
+}
+[data-deck='bold'] .card.v-low { --bold-fill: linear-gradient(160deg, #8a63ef, #5d39c4); }
+[data-deck='bold'] .card.v-mid { --bold-fill: linear-gradient(160deg, #19b5a5, #0b8076); }
+[data-deck='bold'] .card.v-high { --bold-fill: linear-gradient(160deg, #f7b733, #d98a0b); }
+[data-deck='bold'] .card .pip { font-weight: 900; font-size: calc(var(--cw) * 0.56); letter-spacing: -1px; -webkit-text-stroke: calc(var(--cw) * 0.012) rgba(0, 0, 0, 0.18); }
+[data-deck='bold'] .card .corner { font-weight: 900; }
+[data-deck='bold'] .card .corner i { display: none; }
+[data-deck='bold'] .card.wild { border: calc(var(--cw) * 0.06) solid #fff; }
+
 /* ---------------------------- Table themes ---------------------------- */
 [data-table='emerald'], :root {
   --table-bg:
@@ -138,6 +217,22 @@
     var(--noise),
     radial-gradient(ellipse at 50% 35%, #2b8fb3 0%, #17607f 50%, #0a2e40 100%);
   --rim: linear-gradient(180deg, #d9c9a3, #9f8e68);
+}
+
+[data-table='teal'] {
+  --table-bg: var(--noise), radial-gradient(ellipse at 50% 35%, #2aa198 0%, #157069 50%, #0a2e2b 100%);
+  --rim: linear-gradient(180deg, #6b4423, #3e2412);
+}
+[data-table='slate'] {
+  --table-bg: var(--noise), radial-gradient(ellipse at 50% 35%, #66778a 0%, #3b4652 52%, #1a2026 100%);
+  --rim: linear-gradient(180deg, #2a2f35, #121518);
+}
+[data-table='sunset'] {
+  --table-bg:
+    radial-gradient(circle at 50% 108%, rgba(255, 214, 120, 0.55), transparent 40%),
+    var(--noise),
+    linear-gradient(180deg, #3a1f55 0%, #8c3a6b 38%, #e0605a 70%, #f39a4c 100%);
+  --rim: linear-gradient(180deg, #3a1c2e, #1d0d18);
 }
 
 /* ------------------------------- Base ------------------------------- */
@@ -452,47 +547,44 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .overlay .panel { text-align: center; min-width: 260px; background: var(--glass-strong); }
 
 /* ============================ Card wear ============================
-   Added by applyWear() in client.js: .worn.wear-1 (scuffed) / .wear-2 (worn) / .wear-3 (very worn),
-   optionally .wear-stain (coffee ring) and .wear-dogear (folded corner). */
+   "Well-loved" option (off by default). applyWear() in client.js adds .worn.wear-1 (lightly handled)
+   or .wear-2 (used), and sometimes .wear-crease. The look is gentle on purpose: rubbed corners,
+   softened edges, a faint sheen of scuffs and a little warmth, like a deck that gets played often. */
 .card .wear { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; overflow: hidden; }
-.card.wear-1 .wear {
-  background:
-    repeating-linear-gradient(115deg, transparent 0 13px, rgba(255, 255, 255, 0.14) 13px 14px, transparent 14px 29px) var(--scuff-shift, 0) 0,
-    var(--noise);
-  opacity: 0.55;
-  box-shadow: 0 0 0 1px rgba(110, 80, 30, 0.12) inset, 0 0 6px rgba(120, 90, 40, 0.16) inset;
+.card .wear::before { /* fine surface grain */
+  content: ''; position: absolute; inset: 0; background: var(--noise); opacity: 0.22; mix-blend-mode: multiply;
 }
-.card.wear-2 { filter: saturate(0.86) brightness(0.98); }
+.card.wear-1 .wear, .card.wear-2 .wear {
+  background:
+    radial-gradient(circle at 0 0, rgba(255, 255, 255, var(--rub-a, 0.3)) 0, transparent 17%),
+    radial-gradient(circle at 100% 100%, rgba(255, 255, 255, var(--rub-b, 0.2)) 0, transparent 17%),
+    radial-gradient(circle at 100% 0, rgba(255, 255, 255, calc(var(--rub-b, 0.2) * 0.7)) 0, transparent 12%),
+    radial-gradient(circle at 0 100%, rgba(255, 255, 255, calc(var(--rub-a, 0.3) * 0.6)) 0, transparent 12%),
+    radial-gradient(ellipse 34% 10% at var(--scuff-x, 55%) var(--scuff-y, 40%), rgba(255, 255, 255, 0.13), transparent 70%),
+    /* thumb marks where cards are held (show on light-faced decks) */
+    radial-gradient(circle at 4% 96%, rgba(105, 80, 45, calc(var(--rub-a, 0.3) * 0.45)) 0, transparent 22%),
+    radial-gradient(circle at 96% 4%, rgba(105, 80, 45, calc(var(--rub-b, 0.2) * 0.4)) 0, transparent 18%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), inset 0 0 9px rgba(100, 78, 45, 0.24);
+}
+.card.wear-2 { filter: saturate(0.93) sepia(0.05); }
 .card.wear-2 .wear {
   background:
-    linear-gradient(var(--crease-angle, 60deg), transparent calc(var(--crease-pos, 50%) - 1px), rgba(255, 255, 255, 0.5) var(--crease-pos, 50%), rgba(0, 0, 0, 0.14) calc(var(--crease-pos, 50%) + 1px), transparent calc(var(--crease-pos, 50%) + 3px)),
-    repeating-linear-gradient(105deg, transparent 0 9px, rgba(255, 255, 255, 0.16) 9px 10px, transparent 10px 22px) var(--scuff-shift, 0) 0,
-    var(--noise);
-  box-shadow: 0 0 0 1px rgba(110, 80, 30, 0.2) inset, 0 0 12px rgba(150, 110, 40, 0.38) inset;
+    radial-gradient(circle at 0 0, rgba(255, 255, 255, var(--rub-a, 0.3)) 0, transparent 19%),
+    radial-gradient(circle at 100% 100%, rgba(255, 255, 255, var(--rub-b, 0.2)) 0, transparent 19%),
+    radial-gradient(circle at 100% 0, rgba(255, 255, 255, calc(var(--rub-b, 0.2) * 0.8)) 0, transparent 13%),
+    radial-gradient(circle at 0 100%, rgba(255, 255, 255, calc(var(--rub-a, 0.3) * 0.7)) 0, transparent 13%),
+    repeating-linear-gradient(104deg, transparent 0 17px, rgba(255, 255, 255, 0.09) 17px 18px, transparent 18px 39px) var(--scuff-shift, 0) 0,
+    radial-gradient(ellipse 40% 12% at var(--scuff-x, 55%) var(--scuff-y, 40%), rgba(255, 255, 255, 0.16), transparent 70%),
+    radial-gradient(circle at 4% 96%, rgba(105, 80, 45, calc(var(--rub-a, 0.3) * 0.6)) 0, transparent 26%),
+    radial-gradient(circle at 96% 4%, rgba(105, 80, 45, calc(var(--rub-b, 0.2) * 0.55)) 0, transparent 22%),
+    linear-gradient(rgba(240, 215, 170, 0.07), rgba(240, 215, 170, 0.07));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.34), inset 0 0 13px rgba(100, 78, 45, 0.32);
 }
-.card.wear-3 { filter: saturate(0.74) sepia(0.14) brightness(0.96); }
-.card.wear-3 .wear {
-  background:
-    linear-gradient(var(--crease-angle, 60deg), transparent calc(var(--crease-pos, 50%) - 1px), rgba(255, 255, 255, 0.55) var(--crease-pos, 50%), rgba(0, 0, 0, 0.18) calc(var(--crease-pos, 50%) + 1px), transparent calc(var(--crease-pos, 50%) + 3px)),
-    linear-gradient(calc(var(--crease-angle, 60deg) + 90deg), transparent 47%, rgba(255, 255, 255, 0.35) 48%, rgba(0, 0, 0, 0.12) 49%, transparent 51%),
-    repeating-linear-gradient(100deg, transparent 0 6px, rgba(255, 255, 255, 0.18) 6px 7px, transparent 7px 15px) var(--scuff-shift, 0) 0,
-    var(--noise), var(--noise);
-  box-shadow: 0 0 0 1px rgba(110, 80, 30, 0.28) inset, 0 0 16px rgba(140, 100, 35, 0.5) inset;
-}
-/* coffee ring */
-.card.wear-stain .wear::before {
+.card.wear-crease .wear::after { /* one faint fold line */
   content: ''; position: absolute; inset: 0;
-  background: radial-gradient(circle at var(--stain-x, 60%) var(--stain-y, 40%),
-    transparent 0 calc(var(--cw) * 0.17), rgba(120, 70, 20, 0.3) calc(var(--cw) * 0.18) calc(var(--cw) * 0.21),
-    rgba(120, 70, 20, 0.1) calc(var(--cw) * 0.22) calc(var(--cw) * 0.28), transparent calc(var(--cw) * 0.29));
+  background: linear-gradient(var(--crease-angle, 60deg), transparent calc(var(--crease-pos, 50%) - 0.5px),
+    rgba(255, 255, 255, 0.34) var(--crease-pos, 50%), rgba(0, 0, 0, 0.07) calc(var(--crease-pos, 50%) + 1px), transparent calc(var(--crease-pos, 50%) + 2px));
 }
-/* dog-eared corner */
-.card.wear-dogear .wear::after {
-  content: ''; position: absolute; top: 0; right: 0; width: calc(var(--cw) * 0.2); height: calc(var(--cw) * 0.2);
-  background: linear-gradient(225deg, rgba(10, 20, 15, 0.55) 0 50%, rgba(235, 225, 200, 0.95) 50%);
-  border-bottom-left-radius: 3px; box-shadow: -1px 1px 2px rgba(0, 0, 0, 0.3);
-}
-.card.back.wear-2 .wear, .card.back.wear-3 .wear { mix-blend-mode: screen; opacity: 0.8; }
 
 /* custom drawn avatars (e.g. the cat-loaf) */
 .avatar .av-art { width: 84%; height: 84%; object-fit: contain; }

@@ -2,6 +2,13 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 1.6.0
+- Cards now look **like new** by default. **Well-loved** is an option you switch on in 🎨 Style.
+- Well-loved cards redesigned to look lightly used: rubbed corners, soft handling marks at the edges, faint scuffs, a little warmth and the occasional faint crease (no more coffee rings or folded corners)
+- New free decks: **Bold** (full-colour cards with big white numbers), **Retro**, **Noir** and **Tropical**
+- New free tables: **Teal felt**, **Slate** and **Sunset**
+- Computer players can now be called Shadow, Raven, Oreo, Kit-Kat or Cruskit, and names are picked at random
+
 ## 1.5.0
 - Your hand now sits right under the build piles, with your stockpile and discard piles below it. On phones, you no longer need to scroll to reach your hand.
 - Card condition is now an easy choice in 🎨 Style: **✨ Like new** or **🃏 Well-loved** (worn), with preview cards

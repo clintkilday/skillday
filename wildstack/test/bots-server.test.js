@@ -67,7 +67,7 @@ test('solo game: 1 human vs 3 CPUs; bots take their turns and hand play back to 
   a.send({ type: 'move', source: { type: 'hand', index: 0 }, target: { type: 'discard', index: 0 } });
   await a.next((m) => m.type === 'state' && m.game && m.game.currentPlayerId !== j.playerId);
   const back = await a.next((m) => m.type === 'state' && m.game && m.game.currentPlayerId === j.playerId);
-  assert.ok(back.game.log.some((l) => /CPU \w+ (played|discarded)/.test(l)), 'bots played cards');
+  assert.ok(back.game.log.some((l) => /CPU [\w-]+ (played|discarded)/.test(l)), 'bots played cards');
 
   // Bot count is clamped to the table size.
   const b = client(port);

@@ -186,34 +186,38 @@
     return h >>> 0;
   }
   function applyWear(c, seed) {
-    if (store.get('ws-wear') === 'off') return;
+    if (store.get('ws-wear') !== 'on') return; // "Like new" is the default
     const h = hashStr((state ? state.room.code : '') + '|' + seed);
     const r = (h % 1000) / 1000;
-    const level = r < 0.45 ? 0 : r < 0.75 ? 1 : r < 0.93 ? 2 : 3;
+    // Lightly used deck: half the cards look fresh, most of the rest show gentle handling.
+    const level = r < 0.5 ? 0 : r < 0.85 ? 1 : 2;
     if (!level) return;
     c.classList.add('worn', 'wear-' + level);
     const rnd = (k) => ((h >>> k) % 100) / 100;
-    c.style.setProperty('--crease-angle', Math.round(20 + rnd(3) * 140) + 'deg');
+    c.style.setProperty('--crease-angle', Math.round(25 + rnd(3) * 130) + 'deg');
     c.style.setProperty('--crease-pos', Math.round(30 + rnd(7) * 40) + '%');
-    c.style.setProperty('--stain-x', Math.round(15 + rnd(11) * 70) + '%');
-    c.style.setProperty('--stain-y', Math.round(15 + rnd(15) * 70) + '%');
+    c.style.setProperty('--scuff-x', Math.round(20 + rnd(11) * 60) + '%');
+    c.style.setProperty('--scuff-y', Math.round(25 + rnd(15) * 50) + '%');
     c.style.setProperty('--scuff-shift', Math.round(rnd(19) * 60) + 'px');
-    if (level >= 2 && rnd(5) < 0.55) c.classList.add('wear-stain');
-    if (level >= 2 && rnd(9) < 0.5) c.classList.add('wear-dogear');
+    // a couple of corners get a little more rubbing than the others
+    c.style.setProperty('--rub-a', (0.18 + rnd(21) * 0.22).toFixed(2));
+    c.style.setProperty('--rub-b', (0.12 + rnd(23) * 0.2).toFixed(2));
+    if (level === 2 && rnd(5) < 0.45) c.classList.add('wear-crease');
     const w = el('span', 'wear');
     w.setAttribute('aria-hidden', 'true');
     c.appendChild(w);
   }
 
   /** Force a particular wear look (used for the Style menu previews). */
-  function showWear(c, level, { stain = false, dogear = false } = {}) {
+  function showWear(c, level, { crease = false } = {}) {
     c.classList.add('worn', 'wear-' + level);
-    if (stain) c.classList.add('wear-stain');
-    if (dogear) c.classList.add('wear-dogear');
+    if (crease) c.classList.add('wear-crease');
     c.style.setProperty('--crease-angle', '62deg');
     c.style.setProperty('--crease-pos', '46%');
-    c.style.setProperty('--stain-x', '62%');
-    c.style.setProperty('--stain-y', '38%');
+    c.style.setProperty('--scuff-x', '58%');
+    c.style.setProperty('--scuff-y', '40%');
+    c.style.setProperty('--rub-a', '0.36');
+    c.style.setProperty('--rub-b', '0.24');
     const w = el('span', 'wear');
     w.setAttribute('aria-hidden', 'true');
     c.appendChild(w);
@@ -287,6 +291,10 @@
     { id: 'royal', name: 'Royal' },
     { id: 'candy', name: 'Candy' },
     { id: 'galaxy', name: 'Galaxy' },
+    { id: 'retro', name: 'Retro' },
+    { id: 'noir', name: 'Noir' },
+    { id: 'tropical', name: 'Tropical' },
+    { id: 'bold', name: 'Bold' },
   ];
   const TABLES = [
     { id: 'emerald', name: 'Emerald felt' },
@@ -297,6 +305,9 @@
     { id: 'velvet', name: 'Royal velvet' },
     { id: 'aurora', name: 'Aurora' },
     { id: 'marble', name: 'Marble' },
+    { id: 'teal', name: 'Teal felt' },
+    { id: 'slate', name: 'Slate' },
+    { id: 'sunset', name: 'Sunset' },
   ];
 
   function applyStyle(deck, table) {
@@ -325,7 +336,7 @@
     // Card condition: like new vs well-loved (worn)
     const wc = $('wearChoices');
     wc.innerHTML = '';
-    const wornOn = store.get('ws-wear') !== 'off';
+    const wornOn = store.get('ws-wear') === 'on';
     for (const opt of [
       { id: 'off', name: '✨ Like new', worn: false },
       { id: 'on', name: '🃏 Well-loved', worn: true },
@@ -337,9 +348,9 @@
       const pv = el('div', 'preview');
       const cards = [cardEl(4), cardEl(9), cardEl(12)];
       if (opt.worn) {
-        showWear(cards[0], 2, { stain: true });
-        showWear(cards[1], 3, { dogear: true });
-        showWear(cards[2], 1);
+        showWear(cards[0], 1);
+        showWear(cards[1], 2, { crease: true });
+        showWear(cards[2], 2);
       }
       pv.append(...cards);
       b.append(pv, el('div', null, opt.name));
@@ -1335,7 +1346,7 @@
 
   /** Can the current player use this cosmetic? (free, or bought by a signed-in player) */
   function owns(kind, value) {
-    const free = catalog ? catalog.free[kind] || [] : kind === 'deck' ? ['classic', 'neon', 'vintage', 'pastel'] : kind === 'table' ? ['emerald', 'walnut', 'midnight', 'crimson', 'ocean'] : kind === 'music' ? ['chill'] : [];
+    const free = catalog ? catalog.free[kind] || [] : kind === 'deck' ? ['classic', 'neon', 'vintage', 'pastel', 'retro', 'noir', 'tropical', 'bold'] : kind === 'table' ? ['emerald', 'walnut', 'midnight', 'crimson', 'ocean', 'teal', 'slate', 'sunset'] : kind === 'music' ? ['chill'] : [];
     if (free.includes(value)) return true;
     if (!profile || !catalog) return false;
     return catalog.items.some((i) => i.kind === kind && i.value === value && profile.owned.includes(i.id));

@@ -209,7 +209,9 @@ function humans(room) {
 
 function makeBot(room, level) {
   const used = new Set(room.members.map((m) => m.name));
-  const name = bot.BOT_NAMES.map((n) => `CPU ${n}`).find((n) => !used.has(n)) || `CPU ${room.members.length + 1}`;
+  // Pick a random name that nobody at the table is using yet.
+  const free = bot.BOT_NAMES.map((n) => `CPU ${n}`).filter((n) => !used.has(n));
+  const name = free.length ? free[crypto.randomInt(free.length)] : `CPU ${room.members.length + 1}`;
   const botCount = room.members.filter((m) => m.isBot).length;
   return {
     id: crypto.randomUUID(),

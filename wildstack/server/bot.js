@@ -219,7 +219,10 @@ function discardMove(game, me, level, rng) {
   return { type: 'move', source: { type: 'hand', index: best.hi }, target: { type: 'discard', index: best.pi } };
 }
 
-const BOT_NAMES = ['Ada', 'Turing', 'Hopper', 'Babbage', 'Lovelace', 'Neumann', 'Knuth', 'Ritchie', 'Hamilton', 'Shannon'];
+const BOT_NAMES = [
+  'Shadow', 'Raven', 'Oreo', 'Kit-Kat', 'Cruskit',
+  'Ada', 'Turing', 'Hopper', 'Babbage', 'Lovelace', 'Neumann', 'Knuth', 'Ritchie', 'Hamilton', 'Shannon',
+];
 const BOT_COLORS = ['#5f6caf', '#2ec4b6', '#ff9f43', '#b06bff', '#6bcb77', '#ff6b6b'];
 
 module.exports = { chooseMove, canBridge, LEVELS, FEATURES, BOT_NAMES, BOT_COLORS };
