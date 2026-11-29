@@ -67,7 +67,6 @@ async function twoPlayerGame(port) {
   room.game.turn = room.game.players.findIndex((p) => p.id === jb.playerId);
   room.turnPlayer = null;
   a.drain(); b.drain();
-  a.send({ type: 'chat', text: 'go Bob' }); // any broadcast-free nudge to refresh isn't needed; trackTurn runs on next broadcast
   return { a, b, ja, jb, room };
 }
 

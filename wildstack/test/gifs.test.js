@@ -44,12 +44,14 @@ test('chat: GIF messages only for searched GIFs', async () => {
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, opts) => (String(url).startsWith('https://api.giphy.com/') ? fake([gif('party42')])(url) : realFetch(url, opts));
   const WebSocket = require('ws');
-  const { server, wss } = require('../server/index');
+  const { server, wss, store } = require('../server/index');
   await new Promise((r) => server.listen(0, r));
   const port = server.address().port;
   try {
     assert.deepStrictEqual(await (await realFetch(`http://localhost:${port}/api/gifs/config`)).json(), { enabled: true });
-    const found = await (await realFetch(`http://localhost:${port}/api/gifs?q=party`)).json();
+    assert.strictEqual((await realFetch(`http://localhost:${port}/api/gifs?q=party`)).status, 401, 'guests cannot search GIFs');
+    const session = store.createSession(store.register('giffan', 'password1').id);
+    const found = await (await realFetch(`http://localhost:${port}/api/gifs?q=party`, { headers: { Authorization: 'Bearer ' + session } })).json();
     assert.strictEqual(found.results[0].id, 'party42');
     const ws = new WebSocket(`ws://localhost:${port}/ws`);
     const inbox = [];
@@ -58,6 +60,8 @@ test('chat: GIF messages only for searched GIFs', async () => {
     const wait = async (pred) => { for (let i = 0; i < 100; i++) { const m = inbox.find(pred); if (m) return m; await new Promise((r) => setTimeout(r, 20)); } throw new Error('timeout'); };
     ws.send(JSON.stringify({ type: 'create', name: 'Gif Fan' }));
     await wait((m) => m.type === 'joined');
+    ws.send(JSON.stringify({ type: 'auth', session }));
+    await wait((m) => m.type === 'auth' && m.ok);
     ws.send(JSON.stringify({ type: 'chat', gif: 'nottherealid' }));
     assert.match((await wait((m) => m.type === 'error')).error, /expired/);
     ws.send(JSON.stringify({ type: 'chat', gif: 'party42' }));
@@ -70,6 +74,7 @@ test('chat: GIF messages only for searched GIFs', async () => {
     for (const c of wss.clients) c.terminate();
     server.closeAllConnections();
     await new Promise((r) => server.close(r));
+    store.flush(); // write any pending save before removing the folder
     fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true });
   }
 });

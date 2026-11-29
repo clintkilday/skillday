@@ -411,6 +411,9 @@ function handle(ws, msg) {
     }
     case 'chat': {
       if (!me) return err('You are not in a game.');
+      // Only signed-in players (and computer players) can chat: accounts make muting and
+      // reporting meaningful, and keep anonymous visitors out of the conversation.
+      if (!me.accountId || !store.getUser(me.accountId)) return err('Sign in to chat. Guests can read the chat but not send messages.');
       const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX);
       // GIFs must be ones our own (rating-filtered) search returned.
       const gif = msg.gif ? gifs.resolve(msg.gif) : null;
@@ -781,6 +784,11 @@ const server = http.createServer((req, res) => {
     return res.end(JSON.stringify({ enabled: gifs.enabled }));
   }
   if (url.pathname === '/api/gifs') {
+    const token = (req.headers.authorization || '').replace(/^Bearer\s+/, '').trim();
+    if (!token || !store.userForSession(token)) {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      return res.end('{"error":"Sign in to send GIFs."}');
+    }
     const ip = clientIp(req);
     const now = Date.now();
     const hits = (gifHits.get(ip) || []).filter((t) => now - t < 60_000);

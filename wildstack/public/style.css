@@ -1991,3 +1991,8 @@ body.zoom-on .hand .card.selected { transform: rotate(0deg) translateY(-34px) ro
 [data-deck='car'] { --d-bomb-face: linear-gradient(180deg, transparent 22%, #b80c0c 22% 78%, transparent 78%), conic-gradient(#fff 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0 / 9px 9px; --d-bomb-body: #111; --d-bomb-stroke: #dfe6ec; --d-bomb-cap: #9aa7b3; --d-bomb-word: #e9eff4; --d-bomb-word-stroke: #111; }
 [data-deck='scary'] { --d-bomb-face: var(--noise), radial-gradient(ellipse at 50% 42%, #3a6a1c, #0f1e0c 80%); --d-bomb-body: #120a10; --d-bomb-stroke: #8ee05a; --d-bomb-cap: #2a1a20; --d-bomb-fuse: #6b4a2a; --d-bomb-spark: #c9ff8a; --d-bomb-word: #8ee05a; --d-bomb-word-stroke: #0a1907; --d-bomb-glow: drop-shadow(0 0 6px #8ee05a); }
 [data-deck='meme'] { --d-bomb-face: repeating-conic-gradient(from 0deg at 50% 42%, #ff4d4d 0 15deg, #ffb84d 15deg 30deg, #fff04d 30deg 45deg); --d-bomb-body: #000; --d-bomb-word: #ffe14d; --d-bomb-word-stroke: #000; }
+
+/* Guests can read the chat; signing in unlocks sending */
+.chat-signin { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--glass-line); font-size: 0.88rem; color: var(--muted); }
+.chat-signin.hidden { display: none; }
+.chat-signin .btn { width: auto; flex: none; padding: 7px 16px; }

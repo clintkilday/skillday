@@ -244,10 +244,13 @@ test('HTTP API + WebSocket: sign up, profile, photo, avatar at the table, stats 
     const c1 = await g.next((m) => m.type === 'chat');
     assert.strictEqual(c1.message.text, 'hello table');
     assert.strictEqual(c1.message.name, 'Casey Jones');
-    g.send({ type: 'chat', text: 'x'.repeat(500) });
-    assert.strictEqual((await a.next((m) => m.type === 'chat' && m.message.from !== c1.message.from)).message.text.length, 200);
-    for (let i = 0; i < 6; i++) g.send({ type: 'chat', text: 'spam ' + i });
-    assert.match((await g.next((m) => m.type === 'error')).error, /Slow down/);
+    // Guests can read the chat but not send to it.
+    g.send({ type: 'chat', text: 'hi from a guest' });
+    assert.match((await g.next((m) => m.type === 'error')).error, /Sign in to chat/);
+    a.send({ type: 'chat', text: 'x'.repeat(500) });
+    assert.strictEqual((await g.next((m) => m.type === 'chat')).message.text.length, 200);
+    for (let i = 0; i < 6; i++) a.send({ type: 'chat', text: 'spam ' + i });
+    assert.match((await a.next((m) => m.type === 'error')).error, /Slow down/);
 
     // In-game rename also updates the saved display name
     a.send({ type: 'rename', name: 'CJ' });
@@ -360,6 +363,10 @@ test('Android/Play support: manifest, asset links, policy pages, account deletio
     const ja = await a.next((m) => m.type === 'joined');
     b.send({ type: 'join', code: ja.code, name: 'Rude' });
     await b.next((m) => m.type === 'joined');
+    b.send({ type: 'auth', session: store.createSession(store.register('rude1', 'password1').id) }); // only signed-in players can chat
+    await b.next((m) => m.type === 'auth' && m.ok);
+    b.send({ type: 'rename', name: 'Rude' });
+    await a.next((m) => m.type === 'state' && m.room.members.some((x) => x.name === 'Rude' && x.registered));
     b.send({ type: 'chat', text: 'something nasty' });
     const msg = await a.next((m) => m.type === 'chat');
     a.send({ type: 'report', messageId: msg.message.id, reason: 'insult' });

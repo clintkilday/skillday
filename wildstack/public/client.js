@@ -1117,6 +1117,7 @@
 
   function setProfile(p) {
     profile = p;
+    if (typeof renderChatAccess === 'function') renderChatAccess();
     // Use the saved display name unless the player has typed something else.
     if (p && (!$('nameInput').value.trim() || $('nameInput').value.trim() === store.get('ws-name'))) {
       $('nameInput').value = p.displayName;
@@ -1813,10 +1814,17 @@
   let chatMessages = [];
   let unread = 0;
   const chatOpen = () => !$('chatPanel').classList.contains('hidden');
+  function renderChatAccess() {
+    const guest = !profile;
+    $('chatForm').classList.toggle('hidden', guest);
+    $('chatSignIn').classList.toggle('hidden', !guest);
+    if (guest) closePickers();
+  }
   function renderChat() {
+    renderChatAccess();
     const list = $('chatList');
     list.innerHTML = '';
-    if (!chatMessages.length) list.appendChild(el('li', 'chat-empty', 'No messages yet. Say hi! 👋'));
+    if (!chatMessages.length) list.appendChild(el('li', 'chat-empty', profile ? 'No messages yet. Say hi! 👋' : 'No messages yet.'));
     for (const m of chatMessages) {
       if (muted.has(m.from)) continue;
       const mine = m.from === me.playerId;
@@ -1905,6 +1913,7 @@
     clearTimeout(speechTimers[m.from]);
     speechTimers[m.from] = setTimeout(() => b.remove(), 4500);
   }
+  $('chatSignInBtn').onclick = () => { setChatOpen(false); openAccount(); };
   $('chatFab').onclick = () => setChatOpen(!chatOpen());
   $('chatClose').onclick = () => setChatOpen(false);
   $('chatForm').addEventListener('submit', (e) => {
@@ -1967,7 +1976,8 @@
     const box = $('gifResults');
     box.replaceChildren(el('p', 'muted gif-note', 'Loading…'));
     try {
-      const r = await fetch('/api/gifs?q=' + encodeURIComponent(q || ''));
+      const session = store.get('ws-session');
+      const r = await fetch('/api/gifs?q=' + encodeURIComponent(q || ''), { headers: session ? { Authorization: 'Bearer ' + session } : {} });
       const body = await r.json();
       if (seq !== gifSeq) return;
       if (!r.ok) throw new Error(body.error || 'GIF search failed.');
