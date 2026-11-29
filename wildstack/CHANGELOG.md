@@ -2,6 +2,9 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 1.8.1
+- App icons have new file names, so PWABuilder, browsers and phones pick up the new Wildstack icon instead of a cached old one
+
 ## 1.8.0
 - **Nudge:** if someone is taking a while (30 seconds or more), everyone else gets a **👋 Nudge** button. The nudged player hears a ding-dong, their phone vibrates, the turn banner flashes and the browser tab blinks. You can nudge once every 10 seconds.
 - **Computer takeover:** if a player doesn't respond after 3 nudges, or goes offline for 30 seconds, a computer player takes their turns so the game keeps moving. Their seat shows **🤖 auto**.
