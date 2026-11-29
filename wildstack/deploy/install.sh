@@ -61,6 +61,14 @@ if [ ! -f .env ]; then
   echo "WILDSTACK_PORT=$PORT" > .env
 fi
 
+# ---- Short update command for next time: sudo wildstack-update ----
+cat > /usr/local/bin/wildstack-update <<UPD
+#!/usr/bin/env bash
+# Update Wildstack to the latest version (keeps all accounts and settings).
+curl -fsSL "https://raw.githubusercontent.com/clintkilday/skillday/$BRANCH/wildstack/deploy/install.sh" | INSTALL_DIR="$INSTALL_DIR" BRANCH="$BRANCH" bash
+UPD
+chmod 755 /usr/local/bin/wildstack-update
+
 # ---- Build & start ----
 say "Building and starting Wildstack"
 docker compose up -d --build --remove-orphans
@@ -82,7 +90,7 @@ for i in $(seq 1 30); do
     [x] Websockets Support   [x] Block Common Exploits
     SSL tab: request a Let's Encrypt certificate, enable Force SSL.
 
-  Update later: re-run this same command.
+  Update later: sudo wildstack-update
   Logs:         cd ${INSTALL_DIR}/wildstack && docker compose logs -f
 EOF
     exit 0

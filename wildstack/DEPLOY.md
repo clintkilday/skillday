@@ -78,7 +78,7 @@ After editing `.env`, run `sudo docker compose up -d` in that folder.
 
 ## 5. Updating
 
-Run the same install command again. It downloads the latest code and rebuilds, and accounts are kept. Running games are interrupted, so update when nobody is playing.
+Run `sudo wildstack-update` on the VM (added by the installer), or the same install command again. It downloads the latest code and rebuilds, and accounts are kept. Running games are interrupted, so update when nobody is playing.
 
 Once this branch is merged into `main`, deploy from `main` instead:
 ```bash
