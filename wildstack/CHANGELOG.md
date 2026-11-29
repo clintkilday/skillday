@@ -2,6 +2,11 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 2.3.0
+- **⚡ Quick play** (opt-in, in ⚙️ Settings): tap a card in your hand, stockpile or discard piles and it's played onto a build pile automatically when it fits. Wilds still ask which pile when there's a choice; cards that don't fit are picked up as usual so you can discard them.
+- **✋ Drag and drop** (opt-in, in ⚙️ Settings): drag cards onto a build pile or discard pile with your finger or mouse. Tapping still works. Drops are forgiving: letting go near a glowing pile counts.
+- The 🎨 Style button is now **⚙️ Settings**, with a new Gameplay section at the top
+
 ## 2.2.0
 - **7 new music tracks** (original tunes, synthesised in the browser): Party (level 2), 90s pop (3), Dance (4), 80s rock (5), Rap beat (6), Techno (9) and Meme (10)
 - **7 new tables:** Wooden table (free), Kitchen bench (level 3), Dining table (5), Computer desk (6), Car dashboard (7), Spaceship (9) and Meme (10)

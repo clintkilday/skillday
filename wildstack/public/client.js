@@ -359,6 +359,9 @@
   }
 
   function renderSettings() {
+    $('quickToggle').checked = quickOn();
+    $('dragToggle').checked = dragOn();
+    document.body.classList.toggle('drag-on', dragOn());
     const dc = $('deckChoices');
     dc.innerHTML = '';
     for (const d of DECKS) {
@@ -842,12 +845,129 @@
     if (selected && selected.type === source.type && selected.index === source.index) {
       cardNode.classList.add('selected');
     }
+    if (drag && drag.started && drag.source.type === source.type && drag.source.index === source.index) cardNode.classList.add('drag-src');
     cardNode.onclick = () => {
+      if (suppressClick) return;
       const same = selected && selected.type === source.type && selected.index === source.index;
+      if (!same && quickPlay(source)) return;
       selected = same ? null : source;
       render();
     };
+    if (dragOn()) enableDrag(cardNode, source);
   }
+
+  // ---------- quick play (opt-in) ----------
+  const quickOn = () => store.get('ws-quick') === 'on';
+  const dragOn = () => store.get('ws-drag') === 'on';
+  /** The card a source points at, from the latest game state. */
+  function cardAt(source) {
+    if (!state || !state.game) return null;
+    const game = state.game;
+    const mine = game.players.find((p) => p.id === me.playerId);
+    if (!mine) return null;
+    if (source.type === 'hand') return game.hand[source.index];
+    if (source.type === 'stock') return mine.stockTop;
+    const d = mine.discards[source.index];
+    return d && d.length ? d[d.length - 1] : null;
+  }
+  /**
+   * Quick play: if the tapped card fits a build pile, play it straight away. Numbered cards fit at
+   * most one kind of pile (any pile at the same count is equivalent); a wild is only auto-played
+   * when there's a single pile it can go on, otherwise the player chooses as usual.
+   */
+  function quickPlay(source) {
+    if (!quickOn() || !state || !state.game) return false;
+    const card = cardAt(source);
+    if (card === null || card === undefined) return false;
+    const piles = state.game.build.map((p, i) => ({ p, i })).filter(({ p }) => canPlay(card, p));
+    if (!piles.length) return false;
+    if (card === WILD && piles.length > 1) {
+      selected = source;
+      render();
+      toast('Wild card: tap the build pile you want it on.', 'info');
+      return true;
+    }
+    selected = source;
+    move({ type: 'build', index: piles[0].i });
+    render();
+    return true;
+  }
+
+  // ---------- drag and drop (opt-in) ----------
+  let suppressClick = false;
+  let drag = null; // { source, startX, startY, ghost, started }
+  function enableDrag(cardNode, source) {
+    cardNode.classList.add('draggable');
+    cardNode.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      drag = { source, startX: e.clientX, startY: e.clientY, node: cardNode, ghost: null, started: false };
+    });
+  }
+  function startDrag(e) {
+    const r = drag.node.getBoundingClientRect();
+    const ghost = drag.node.cloneNode(true);
+    ghost.classList.add('drag-ghost');
+    ghost.classList.remove('selected', 'clickable', 'draggable');
+    ghost.style.width = r.width + 'px';
+    ghost.style.height = r.height + 'px';
+    // keep the deck look: copy the deck theme onto the floating card
+    const holder = el('div', 'drag-layer');
+    holder.dataset.deck = document.body.dataset.deck;
+    holder.style.setProperty('--cw', r.width + 'px');
+    holder.style.setProperty('--ch', r.height + 'px');
+    holder.appendChild(ghost);
+    document.body.appendChild(holder);
+    drag.offX = e.clientX - r.left;
+    drag.offY = e.clientY - r.top;
+    drag.ghost = holder;
+    drag.started = true;
+    selected = drag.source; // highlights where it can go
+    render();
+    moveGhost(e);
+  }
+  function moveGhost(e) {
+    drag.ghost.style.transform = `translate(${e.clientX - drag.offX}px, ${e.clientY - drag.offY}px) rotate(4deg)`;
+    const over = dropTargetAt(e.clientX, e.clientY);
+    document.querySelectorAll('.card.drop-over').forEach((c) => c !== over && c.classList.remove('drop-over'));
+    if (over) over.classList.add('drop-over');
+  }
+  function dropTargetAt(x, y) {
+    const hit = document.elementFromPoint(x, y);
+    const card = hit && hit.closest('.card');
+    if (card && card.classList.contains('target')) return card;
+    // forgiving drops: the nearest highlighted pile within half a card's width
+    let best = null, bestD = Infinity;
+    document.querySelectorAll('.card.target').forEach((c) => {
+      const r = c.getBoundingClientRect();
+      const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
+      if (d < bestD && d < r.width * 1.1) { best = c; bestD = d; }
+    });
+    return best;
+  }
+  document.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    if (!drag.started) {
+      if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 8) return;
+      startDrag(e);
+    }
+    e.preventDefault();
+    moveGhost(e);
+  }, { passive: false });
+  function endDrag(e, cancelled) {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    if (!d.started) return; // a plain tap: the click handler deals with it
+    d.ghost.remove();
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 0);
+    const target = cancelled ? null : dropTargetAt(e.clientX, e.clientY);
+    document.querySelectorAll('.card.drop-over').forEach((c) => c.classList.remove('drop-over'));
+    if (target && target.onclick) target.onclick();
+    else { selected = null; render(); }
+  }
+  document.addEventListener('pointerup', (e) => endDrag(e, false));
+  document.addEventListener('pointercancel', (e) => endDrag(e, true));
 
   function move(target) {
     if (!selected) return;
@@ -1451,6 +1571,12 @@
     }));
   }
   $('musicToggle').addEventListener('change', (e) => setMusic(null, e.target.checked));
+  $('quickToggle').addEventListener('change', (e) => { store.set('ws-quick', e.target.checked ? 'on' : 'off'); });
+  $('dragToggle').addEventListener('change', (e) => {
+    store.set('ws-drag', e.target.checked ? 'on' : 'off');
+    document.body.classList.toggle('drag-on', e.target.checked);
+    if (state) render();
+  });
 
   // Music can only start after a click/tap (browser rule), so resume it on the first interaction.
   if (musicOn()) {

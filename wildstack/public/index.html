@@ -29,7 +29,7 @@
       <button id="soundBtn" class="btn small icon-btn" title="Sound effects on/off" aria-label="Sound effects"><span id="soundIcon">🔊</span><span class="narrow-only"> Sound</span></button>
       <button id="pointsChip" class="btn small points-chip" title="Your level: see what you unlock next">⭐ <span id="pointsValue">Lv 1</span><span class="narrow-only"> · Unlocks</span></button>
       <button id="accountBtn" class="btn small account-btn" title="Your profile and avatar"><span id="accountAvatar"></span><span id="accountLabel">Sign in</span></button>
-      <button id="styleBtn" class="btn small" title="Change deck and table style">🎨 Style</button>
+      <button id="styleBtn" class="btn small" title="Gameplay options, deck, table and music">⚙️ Settings</button>
     </div>
   </header>
 
@@ -233,9 +233,16 @@
   <div id="settings" class="overlay hidden">
     <div class="panel settings" role="dialog" aria-labelledby="settingsTitle">
       <div class="settings-head">
-        <h2 id="settingsTitle">Table style</h2>
+        <h2 id="settingsTitle">Settings</h2>
         <button id="settingsClose" class="btn small">Done</button>
       </div>
+      <h3>Gameplay</h3>
+      <label class="field lb-toggle"><span>⚡ Quick play <small>Tap a card in your hand, stockpile or discard piles and it's played onto a build pile automatically when it fits. Wilds still ask which pile. Cards that don't fit are picked up as usual.</small></span>
+        <span class="switch"><input id="quickToggle" type="checkbox" role="switch" aria-label="Quick play" /><span class="slider"></span></span>
+      </label>
+      <label class="field lb-toggle"><span>✋ Drag and drop <small>Drag cards onto a pile instead of tapping the card, then the pile. Tapping still works.</small></span>
+        <span class="switch"><input id="dragToggle" type="checkbox" role="switch" aria-label="Drag and drop" /><span class="slider"></span></span>
+      </label>
       <h3>Deck</h3>
       <div id="deckChoices" class="choices"></div>
       <h3>Card condition</h3>
@@ -250,7 +257,7 @@
         </label>
         <div id="musicChoices" class="music-choices"></div>
       </div>
-      <p class="muted">Only you see and hear your style choices. Each player can pick their own. Unlock more by playing: see 🎁 Unlocks.</p>
+      <p class="muted">Only you see and hear your settings and style choices. Each player can pick their own. Unlock more by playing: see 🎁 Unlocks.</p>
     </div>
   </div>
 

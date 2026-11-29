@@ -1852,3 +1852,10 @@ body.has-coach .chat-panel { bottom: 316px; }
   .name-label { max-width: 170px; }
 }
 @keyframes level-pop { 0% { transform: scale(0.6); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+
+/* Drag and drop (opt-in) */
+body.drag-on .card.draggable { touch-action: none; cursor: grab; }
+.drag-layer { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; transform-origin: 0 0; }
+.drag-layer .drag-ghost { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55); opacity: 0.95; }
+.card.drop-over { outline-color: #fff !important; transform: translateY(-6px) scale(1.06); }
+.card.drag-src { opacity: 0.35; }

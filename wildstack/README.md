@@ -74,6 +74,13 @@ If no one can play and there's nothing left to draw, all discard piles are shuff
 - **🏆 Leaderboard** (home screen): signed-in players ranked by wins, win rate (5+ rounds) or best streak. Players can switch off "Show me on the leaderboard" in their profile.
 - **🛠 Admin dashboard** at `/admin`: set `ADMIN_USERNAMES=yourusername` in the server's `.env`, run `sudo docker compose up -d`, sign in with that account, and open **Profile → Admin dashboard**. It shows every registered account (joined, last seen, rounds, wins, level), who's online right now (including guests), and chat reports, and lets you clear reports, delete accounts and download a CSV. Guests aren't stored, so they only appear while they're online.
 
+## Gameplay settings
+
+Open **⚙️ Settings** (in the header, or the ☰ menu on phones). Both options are off by default and saved on each device:
+
+- **⚡ Quick play:** tapping a card that fits a build pile plays it straight away. Wilds still ask which pile when more than one would work, and cards that don't fit are simply picked up so you can discard them.
+- **✋ Drag and drop:** drag a card onto a glowing pile instead of tapping card then pile. Works with a mouse or a finger; tapping still works too.
+
 ## Levels and unlocks
 
 There's nothing to buy. Signed-in players earn XP at the end of every round they finish, and new things unlock automatically as they level up:
