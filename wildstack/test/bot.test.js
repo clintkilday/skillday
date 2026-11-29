@@ -113,3 +113,41 @@ test('tutorial deal is the scripted one', () => {
   const total = game.draw.length + game.players.reduce((n, p) => n + p.stock.length + p.hand.length, 0);
   assert.strictEqual(total, 162, 'no cards lost or duplicated');
 });
+
+test('bombs: legal bot moves, games finish, no cards lost, difficulty order holds', () => {
+  for (let n = 2; n <= 6; n++) {
+    for (let s = 0; s < 6; s++) {
+      const levels = Array.from({ length: n }, (_, i) => ['easy', 'normal', 'hard'][(i + s) % 3]);
+      const r = simulate(levels, 500 + n * 10 + s, { bombs: true });
+      assert.ok(!r.stalled, 'no stalls');
+    }
+  }
+  const hn = winRate('hard', 'normal', 120, { bombs: true });
+  assert.ok(hn.rate > 0.55, `hard beats normal with bombs (${hn.rate})`);
+  const ne = winRate('normal', 'easy', 120, { bombs: true });
+  assert.ok(ne.rate > 0.6, `normal beats easy with bombs (${ne.rate})`);
+});
+
+test('unusual house rules (few wilds, small hands, bombs) never leave a game stuck', () => {
+  // Seeds that used to run forever: true deadlocks (needed cards all buried in stockpiles),
+  // bots hoarding wilds instead of finishing a pile at 11, and a bomb/redraw loop.
+  const cases = [
+    { levels: ['hard', 'easy', 'normal', 'normal', 'hard', 'normal'], settings: { wilds: 0, handSize: 3, discardPiles: 5, playOn: true }, seed: 1485 },
+    { levels: ['easy', 'easy', 'easy', 'easy', 'hard', 'hard'], settings: { bombs: true, wilds: 30, handSize: 6, discardPiles: 6, playOn: true }, seed: 495 },
+    { levels: ['hard', 'normal', 'normal', 'hard'], settings: { wilds: 0, handSize: 4, discardPiles: 1 }, seed: 183 },
+    { levels: ['easy', 'easy', 'normal'], settings: { bombs: true, wilds: 0, handSize: 3, discardPiles: 4, playOn: true }, seed: 687 },
+  ];
+  for (const c of cases) {
+    const r = simulate(c.levels, c.seed, c.settings);
+    assert.ok(!r.stalled, `seed ${c.seed} finished`);
+  }
+  // A wide random sweep, too.
+  for (let seed = 1; seed <= 120; seed++) {
+    const rng = mulberry32(seed * 13);
+    const n = 2 + Math.floor(rng() * 5);
+    const levels = Array.from({ length: n }, () => ['easy', 'normal', 'hard'][Math.floor(rng() * 3)]);
+    const settings = { bombs: rng() < 0.5, wilds: [0, 6, 18][Math.floor(rng() * 3)], handSize: 3 + Math.floor(rng() * 4), discardPiles: 1 + Math.floor(rng() * 6), playOn: rng() < 0.5 };
+    if (g.checkSettings(g.normalizeSettings(settings), n)) continue;
+    simulate(levels, seed, settings); // asserts the game finishes
+  }
+});

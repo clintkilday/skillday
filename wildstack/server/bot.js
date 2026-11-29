@@ -10,9 +10,10 @@
 //   hard   - normal, plus avoids setting up the next player's stockpile card and keeps
 //            low cards/wilds for later
 
-const { WILD, canPlayOn } = require('./game');
+const { WILD, BOMB, canPlayOn } = require('./game');
 
 const LEVELS = ['easy', 'normal', 'hard'];
+const MAX_PILE = 12;
 // Hard-level strategy switches (exported so the strategy can be tuned with simulations).
 const FEATURES = { emptyHand: true, blockNext: true, normalMaxWilds: 1, normalWildSense: 0.25 };
 
@@ -68,6 +69,7 @@ function play(source, pileIndex) {
 
 /** Pick the build pile for a card (for wilds: the pile closest to completion, so it clears soon). */
 function pileFor(game, card) {
+  if (card === BOMB) return bombTarget(game, null);
   let best = -1;
   game.build.forEach((p, i) => {
     if (!canPlayOn(card, p)) return;
@@ -76,14 +78,41 @@ function pileFor(game, card) {
   return best;
 }
 
+/**
+ * Which build pile to blow up: one that would let the next player play their stockpile card,
+ * otherwise the biggest pile. -1 if every pile is empty.
+ */
+function bombTarget(game, me, avoid = null) {
+  const next = me ? nextActivePlayer(game, me) : null;
+  const nextNeeds = next && next.stock.length ? top(next.stock) : null;
+  let best = -1;
+  let bestScore = -Infinity;
+  game.build.forEach((p, i) => {
+    if (!p.length) return;
+    let score = p.length;
+    if (nextNeeds !== null && nextNeeds !== WILD && nextNeeds !== BOMB && p.length + 1 === nextNeeds) score += 100;
+    if (avoid && avoid(p)) score -= 50;
+    if (score > bestScore) { best = i; bestScore = score; }
+  });
+  return best;
+}
+
+/** Where the bot's bomb is (stock top, a discard top or the hand), preferring to keep the hand. */
+function bombSource(me) {
+  const d = me.discards.findIndex((x) => top(x) === BOMB);
+  if (d >= 0) return { type: 'discard', index: d };
+  const h = me.hand.indexOf(BOMB);
+  return h >= 0 ? { type: 'hand', index: h } : null;
+}
+
 function chooseMove(game, botId, level = 'normal', rng = Math.random) {
   const me = game.players.find((p) => p.id === botId);
   if (!me) return null;
   const stockTop = top(me.stock);
 
-  // 1. Always play the stockpile card when possible.
+  // 1. Always play the stockpile card when possible (a stockpile bomb goes off straight away).
   if (stockTop !== undefined) {
-    const i = pileFor(game, stockTop);
+    const i = stockTop === BOMB ? bombTarget(game, me) : pileFor(game, stockTop);
     if (i >= 0) return play({ type: 'stock' }, i);
   }
 
@@ -91,6 +120,24 @@ function chooseMove(game, botId, level = 'normal', rng = Math.random) {
 
   const next = nextActivePlayer(game, me);
   const nextNeeds = next && next.stock.length ? top(next.stock) : null;
+  // At most one bomb a turn: otherwise a bot can blow up, redraw and rebuild the same pile forever.
+  const bomb = game.bombsThisTurn ? null : bombSource(me);
+  // 1b. Bombs: clear the way to our own stockpile card (restart a pile from 1), or stop the next
+  //     player from playing theirs. Normal bots only sometimes spot the blocking play.
+  if (bomb && stockTop !== undefined && stockTop !== WILD && stockTop !== BOMB) {
+    const reachable = game.build.some((p) => p.length < stockTop && canBridge(me, p.length, stockTop, { deep: level === 'hard', maxWilds: 2 }));
+    const hasEmpty = game.build.some((p) => p.length === 0);
+    if (!reachable && !hasEmpty && canBridge(me, 0, stockTop, { deep: level === 'hard', maxWilds: 2 })) {
+      const i = bombTarget(game, me);
+      if (i >= 0) return play(bomb, i);
+    }
+  }
+  if (bomb && nextNeeds !== null && nextNeeds !== WILD && nextNeeds !== BOMB && (level === 'hard' || rng() < 0.4)) {
+    // Only worth it when they're close to winning, or a lot of progress would be lost.
+    const urgent = next.stock.length <= 6;
+    const i = game.build.findIndex((p) => p.length > 0 && p.length + 1 === nextNeeds && (urgent || p.length >= 6));
+    if (i >= 0) return play(bomb, i);
+  }
   // Would leaving pile at `count` let the next player play their stockpile card?
   const helpsNext = (count) => level === 'hard' && nextNeeds !== null && nextNeeds !== WILD && count + 1 === nextNeeds;
 
@@ -117,6 +164,17 @@ function chooseMove(game, botId, level = 'normal', rng = Math.random) {
     }
   }
 
+  // 2a. Stuck with no empty build pile? Finishing a pile that's at 11 with a wild clears it, which
+  //     opens an empty pile and puts cards back into circulation (avoids games grinding to a halt).
+  if (stockTop !== undefined && stockTop !== WILD && !game.build.some((p) => p.length === 0)) {
+    const reachable = game.build.some((p) => p.length < stockTop && canBridge(me, p.length, stockTop, { deep: level === 'hard' }));
+    const full = game.build.findIndex((p) => p.length === MAX_PILE - 1);
+    if (!reachable && full >= 0) {
+      const wild = sources(me).find((x) => x.card === WILD && x.source.type !== 'stock');
+      if (wild) return play(wild.source, full);
+    }
+  }
+
   // 2b. Hard: if the whole hand can be played out (wilds included), do it - emptying the
   //     hand draws five fresh cards, which is the fastest way to find stockpile plays.
   if (FEATURES.emptyHand && level === 'hard' && me.hand.length) {
@@ -128,7 +186,7 @@ function chooseMove(game, botId, level = 'normal', rng = Math.random) {
   //    Never spend a wild here; hard bots also avoid setting up the next player.
   const candidates = [];
   for (const s of sources(me)) {
-    if (s.source.type === 'stock' || s.card === WILD) continue;
+    if (s.source.type === 'stock' || s.card === WILD || s.card === BOMB) continue;
     game.build.forEach((p, i) => {
       if (!canPlayOn(s.card, p)) return;
       if (FEATURES.blockNext && helpsNext(p.length + 1)) return;
@@ -175,7 +233,12 @@ function handClearingMove(game, me) {
 function easyMove(game, me, rng) {
   // Play a random fitting card from hand about half the time, otherwise just discard.
   const fits = [];
-  me.hand.forEach((c, hi) => game.build.forEach((p, i) => c !== WILD && canPlayOn(c, p) && fits.push({ hi, i })));
+  me.hand.forEach((c, hi) => game.build.forEach((p, i) => c !== WILD && c !== BOMB && canPlayOn(c, p) && fits.push({ hi, i })));
+  const b = me.hand.indexOf(BOMB);
+  if (b >= 0 && !game.bombsThisTurn && rng() < 0.15) {
+    const i = bombTarget(game, me);
+    if (i >= 0) return play({ type: 'hand', index: b }, i);
+  }
   if (fits.length && rng() < 0.6) {
     const f = fits[Math.floor(rng() * fits.length)];
     return play({ type: 'hand', index: f.hi }, f.i);
@@ -186,7 +249,9 @@ function easyMove(game, me, rng) {
 function discardMove(game, me, level, rng) {
   if (!me.hand.length) {
     // Nothing to discard: play anything legal (wilds on discard piles included) before passing.
+    // Bombs are left alone here: blowing piles up just to keep busy can stop anyone ever finishing.
     for (const s of sources(me)) {
+      if (s.card === BOMB) continue;
       const i = pileFor(game, s.card);
       if (i >= 0) return play(s.source, i);
     }
@@ -194,7 +259,7 @@ function discardMove(game, me, level, rng) {
   }
   const piles = me.discards;
   if (level === 'easy') {
-    const nonWild = me.hand.map((c, i) => ({ c, i })).filter((x) => x.c !== WILD);
+    const nonWild = me.hand.map((c, i) => ({ c, i })).filter((x) => x.c !== WILD && x.c !== BOMB);
     const pickFrom = nonWild.length ? nonWild : me.hand.map((c, i) => ({ c, i }));
     const h = pickFrom[Math.floor(rng() * pickFrom.length)].i;
     return { type: 'move', source: { type: 'hand', index: h }, target: { type: 'discard', index: Math.floor(rng() * piles.length) } };
@@ -205,14 +270,14 @@ function discardMove(game, me, level, rng) {
     piles.forEach((d, pi) => {
       const t = top(d);
       let score = 0;
-      if (c === WILD) score -= 100; // only discard a wild if that's all we have
+      if (c === WILD || c === BOMB) score -= 100; // keep wilds and bombs unless that's all we have
       if (t === undefined) score += 2;
       else if (t === c) score += 4;
-      else if (t !== WILD && c !== WILD && t === c + 1) score += 5; // descending run: plays out in order later
-      else if (t !== WILD && c !== WILD && t < c) score -= 2; // would bury a lower card
+      else if (typeof t === 'number' && typeof c === 'number' && t === c + 1) score += 5; // descending run: plays out in order later
+      else if (typeof t === 'number' && typeof c === 'number' && t < c) score -= 2; // would bury a lower card
       // Keep empty piles available early on if other piles work.
       if (t === undefined && piles.some((x) => x.length === 0) && piles.filter((x) => x.length === 0).length === 1) score -= 1;
-      if (c !== WILD) score += level === 'hard' ? c / 4 : c / 8; // prefer discarding high cards
+      if (typeof c === 'number') score += level === 'hard' ? c / 4 : c / 8; // prefer discarding high cards
       if (!best || score > best.score) best = { score, hi, pi };
     });
   });

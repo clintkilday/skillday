@@ -157,7 +157,7 @@ test('emptying hand mid-turn refills to the configured hand size', () => {
 
 test('settings are clamped and validated', () => {
   const s = g.normalizeSettings({ wilds: -5, copies: 999, handSize: 'x', stockSize: 2, discardPiles: 9 });
-  assert.deepStrictEqual(s, { wilds: 0, copies: 24, handSize: 5, stockSize: 5, discardPiles: 6, playOn: false });
+  assert.deepStrictEqual(s, { wilds: 0, copies: 24, handSize: 5, stockSize: 5, discardPiles: 6, playOn: false, bombs: false });
   const tooSmall = g.normalizeSettings({ copies: 4, wilds: 0, stockSize: 50 });
   assert.match(g.checkSettings(tooSmall, 2), /Not enough|need at least/);
   assert.throws(() => g.createGame(players, { settings: tooSmall }));
@@ -246,4 +246,63 @@ test('stalemate: when everyone passes with nothing to draw, discard piles become
   assert.strictEqual(p.discards.flat().length + q.discards.flat().length, 0);
   assert.strictEqual(p.hand.length + game.draw.length, 3);
   assert.match(game.log.join('\n'), /shuffled into a new draw pile/);
+});
+
+test('bombs: off by default; two in the deck when on; blow up a pile back into the draw pile', () => {
+  const off = g.createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]);
+  assert.strictEqual(off.settings.bombs, false);
+  const all = (game) => [...game.draw, ...game.players.flatMap((p) => [...p.stock, ...p.hand])];
+  assert.strictEqual(all(off).filter((c) => c === g.BOMB).length, 0);
+  const game = g.createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], { settings: { bombs: true } });
+  assert.strictEqual(all(game).filter((c) => c === g.BOMB).length, 2);
+  assert.strictEqual(g.deckSize(game.settings), 12 * 12 + 18 + 2);
+  const p = game.players[game.turn];
+  game.build[0] = [];
+  game.build[2] = [1, 2, g.WILD, 4];
+  p.hand = [g.BOMB, 7];
+  const drawBefore = game.draw.length;
+  assert.match(g.applyMove(game, p.id, { type: 'hand', index: 0 }, { type: 'build', index: 0 }).error, /empty/);
+  const r = g.applyMove(game, p.id, { type: 'hand', index: 0 }, { type: 'build', index: 2 });
+  assert.ok(r.ok);
+  assert.strictEqual(game.build[2].length, 0, 'pile wiped out');
+  assert.strictEqual(game.draw.length, drawBefore + 5, '4 pile cards + the bomb back in the draw pile');
+  assert.strictEqual(game.draw.filter((c) => c === g.BOMB).length >= 1, true);
+  assert.strictEqual(game.players[game.turn].id, p.id, 'bombing does not end the turn');
+  assert.deepStrictEqual(g.viewFor(game, p.id).lastBomb, { seq: 1, pile: 2, cards: 4, by: p.id });
+  assert.match(game.log.at(-1), /bombed build pile 3! 4 cards/);
+  // A bomb on top of the stockpile counts as a stockpile play, and can win the game.
+  p.stock = [g.BOMB];
+  game.build[1] = [1];
+  assert.ok(g.applyMove(game, p.id, { type: 'stock' }, { type: 'build', index: 1 }).ok);
+  assert.strictEqual(game.winner, p.id);
+  // Bombs can be discarded like any card.
+  const g2 = g.createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], { settings: { bombs: true } });
+  const q = g2.players[g2.turn];
+  q.hand[0] = g.BOMB;
+  assert.ok(g.applyMove(g2, q.id, { type: 'hand', index: 0 }, { type: 'discard', index: 0 }).ok);
+  assert.strictEqual(g.normalizeSettings({ bombs: 'true' }).bombs, true);
+  assert.strictEqual(g.normalizeSettings({ bombs: 'yes please' }).bombs, false);
+});
+
+test('true deadlock: after repeated no-progress reshuffles, the game ends on fewest stockpile cards', () => {
+  const game = g.createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }], { settings: { wilds: 0 } });
+  // Every card anyone could play is buried: build piles need 5s, stockpile tops are 12s.
+  game.build = [[1, 2, 3, 4], [1, 2, 3, 4], [1, 2, 3, 4], [1, 2, 3, 4]];
+  game.players[0].stock = [12, 12, 12];
+  game.players[1].stock = [12];
+  game.players[2].stock = [12, 12];
+  for (const p of game.players) { p.hand = []; p.discards = p.discards.map(() => []); }
+  game.players[0].discards[0] = [9];
+  game.draw = [];
+  game.completed = [];
+  let guard = 0;
+  while (!game.over && guard++ < 500) {
+    const p = game.players[game.turn];
+    if (p.hand.length) g.applyMove(game, p.id, { type: 'hand', index: 0 }, { type: 'discard', index: 0 });
+    else g.passTurn(game, p.id);
+  }
+  assert.ok(game.over, 'game ends instead of reshuffling forever');
+  assert.deepStrictEqual(game.places.map((x) => x.id), ['b', 'c', 'a'], 'ranked by stockpile cards left');
+  assert.strictEqual(game.winner, 'b');
+  assert.ok(game.log.some((l) => /No one can play any more/.test(l)));
 });

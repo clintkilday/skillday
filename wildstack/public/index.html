@@ -80,6 +80,7 @@
         <li>On your turn you draw up to 5 cards. Play from your hand, your stockpile's top card, or the top of your discard piles.</li>
         <li>Empty your hand mid-turn and you draw 5 more.</li>
         <li>End your turn by putting one hand card on one of your 4 <b>discard piles</b>.</li>
+        <li>Optional <b>💣 bombs</b> (the host can switch them on): play one on a build pile to blow it up. Its cards go back into the draw pile.</li>
       </ul>
       <p class="muted">Click a card to pick it up, then click where it goes. Press Esc to cancel.</p>
       <p class="muted small-print"><a href="/privacy" target="_blank" rel="noopener">Privacy policy</a></p>
@@ -139,6 +140,13 @@
           <span>Keep playing after a winner <small>Others play on for 2nd, 3rd… places</small></span>
           <label class="switch" title="Keep playing after the first player wins">
             <input id="setPlayOn" type="checkbox" role="switch" aria-label="Keep playing after a winner" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="field">
+          <span>💣 Bomb cards <small>Adds 2 bombs. Play one on a build pile to blow it up: its cards go back into the draw pile</small></span>
+          <label class="switch" title="Add two bomb cards to the deck">
+            <input id="setBombs" type="checkbox" role="switch" aria-label="Bomb cards" />
             <span class="slider"></span>
           </label>
         </div>

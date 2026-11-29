@@ -7,12 +7,16 @@
 //    Only the top card is visible. First to empty their stockpile wins.
 //  - Four shared build piles must be built up in order 1..12. Wilds count as
 //    whatever the next number is. A pile reaching 12 is cleared and recycled.
+//  - Optional bombs (a setting): playing one on a build pile sends that pile, and the bomb,
+//    back into the draw pile.
 //  - Each player has four personal discard piles. A turn starts by drawing up
 //    to 5 cards; play from hand, stockpile top or discard tops onto build piles.
 //    Emptying your hand mid-turn draws 5 more. The turn ends by discarding one
 //    hand card onto one of your discard piles.
 
 const WILD = 'W';
+const BOMB = 'B'; // optional: blows up a build pile, sending its cards back into the draw pile
+const BOMB_COUNT = 2;
 const BUILD_PILES = 4;
 const MAX_VALUE = 12;
 const MIN_PLAYERS = 2;
@@ -20,7 +24,8 @@ const MAX_PLAYERS = 6;
 
 // Host-configurable settings. stockSize 0 means "auto" (30 for 2-4 players, 20 for 5-6).
 // playOn: when true, the game continues after the first player finishes, to decide 2nd, 3rd, ... places.
-const DEFAULT_SETTINGS = Object.freeze({ wilds: 18, copies: 12, handSize: 5, stockSize: 0, discardPiles: 4, playOn: false });
+// bombs: when true, two bomb cards are shuffled into the deck.
+const DEFAULT_SETTINGS = Object.freeze({ wilds: 18, copies: 12, handSize: 5, stockSize: 0, discardPiles: 4, playOn: false, bombs: false });
 const SETTING_LIMITS = Object.freeze({
   wilds: [0, 60],
   copies: [4, 24],
@@ -39,11 +44,12 @@ function normalizeSettings(input = {}) {
   // stockSize: 0 (auto) or at least 5
   if (out.stockSize > 0 && out.stockSize < 5) out.stockSize = 5;
   out.playOn = input.playOn === undefined ? DEFAULT_SETTINGS.playOn : input.playOn === true || input.playOn === 'true';
+  out.bombs = input.bombs === undefined ? DEFAULT_SETTINGS.bombs : input.bombs === true || input.bombs === 'true';
   return out;
 }
 
 function deckSize(settings) {
-  return MAX_VALUE * settings.copies + settings.wilds;
+  return MAX_VALUE * settings.copies + settings.wilds + (settings.bombs ? BOMB_COUNT : 0);
 }
 
 /** Return an error message if these settings can't deal a game for playerCount, else null. */
@@ -61,6 +67,7 @@ function buildDeck(settings = DEFAULT_SETTINGS) {
   const deck = [];
   for (let v = 1; v <= MAX_VALUE; v++) for (let i = 0; i < settings.copies; i++) deck.push(v);
   for (let i = 0; i < settings.wilds; i++) deck.push(WILD);
+  if (settings.bombs) for (let i = 0; i < BOMB_COUNT; i++) deck.push(BOMB);
   return deck;
 }
 
@@ -118,6 +125,7 @@ function createGame(players, opts = {}) {
     game,
     `Game started: ${deckSize(settings)}-card deck, ${settings.wilds} wilds, ` +
       `${stockSize}-card stockpiles, hands of ${settings.handSize}, ${settings.discardPiles} discard piles` +
+      (settings.bombs ? `, ${BOMB_COUNT} bombs` : '') +
       (settings.playOn ? ', playing on for every place.' : ', first to finish wins.'),
   );
   startTurn(game);
@@ -142,6 +150,7 @@ function drawCards(game, player, n) {
 
 function startTurn(game) {
   const p = currentPlayer(game);
+  game.bombsThisTurn = 0;
   drawCards(game, p, game.settings.handSize - p.hand.length);
   addLog(game, `${p.name}'s turn.`);
 }
@@ -216,6 +225,7 @@ function addLog(game, msg) {
 }
 
 function canPlayOn(card, pile) {
+  if (card === BOMB) return pile.length > 0; // a bomb needs something to blow up
   if (pile.length >= MAX_VALUE) return false;
   return card === WILD || card === pile.length + 1;
 }
@@ -242,7 +252,7 @@ function removeSourceCard(player, source) {
 }
 
 function cardLabel(c) {
-  return c === WILD ? 'Wild' : String(c);
+  return c === WILD ? 'Wild' : c === BOMB ? 'Bomb' : String(c);
 }
 
 /**
@@ -265,11 +275,32 @@ function applyMove(game, playerId, source, target) {
     const pile = game.build[target.index];
     if (!pile) return fail('Invalid build pile.');
     if (!canPlayOn(card, pile)) {
+      if (card === BOMB) return fail('That build pile is empty: pick one with cards on it to blow up.');
       return fail(`A ${cardLabel(card)} can't go on that pile (needs ${pile.length + 1}).`);
     }
     removeSourceCard(p, source);
+    if (card === BOMB) {
+      // Boom: the pile and the bomb are shuffled back into the draw pile.
+      const blown = pile.splice(0);
+      game.draw.push(...blown, BOMB);
+      shuffle(game.draw, game.rng);
+      game.passStreak = 0;
+      p.cardsPlayed += 1;
+      if (source.type === 'stock') p.stockPlayed += 1;
+      game.bombSeq = (game.bombSeq || 0) + 1;
+      game.bombsThisTurn = (game.bombsThisTurn || 0) + 1;
+      game.lastBomb = { seq: game.bombSeq, pile: target.index, cards: blown.length, by: p.id };
+      addLog(game, `💥 ${p.name} bombed build pile ${target.index + 1}${source.type === 'stock' ? ' from their stockpile' : ''}! ${blown.length} card${blown.length === 1 ? '' : 's'} went back into the draw pile.`);
+      if (p.stock.length === 0) {
+        finishPlayer(game, p);
+        return { ok: true };
+      }
+      if (p.hand.length === 0) drawCards(game, p, game.settings.handSize);
+      return { ok: true };
+    }
     pile.push(card);
     game.passStreak = 0;
+    game.reshufflesSinceBuild = 0;
     p.cardsPlayed += 1;
     if (source.type === 'stock') p.stockPlayed += 1;
     const shown = card === WILD ? `Wild (as ${pile.length})` : cardLabel(card);
@@ -301,6 +332,26 @@ function applyMove(game, playerId, source, target) {
   return fail('Invalid target.');
 }
 
+/**
+ * Nobody can play any more (see passTurn). The players still in the game are ranked by how few
+ * stockpile cards they have left (ties: whoever sits earlier), after anyone who already finished.
+ */
+function endDeadlocked(game) {
+  const ranked = activePlayers(game)
+    .map((p, seat) => ({ p, seat }))
+    .sort((a, b) => a.p.stock.length - b.p.stock.length || a.seat - b.seat)
+    .map((x) => x.p);
+  addLog(game, 'No one can play any more cards, so the game ends: fewest stockpile cards left wins.');
+  for (const p of ranked) {
+    game.places.push({ id: p.id, name: p.name });
+    if (!game.winner) {
+      game.winner = p.id;
+      addLog(game, `🎉 ${p.name} wins with ${p.stock.length} stockpile card${p.stock.length === 1 ? '' : 's'} left!`);
+    }
+  }
+  endGame(game);
+}
+
 /** End the turn without discarding. Only allowed when the hand is empty (deck exhausted). */
 function passTurn(game, playerId) {
   if (game.over) return fail('The game is over.');
@@ -312,9 +363,16 @@ function passTurn(game, playerId) {
   // Stalemate: everyone still playing has passed in a row and there's nothing left to draw.
   // Shuffle every discard pile into a fresh draw pile so the game can go on.
   if (game.passStreak >= activePlayers(game).length && game.draw.length === 0 && game.completed.length === 0) {
+    // Reshuffled four times in a row with no card going onto a build pile: the cards everyone needs are
+    // buried in stockpiles, so nobody can ever play again. End the game on stockpile counts.
+    if ((game.reshufflesSinceBuild || 0) >= 4) {
+      endDeadlocked(game);
+      return { ok: true };
+    }
     for (const pl of game.players) for (const d of pl.discards) game.draw.push(...d.splice(0));
     shuffle(game.draw, game.rng);
     game.passStreak = 0;
+    game.reshufflesSinceBuild = (game.reshufflesSinceBuild || 0) + 1;
     addLog(game, 'No one could play, so all discard piles were shuffled into a new draw pile.');
   }
   advanceTurn(game);
@@ -376,6 +434,7 @@ function viewFor(game, playerId) {
     over: game.over,
     places: game.places.map((x, i) => ({ ...x, place: i + 1 })),
     settings: game.settings,
+    lastBomb: game.lastBomb || null,
     log: game.log.slice(-15),
     logTotal: game.logTotal || 0,
   };
@@ -384,6 +443,7 @@ function viewFor(game, playerId) {
 module.exports = {
   addLog,
   WILD,
+  BOMB,
   DEFAULT_SETTINGS,
   SETTING_LIMITS,
   normalizeSettings,

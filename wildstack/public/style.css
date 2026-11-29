@@ -73,6 +73,17 @@
   --d-back-k2: initial;
   --d-pip-bg: initial;
   --d-mid-pip: initial;
+  --d-bomb-face: initial;
+  --d-bomb-body: initial;
+  --d-bomb-stroke: initial;
+  --d-bomb-shine: initial;
+  --d-bomb-cap: initial;
+  --d-bomb-fuse: initial;
+  --d-bomb-spark: initial;
+  --d-bomb-word: initial;
+  --d-bomb-word-stroke: initial;
+  --d-bomb-glow: initial;
+  --d-bomb-border: initial;
   --d-img-1: initial;
   --d-img-2: initial;
   --d-img-3: initial;
@@ -1910,3 +1921,73 @@ body.zoom-on .hand .card.selected { transform: rotate(0deg) translateY(-34px) ro
 @media (prefers-reduced-motion: reduce) {
   body.zoom-on .card.selected, body.zoom-on .hand .card.selected { transition: none; }
 }
+
+/* ============================ Bomb card ============================
+   A classic round bomb with a lit fuse on a comic-style burst. Every colour comes from the deck
+   theme (--d-bomb-*), so each deck gets its own bomb; the defaults suit the Wildstack deck. */
+.card.bomb {
+  background: var(--d-bomb-face, repeating-conic-gradient(from 0deg at 50% 42%, #ffd23f 0 9deg, #ff8a1f 9deg 18deg));
+  border-color: var(--d-bomb-border, var(--d-border-color, transparent)) !important;
+  color: var(--d-bomb-word, #fff);
+}
+.card.bomb .frame { border-color: transparent; box-shadow: none; }
+.card.bomb .bomb-art { position: absolute; left: 8%; right: 8%; top: 9%; height: 66%; display: flex; justify-content: center; filter: var(--d-bomb-glow, drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35))); }
+.card.bomb svg { width: 100%; height: 100%; overflow: visible; }
+.card.bomb .bomb-body { fill: var(--d-bomb-body, #22232a); stroke: var(--d-bomb-stroke, rgba(0, 0, 0, 0.25)); stroke-width: 3; }
+.card.bomb .bomb-shine { fill: var(--d-bomb-shine, rgba(255, 255, 255, 0.35)); }
+.card.bomb .bomb-cap { fill: var(--d-bomb-cap, #5b5d66); stroke: var(--d-bomb-stroke, rgba(0, 0, 0, 0.25)); stroke-width: 2; }
+.card.bomb .bomb-fuse { stroke: var(--d-bomb-fuse, #c9a46a); }
+.card.bomb .bomb-spark path { fill: var(--d-bomb-spark, #fff36b); }
+.card.bomb .bomb-spark-core { fill: #fff; }
+.card.bomb .bomb-spark { transform-origin: 81px 22px; animation: spark 0.5s steps(2) infinite; }
+@keyframes spark { 50% { transform: scale(0.75) rotate(20deg); opacity: 0.8; } }
+.card.bomb .bomb-word {
+  position: absolute; left: 0; right: 0; bottom: 9%; text-align: center; letter-spacing: 1px;
+  font: 800 calc(var(--cw) * 0.2) / 1 var(--num-font); color: var(--d-bomb-word, #fff);
+  -webkit-text-stroke: calc(var(--cw) * 0.025) var(--d-bomb-word-stroke, #22232a); paint-order: stroke fill;
+}
+.card.bomb .corner { color: var(--d-bomb-word, #fff); font-size: calc(var(--cw) * 0.15); text-shadow: none; }
+.card.bomb .corner i { display: none; }
+.card.bomb .corner.br { display: none; }
+.opp .card.bomb .bomb-word { display: none; }
+.opp .card.bomb .bomb-art { top: 18%; height: 64%; }
+@media (prefers-reduced-motion: reduce) { .card.bomb .bomb-spark { animation: none; } }
+
+/* Explosion over a bombed build pile */
+.card.boom { animation: boom-shake 0.5s; }
+@keyframes boom-shake { 20% { transform: translate(-4px, 2px) rotate(-3deg); } 40% { transform: translate(4px, -2px) rotate(3deg); } 60% { transform: translate(-3px, 1px); } 80% { transform: translate(2px, 0); } }
+.boom-fx { position: fixed; z-index: 70; pointer-events: none; width: 0; height: 0; }
+.boom-flash { position: absolute; left: -90px; top: -90px; width: 180px; height: 180px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 12%, #ffe14d 22%, #ff8a1f 45%, rgba(255, 60, 20, 0.5) 62%, transparent 70%);
+  animation: boom-flash 0.7s ease-out forwards; }
+@keyframes boom-flash { 0% { transform: scale(0.2); opacity: 1; } 60% { opacity: 0.9; } 100% { transform: scale(1.4); opacity: 0; } }
+.boom-word { position: absolute; left: -80px; width: 160px; top: -24px; text-align: center; font: 900 2.1rem/1 var(--ui-font); color: #ffe14d;
+  -webkit-text-stroke: 3px #7a1a00; paint-order: stroke fill; transform: rotate(-8deg); animation: boom-word 1s ease-out forwards; }
+@keyframes boom-word { 0% { transform: rotate(-8deg) scale(0.3); opacity: 0; } 25% { transform: rotate(-8deg) scale(1.15); opacity: 1; } 75% { opacity: 1; } 100% { transform: rotate(-8deg) translateY(-24px) scale(1); opacity: 0; } }
+.boom-bit { position: absolute; width: 8px; height: 8px; border-radius: 2px; background: #ff8a1f; animation: boom-bit 0.9s ease-out forwards; }
+.boom-bit:nth-child(3n) { background: #ffe14d; }
+.boom-bit:nth-child(3n + 1) { background: #5b5d66; }
+@keyframes boom-bit { to { transform: translate(var(--dx), var(--dy)) rotate(260deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .boom-fx, .card.boom { animation: none; } .boom-bit { display: none; } }
+
+/* Bomb colours for each deck */
+[data-deck='classic'] { --d-bomb-face: repeating-conic-gradient(from 0deg at 50% 42%, #fffdf7 0 9deg, #f4e4c4 9deg 18deg); --d-bomb-body: #2b2b2b; --d-bomb-word: #c0392b; --d-bomb-word-stroke: #fffdf7; --d-bomb-fuse: #8a6a3a; }
+[data-deck='neon'] { --d-bomb-face: repeating-conic-gradient(from 0deg at 50% 42%, #0c0c1e 0 9deg, #18103a 9deg 18deg); --d-bomb-body: #0c0c1e; --d-bomb-stroke: #ff3df2; --d-bomb-cap: #0c0c1e; --d-bomb-shine: rgba(255, 61, 242, 0.35); --d-bomb-fuse: #39f3ff; --d-bomb-spark: #39f3ff; --d-bomb-word: #ff3df2; --d-bomb-word-stroke: #0c0c1e; --d-bomb-glow: drop-shadow(0 0 4px #ff3df2) drop-shadow(0 0 8px #ff3df2); }
+[data-deck='vintage'] { --d-bomb-face: var(--noise), repeating-conic-gradient(from 0deg at 50% 42%, #efe0c0 0 9deg, #e2cda3 9deg 18deg); --d-bomb-body: #3b2a1a; --d-bomb-cap: #6b5440; --d-bomb-word: #7a2e1a; --d-bomb-word-stroke: #efe0c0; --d-bomb-fuse: #a07a48; }
+[data-deck='pastel'] { --d-bomb-face: repeating-conic-gradient(from 0deg at 50% 42%, #ffe1ef 0 9deg, #e5dcff 9deg 18deg); --d-bomb-body: #6b5b95; --d-bomb-cap: #9d8fc4; --d-bomb-word: #6b5b95; --d-bomb-word-stroke: #fff; --d-bomb-spark: #ffd36b; }
+[data-deck='royal'] { --d-bomb-face: repeating-conic-gradient(from 0deg at 50% 42%, #1c2550 0 9deg, #26306a 9deg 18deg); --d-bomb-body: #121833; --d-bomb-stroke: #e8c97a; --d-bomb-cap: #e8c97a; --d-bomb-fuse: #e8c97a; --d-bomb-word: #e8c97a; --d-bomb-word-stroke: #121833; }
+[data-deck='candy'] { --d-bomb-face: repeating-linear-gradient(135deg, #ffd1e3 0 8px, #fff 8px 16px); --d-bomb-body: #ff4f8b; --d-bomb-cap: #8be3ff; --d-bomb-word: #fff; --d-bomb-word-stroke: #ff4f8b; }
+[data-deck='galaxy'] { --d-bomb-face: radial-gradient(circle, #fff 0 1px, transparent 1.5px) 0 0 / 14px 14px, radial-gradient(ellipse at 50% 40%, #3a1f7a, #120a2a 80%); --d-bomb-body: #120a2a; --d-bomb-stroke: #9b7bff; --d-bomb-cap: #2a1a55; --d-bomb-word: #e8dcff; --d-bomb-word-stroke: #3a1f7a; --d-bomb-glow: drop-shadow(0 0 5px #9b7bff); }
+[data-deck='retro'] { --d-bomb-face: repeating-conic-gradient(from 0deg at 50% 42%, #f6a33a 0 9deg, #2a9c97 9deg 18deg); --d-bomb-body: #2b2b2b; --d-bomb-word: #f4e6bf; --d-bomb-word-stroke: #2b2b2b; }
+[data-deck='noir'] { --d-bomb-face: repeating-conic-gradient(from 0deg at 50% 42%, #161616 0 9deg, #262626 9deg 18deg); --d-bomb-body: #efefef; --d-bomb-shine: rgba(255, 255, 255, 0.9); --d-bomb-cap: #9a9a9a; --d-bomb-word: #efefef; --d-bomb-word-stroke: #111; --d-bomb-spark: #fff; --d-bomb-fuse: #bbb; }
+[data-deck='tropical'] { --d-bomb-face: repeating-conic-gradient(from 0deg at 50% 42%, #1fb5a5 0 9deg, #ff7a59 9deg 18deg); --d-bomb-body: #1d3b3a; --d-bomb-word: #ffe9c7; --d-bomb-word-stroke: #1d3b3a; }
+[data-deck='bold'] { --d-bomb-face: repeating-conic-gradient(from 0deg at 50% 42%, #7b52e0 0 12deg, #11a394 12deg 24deg, #f0a71c 24deg 36deg); --d-bomb-body: #22222e; --d-bomb-word: #fff; --d-bomb-word-stroke: #22222e; }
+[data-deck='ws-retro'] { --d-bomb-face: var(--noise), radial-gradient(circle at 50% 42%, transparent 0 40%, rgba(255, 255, 255, 0.07) 41% 62%, transparent 63%), linear-gradient(170deg, #e0762a, #b4501a); --d-bomb-body: #2a2420; --d-bomb-word: #f4e6bf; --d-bomb-word-stroke: #5c2a10; --d-bomb-border: #e9d7a8; }
+[data-deck='ws-neo'] { --d-bomb-face: linear-gradient(rgba(255, 79, 138, 0.12) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(90deg, rgba(255, 79, 138, 0.12) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(170deg, #26102a, #0b0614); --d-bomb-body: #0b0614; --d-bomb-stroke: #ff4f8a; --d-bomb-cap: #0b0614; --d-bomb-shine: rgba(255, 79, 138, 0.4); --d-bomb-fuse: #3fd0ff; --d-bomb-spark: #3fd0ff; --d-bomb-word: #ff4f8a; --d-bomb-word-stroke: #0b0614; --d-bomb-glow: drop-shadow(0 0 4px #ff4f8a) drop-shadow(0 0 9px #ff4f8a); --d-bomb-border: #ff4f8a; }
+[data-deck='ws-minimal'] { --d-bomb-face: #2f3640; --d-bomb-body: #ffffff; --d-bomb-shine: rgba(47, 54, 64, 0.15); --d-bomb-cap: #c8ccd2; --d-bomb-fuse: #f08a3c; --d-bomb-spark: #f5c542; --d-bomb-word: #fff; --d-bomb-word-stroke: transparent; --d-bomb-glow: none; }
+[data-deck='ws-woodblock'] { --d-bomb-face: var(--noise), repeating-radial-gradient(ellipse at 50% 42%, transparent 0 4px, rgba(180, 83, 47, 0.22) 4px 6px), #efe3c6; --d-bomb-body: #b4532f; --d-bomb-shine: rgba(239, 227, 198, 0.5); --d-bomb-cap: #6c8a3a; --d-bomb-fuse: #3f4f8a; --d-bomb-word: #b4532f; --d-bomb-word-stroke: #efe3c6; --d-bomb-glow: none; }
+[data-deck='cat'] { --d-bomb-face: radial-gradient(circle, rgba(255, 255, 255, 0.5) 0 2px, transparent 3px) 0 0 / 14px 14px, linear-gradient(160deg, #fde0cc, #f9c9b0); --d-bomb-body: #5a3a7a; --d-bomb-cap: #ff8fb1; --d-bomb-word: #ffd36b; --d-bomb-word-stroke: #5a3a7a; --d-bomb-border: #fff; }
+[data-deck='animal'] { --d-bomb-face: radial-gradient(circle, #2b1a08 0 24%, transparent 27%) 0 0 / 14px 14px, radial-gradient(circle, #2b1a08 0 18%, transparent 21%) 7px 7px / 14px 14px, #f0b33a; --d-bomb-body: #2b1408; --d-bomb-cap: #6a3714; --d-bomb-word: #fff; --d-bomb-word-stroke: #2b1408; }
+[data-deck='car'] { --d-bomb-face: linear-gradient(180deg, transparent 22%, #b80c0c 22% 78%, transparent 78%), conic-gradient(#fff 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0 / 9px 9px; --d-bomb-body: #111; --d-bomb-stroke: #dfe6ec; --d-bomb-cap: #9aa7b3; --d-bomb-word: #e9eff4; --d-bomb-word-stroke: #111; }
+[data-deck='scary'] { --d-bomb-face: var(--noise), radial-gradient(ellipse at 50% 42%, #3a6a1c, #0f1e0c 80%); --d-bomb-body: #120a10; --d-bomb-stroke: #8ee05a; --d-bomb-cap: #2a1a20; --d-bomb-fuse: #6b4a2a; --d-bomb-spark: #c9ff8a; --d-bomb-word: #8ee05a; --d-bomb-word-stroke: #0a1907; --d-bomb-glow: drop-shadow(0 0 6px #8ee05a); }
+[data-deck='meme'] { --d-bomb-face: repeating-conic-gradient(from 0deg at 50% 42%, #ff4d4d 0 15deg, #ffb84d 15deg 30deg, #fff04d 30deg 45deg); --d-bomb-body: #000; --d-bomb-word: #ffe14d; --d-bomb-word-stroke: #000; }

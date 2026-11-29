@@ -122,6 +122,13 @@
       tone(t + 0.42, midi(84), { dur: 0.7, type: 'triangle', vol: 0.38 });
       tone(t + 0.42, midi(72), { dur: 0.7, type: 'sine', vol: 0.25 });
     },
+    boom(t) { // a bomb card goes off: rumble, crack and falling debris
+      noise(t, { dur: 0.9, freq: 140, q: 0.5, type: 'lowpass', vol: 0.9 });
+      noise(t, { dur: 0.25, freq: 900, q: 0.4, vol: 0.5 });
+      tone(t, 95, { dur: 0.7, vol: 0.5, slideTo: 32 });
+      tone(t, 60, { dur: 0.9, type: 'triangle', vol: 0.35, slideTo: 28 });
+      for (let i = 0; i < 6; i++) noise(t + 0.25 + i * 0.07 + Math.random() * 0.05, { dur: 0.05, freq: 2500 + Math.random() * 2500, q: 1.2, vol: 0.12 });
+    },
     lose(t) {
       [67, 64, 60].forEach((n, i) => tone(t + i * 0.22, midi(n), { dur: 0.35, type: 'triangle', vol: 0.15 }));
     },

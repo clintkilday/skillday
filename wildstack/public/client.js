@@ -2,6 +2,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const WILD = 'W';
+  const BOMB = 'B';
 
   let ws = null;
   let me = { playerId: null, code: null };
@@ -118,6 +119,8 @@
     me = { playerId: null, code: null };
     state = null;
     prev = null;
+    bombPrimed = false;
+    seenBomb = 0;
     selected = null;
     history.replaceState(null, '', '/');
     $('roomInfo').classList.add('hidden');
@@ -159,6 +162,37 @@
   const EMBLEM = { low: '◆', mid: '●', high: '▲' };
   function group(v) { return v <= 4 ? 'low' : v <= 8 ? 'mid' : 'high'; }
 
+  // The bomb card's picture. Colours come from each deck theme (--d-bomb-* in style.css).
+  const BOMB_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+    <g class="bomb-spark"><path d="M80 12 l3 8 8 -3 -5 7 8 4 -9 1 1 9 -6 -6 -5 7 1 -9 -9 -1 8 -4 -5 -7 8 3z"/><circle cx="81" cy="22" r="3.5" class="bomb-spark-core"/></g>
+    <path class="bomb-fuse" d="M64 34 q4 -14 14 -12" fill="none" stroke-width="4" stroke-linecap="round"/>
+    <rect class="bomb-cap" x="52" y="28" width="18" height="13" rx="3" transform="rotate(35 61 34)"/>
+    <circle class="bomb-body" cx="44" cy="60" r="29"/>
+    <ellipse class="bomb-shine" cx="33" cy="48" rx="9" ry="6" transform="rotate(-35 33 48)"/>
+  </svg>`;
+  /** Show the explosion over the build pile that was just bombed. */
+  function explode(b) {
+    sfx('boom');
+    const pileEl = $('buildPiles').children[b.pile];
+    if (!pileEl) return;
+    const r = pileEl.getBoundingClientRect();
+    const fx = el('div', 'boom-fx');
+    fx.style.left = r.left + r.width / 2 + 'px';
+    fx.style.top = r.top + r.height / 2 + 'px';
+    fx.append(el('span', 'boom-flash'), el('span', 'boom-word', 'BOOM!'));
+    for (let i = 0; i < 14; i++) {
+      const bit = el('i', 'boom-bit');
+      const a = (i / 14) * Math.PI * 2;
+      bit.style.setProperty('--dx', Math.cos(a) * (50 + (i % 3) * 22) + 'px');
+      bit.style.setProperty('--dy', Math.sin(a) * (50 + (i % 3) * 22) + 'px');
+      fx.appendChild(bit);
+    }
+    document.body.appendChild(fx);
+    setTimeout(() => fx.remove(), 1100);
+    const who = state && state.game.players.find((p) => p.id === b.by);
+    if (who && b.by !== me.playerId) toast(`💥 ${who.name} blew up build pile ${b.pile + 1}!`, 'info');
+  }
+
   /**
    * Build a card element.
    * value: 1-12, 'W', or null (empty slot). opts.as: number a wild stands for (on build piles).
@@ -168,7 +202,14 @@
     const c = el('div', 'card ' + extra);
     c.appendChild(el('span', 'frame'));
     c.appendChild(el('span', 'art')); // per-card artwork for decks that have it (see --d-art-*)
-    if (value === WILD) {
+    if (value === BOMB) {
+      c.classList.add('bomb');
+      c.appendChild(cornerEl('💣', ''));
+      const art = el('span', 'bomb-art');
+      art.innerHTML = BOMB_SVG;
+      c.append(art, el('span', 'bomb-word', 'BOMB'), cornerEl('💣', '', true));
+      c.setAttribute('aria-label', 'Bomb card');
+    } else if (value === WILD) {
       c.classList.add('wild');
       const idx = opts.as ? String(opts.as) : '★';
       const tl = cornerEl(idx, opts.as ? '★' : '');
@@ -295,6 +336,8 @@
   // ---------- animation bookkeeping ----------
   // Remember what was on the table last render so new cards can animate in.
   let prev = null;
+  let seenBomb = 0; // last bomb explosion shown (game.lastBomb.seq)
+  let bombPrimed = false;
   function snapshot(game) {
     return {
       build: game.build.map((b) => b.count),
@@ -444,6 +487,8 @@
 
     if (room.status === 'lobby' || !game) {
       prev = null;
+    bombPrimed = false;
+    seenBomb = 0;
       return renderLobby(room);
     }
     showScreen('table');
@@ -534,13 +579,15 @@
     }
     $('setPlayOn').checked = !!st.playOn;
     $('setPlayOn').disabled = !isHost;
+    $('setBombs').checked = !!st.bombs;
+    $('setBombs').disabled = !isHost;
     const players = room.members.length;
     const stock = st.stockSize || (Math.max(2, players) <= 4 ? 30 : 20);
-    const total = 12 * st.copies + st.wilds;
+    const total = 12 * st.copies + st.wilds + (st.bombs ? 2 : 0);
     const sum = $('deckSummary');
     sum.classList.toggle('bad', !!problem);
     sum.textContent = problem ||
-      `Deck: ${total} cards (${12 * st.copies} numbered + ${st.wilds} wild). ` +
+      `Deck: ${total} cards (${12 * st.copies} numbered + ${st.wilds} wild${st.bombs ? ' + 2 bombs' : ''}). ` +
       `Each player gets a ${stock}-card stockpile${st.stockSize ? '' : ' (auto)'}, ` +
       `draws up to ${st.handSize} cards per turn, and has ${st.discardPiles} discard pile${st.discardPiles === 1 ? '' : 's'}. ` +
       (st.playOn
@@ -563,6 +610,7 @@
 
   function canPlay(card, pile) {
     if (card === undefined || card === null) return false;
+    if (card === BOMB) return pile.count > 0;
     if (pile.count >= 12) return false;
     return card === WILD || card === pile.count + 1;
   }
@@ -671,8 +719,9 @@
         c.classList.add('target');
         c.onclick = () => move({ type: 'build', index: i });
       } else if (selected) {
-        c.onclick = () => toast(`That needs a ${pile.count + 1}.`);
+        c.onclick = () => toast(selCard === BOMB ? 'That pile is empty: pick one with cards on it to blow up.' : `That needs a ${pile.count + 1}.`);
       }
+      if (bombPrimed && game.lastBomb && game.lastBomb.pile === i && game.lastBomb.seq > seenBomb) c.classList.add('boom');
       bp.appendChild(c);
     });
 
@@ -689,7 +738,11 @@
       statusText = `${MEDAL[myPlace] || ''} You finished ${ordinal(myPlace)}! Watching ${cur.name}'s turn…`.trim();
     } else if (myTurn) {
       statusText = selected
-        ? selected.type === 'hand'
+        ? selCard === BOMB
+          ? selected.type === 'hand'
+            ? '💣 Tap a build pile to blow it up, or a discard pile to keep the bomb for later.'
+            : '💣 Tap a build pile to blow it up.'
+          : selected.type === 'hand'
           ? 'Place it on a glowing build pile, or on one of your discard piles to end your turn.'
           : 'Place it on a glowing build pile.'
         : 'Your turn — pick a card.';
@@ -761,6 +814,14 @@
     log.scrollTop = log.scrollHeight;
 
     prev = snapshot(game);
+    if (game.lastBomb && game.lastBomb.seq > seenBomb) {
+      // Only play the explosion if we saw it happen (not when joining or reconnecting mid-game).
+      if (bombPrimed) {
+        explode(game.lastBomb);
+      }
+      seenBomb = game.lastBomb.seq;
+    }
+    bombPrimed = true;
     runCoach(room, game, mine, myTurn);
     gameSounds(room, game, myTurn);
 
@@ -882,6 +943,12 @@
     if (card === null || card === undefined) return false;
     const piles = state.game.build.map((p, i) => ({ p, i })).filter(({ p }) => canPlay(card, p));
     if (!piles.length) return false;
+    if (card === BOMB) {
+      selected = source;
+      render();
+      toast('💣 Bomb: tap the build pile you want to blow up.', 'info');
+      return true;
+    }
     if (card === WILD && piles.length > 1) {
       selected = source;
       render();
@@ -2266,6 +2333,7 @@
     $(id).addEventListener('keydown', (e) => e.key === 'Enter' && e.target.blur());
   }
   $('setPlayOn').addEventListener('change', (e) => sendSettings({ playOn: e.target.checked }));
+  $('setBombs').addEventListener('change', (e) => sendSettings({ bombs: e.target.checked }));
   document.querySelectorAll('[data-step]').forEach((b) => {
     b.addEventListener('click', (e) => {
       e.preventDefault();

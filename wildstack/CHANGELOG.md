@@ -2,6 +2,10 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 2.7.0
+- **💣 Bomb cards** (new game setup option, off by default): adds 2 bombs to the deck. Play a bomb from your hand, stockpile or a discard pile onto any build pile with cards on it to blow it up: the pile and the bomb are shuffled back into the draw pile, and your turn carries on. Every deck has its own bomb design. There's a BOOM animation and sound, and computer players use bombs too (to stop someone close to winning, or to restart a pile they need).
+- Fix: games with unusual house rules (very few wilds, small hands) could get stuck forever. Computer players now finish a pile at 11 with a wild when they're stuck, and if nobody can play at all after four reshuffles in a row, the game ends with the fewest stockpile cards winning.
+
 ## 2.6.1
 - **🔍 Zoom cards** is now on by default (you can still switch it off in ⚙️ Settings)
 - The game setup option is called **Keep playing after a winner** again
