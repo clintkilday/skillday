@@ -2,6 +2,10 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 2.4.0
+- **📤 Invite friends:** a new invite panel (in the waiting room and the header/☰ menu) shows the game code and link, with buttons for **Messenger**, **WhatsApp**, **text message** (phones), **email**, **Copy**, and **📱 More apps…** which opens your phone's own share menu (Snapchat, Instagram, Signal, Telegram, Discord… whatever you have installed)
+- On a computer, the Messenger button copies the link and opens Messenger ready to paste
+
 ## 2.3.2
 - Password boxes (sign in, create account, change password, delete account) have a **👁 Show** button so you can check what you typed. It switches back to hidden when you submit.
 

@@ -2240,16 +2240,67 @@
   $('leaveBtn').onclick = () => {
     if (confirm('Leave this game?')) sendMsg({ type: 'leave' });
   };
-  $('copyLink').onclick = async () => {
-    const link = `${location.origin}/join/${me.code}`;
+  // ---------- inviting friends ----------
+  const inviteLink = () => `${location.origin}/join/${me.code}`;
+  const inviteText = () => `Join my Wildstack game! Game code: ${me.code}`;
+  const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  async function copyInvite(silent) {
     try {
-      await navigator.clipboard.writeText(link);
-      toast('Invite link copied!', 'info');
+      await navigator.clipboard.writeText(inviteLink());
+      if (!silent) toast('Invite link copied!', 'info');
+      return true;
     } catch {
-      prompt('Copy this invite link:', link);
+      $('inviteLinkInput').select();
+      if (!silent) toast('Select the link and copy it.', 'info');
+      return false;
     }
-  };
+  }
+  function openInvite() {
+    if (!me.code) return;
+    const link = inviteLink();
+    const text = inviteText();
+    const both = `${text}\n${link}`;
+    $('inviteCode').textContent = me.code;
+    $('inviteLinkInput').value = link;
+    const opts = $('inviteOptions');
+    opts.innerHTML = '';
+    const add = (cls, label, onclick, href) => {
+      const b = el(href ? 'a' : 'button', 'btn share-opt ' + cls, label);
+      if (href) { b.href = href; b.target = '_blank'; b.rel = 'noopener'; }
+      if (onclick) b.addEventListener('click', onclick);
+      opts.appendChild(b);
+      return b;
+    };
+    // The phone's own share menu lists every messaging app the person has installed.
+    if (navigator.share) {
+      add('primary', '📱 More apps…', async () => {
+        try { await navigator.share({ title: 'Wildstack', text, url: link }); } catch (e) { if (e && e.name !== 'AbortError') copyInvite(); }
+      });
+    }
+    if (isPhone()) {
+      add('messenger', '💬 Messenger', null, `fb-messenger://share/?link=${encodeURIComponent(link)}`);
+    } else {
+      // Messenger on the web can't be pre-filled, so copy the link and open it ready to paste.
+      add('messenger', '💬 Messenger', async (e) => {
+        e.preventDefault();
+        await copyInvite(true);
+        toast('Link copied: paste it into your Messenger chat.', 'info');
+        window.open('https://www.messenger.com/', '_blank', 'noopener');
+      });
+    }
+    add('whatsapp', '🟢 WhatsApp', null, `https://wa.me/?text=${encodeURIComponent(both)}`);
+    if (isPhone()) add('sms', '✉️ Text message', null, `sms:?&body=${encodeURIComponent(both)}`);
+    add('email', '📧 Email', null, `mailto:?subject=${encodeURIComponent('Come play Wildstack with me')}&body=${encodeURIComponent(both)}`);
+    $('inviteDlg').classList.remove('hidden');
+  }
+  const closeInvite = () => $('inviteDlg').classList.add('hidden');
+  $('copyLink').onclick = openInvite;
+  $('lobbyInviteBtn').onclick = openInvite;
+  $('inviteCopy').onclick = () => copyInvite();
+  $('inviteClose').onclick = closeInvite;
+  $('inviteDlg').addEventListener('click', (e) => e.target.id === 'inviteDlg' && closeInvite());
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('inviteDlg').classList.contains('hidden')) return closeInvite();
     if (e.key === 'Escape' && !$('renameDlg').classList.contains('hidden')) return closeRename();
     if (e.key === 'Escape' && !$('accountDlg').classList.contains('hidden')) return closeAccount();
     if (e.key === 'Escape' && !$('shopDlg').classList.contains('hidden')) return closeShop();

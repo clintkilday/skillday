@@ -1869,3 +1869,14 @@ body.drag-on .card.draggable { touch-action: none; cursor: grab; }
   background: rgba(255, 255, 255, 0.12); color: var(--ink); font: 600 0.78rem var(--ui-font);
 }
 .pw-eye:hover, .pw-eye:focus-visible { background: rgba(255, 255, 255, 0.22); }
+
+/* Invite friends */
+.invite-btn { margin: 4px 0 6px; }
+.invite { width: min(440px, 100%); text-align: left !important; }
+.invite .big-code { margin: 0 0 12px; }
+.invite-link { display: flex; gap: 8px; margin-bottom: 14px; }
+.invite-link input { flex: 1; min-width: 0; font-size: 0.85rem; }
+.invite-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.share-opt { text-decoration: none; text-align: center; justify-content: center; }
+.share-opt.messenger { background: linear-gradient(135deg, #0a7cff, #a033ff); color: #fff; }
+.share-opt.whatsapp { background: #1fa855; color: #fff; }

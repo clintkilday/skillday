@@ -22,7 +22,7 @@
     <div id="topActions" class="top-actions">
       <div id="roomInfo" class="room-info hidden">
         <span class="code-line">Code <strong id="roomCode"></strong></span>
-        <button id="copyLink" class="btn small"><span class="wide-only">Copy invite link</span><span class="narrow-only">🔗 Copy invite link</span></button>
+        <button id="copyLink" class="btn small">📤 Invite friends</button>
         <button id="renameBtn" class="btn small" title="Change the name other players see">✏️ <span class="narrow-only">Name: </span><span id="myName" class="name-label"></span></button>
         <button id="leaveBtn" class="btn small ghost"><span class="narrow-only">🚪 </span>Leave game</button>
       </div>
@@ -91,7 +91,8 @@
     <section class="panel">
       <h2>Waiting room</h2>
       <p>Share this code with friends: <span class="big-code" id="lobbyCode"></span></p>
-      <p class="muted">Or send them the invite link (top of the screen; ☰ menu on phones). 2–6 players.</p>
+      <button id="lobbyInviteBtn" class="btn invite-btn">📤 Invite friends</button>
+      <p class="muted">Send the invite link by Messenger, WhatsApp, text or email. 2–6 players.</p>
       <ul id="memberList" class="members"></ul>
       <div id="botControls" class="bot-controls hidden">
         <select id="botLevel" aria-label="Computer player difficulty">
@@ -258,6 +259,20 @@
         <div id="musicChoices" class="music-choices"></div>
       </div>
       <p class="muted">Only you see and hear your settings and style choices. Each player can pick their own. Unlock more by playing: see 🎁 Unlocks.</p>
+    </div>
+  </div>
+
+  <div id="inviteDlg" class="overlay hidden">
+    <div class="panel invite" role="dialog" aria-labelledby="inviteTitle">
+      <div class="settings-head">
+        <h2 id="inviteTitle">📤 Invite friends</h2>
+        <button id="inviteClose" class="btn small">Done</button>
+      </div>
+      <p class="muted">Game code</p>
+      <p class="big-code" id="inviteCode"></p>
+      <div class="invite-link"><input id="inviteLinkInput" readonly aria-label="Invite link" /><button id="inviteCopy" class="btn small">Copy</button></div>
+      <div id="inviteOptions" class="invite-options"></div>
+      <p class="muted small-print">Friends tap the link to join straight away, or enter the code on the Wildstack home screen.</p>
     </div>
   </div>
 
