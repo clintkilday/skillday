@@ -2,6 +2,9 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 2.3.2
+- Password boxes (sign in, create account, change password, delete account) have a **👁 Show** button so you can check what you typed. It switches back to hidden when you submit.
+
 ## 2.3.1
 - The "Keep playing after a winner" game setup option is now called the **Grand Final Rule**
 

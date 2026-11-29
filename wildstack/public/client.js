@@ -1571,6 +1571,25 @@
     }));
   }
   $('musicToggle').addEventListener('change', (e) => setMusic(null, e.target.checked));
+  // Show/hide buttons on every password box, so people can check what they typed.
+  document.querySelectorAll('input[type="password"]').forEach((input) => {
+    const wrap = el('span', 'pw-wrap');
+    input.replaceWith(wrap);
+    const btn = el('button', 'pw-eye', '👁 Show');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'Show password');
+    btn.setAttribute('aria-pressed', 'false');
+    const set = (show) => {
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? '🙈 Hide' : '👁 Show';
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      btn.setAttribute('aria-pressed', String(show));
+    };
+    btn.onclick = () => { set(input.type === 'password'); input.focus(); };
+    wrap.append(input, btn);
+    // Hide it again once the form is sent, so it isn't left on screen.
+    input.form?.addEventListener('submit', () => set(false));
+  });
   $('quickToggle').addEventListener('change', (e) => { store.set('ws-quick', e.target.checked ? 'on' : 'off'); });
   $('dragToggle').addEventListener('change', (e) => {
     store.set('ws-drag', e.target.checked ? 'on' : 'off');
