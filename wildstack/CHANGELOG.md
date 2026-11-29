@@ -2,6 +2,10 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 2.6.1
+- **🔍 Zoom cards** is now on by default (you can still switch it off in ⚙️ Settings)
+- The game setup option is called **Keep playing after a winner** again
+
 ## 2.6.0
 - **🔍 Zoom cards** (opt-in, in ⚙️ Settings → Gameplay): the card you select gets about 30% bigger, and on computers the card under the mouse pointer zooms in too, so numbers are easier to read
 

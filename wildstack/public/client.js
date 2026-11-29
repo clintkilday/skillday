@@ -361,7 +361,7 @@
   function renderSettings() {
     $('quickToggle').checked = quickOn();
     $('dragToggle').checked = dragOn();
-    $('zoomToggle').checked = store.get('ws-zoom') === 'on';
+    $('zoomToggle').checked = zoomOn();
     document.body.classList.toggle('drag-on', dragOn());
     const dc = $('deckChoices');
     dc.innerHTML = '';
@@ -544,7 +544,7 @@
       `Each player gets a ${stock}-card stockpile${st.stockSize ? '' : ' (auto)'}, ` +
       `draws up to ${st.handSize} cards per turn, and has ${st.discardPiles} discard pile${st.discardPiles === 1 ? '' : 's'}. ` +
       (st.playOn
-        ? 'Grand Final Rule: after someone wins, the rest keep playing for 2nd, 3rd and so on.'
+        ? 'After someone wins, the rest keep playing for 2nd, 3rd and so on.'
         : 'The game ends as soon as the first player wins.');
   }
 
@@ -1592,11 +1592,13 @@
     input.form?.addEventListener('submit', () => set(false));
   });
   $('quickToggle').addEventListener('change', (e) => { store.set('ws-quick', e.target.checked ? 'on' : 'off'); });
+  // Zoom is on unless the player has switched it off.
+  function zoomOn() { return store.get('ws-zoom') !== 'off'; }
   $('zoomToggle').addEventListener('change', (e) => {
     store.set('ws-zoom', e.target.checked ? 'on' : 'off');
     document.body.classList.toggle('zoom-on', e.target.checked);
   });
-  document.body.classList.toggle('zoom-on', store.get('ws-zoom') === 'on');
+  document.body.classList.toggle('zoom-on', zoomOn());
   $('dragToggle').addEventListener('change', (e) => {
     store.set('ws-drag', e.target.checked ? 'on' : 'off');
     document.body.classList.toggle('drag-on', e.target.checked);

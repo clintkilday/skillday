@@ -42,9 +42,9 @@ The next round starts automatically, with the same rules, once everyone still co
 | Hand size | 5 | 3–10 |
 | Stockpile size | auto (30, or 20 with 5–6 players) | 5–50 |
 | Discard piles per player | 4 | 1–6 |
-| Grand Final Rule (keep playing after a winner) | off | on / off |
+| Keep playing after a winner | off | on / off |
 
-With the **Grand Final Rule** off, the game ends as soon as one player empties their stockpile. With it on, that player takes 1st place and drops out of the turn order, and everyone else keeps playing for 2nd, 3rd and so on. When only one player is left, they take last place and the game ends with a standings screen.
+With **Keep playing after a winner** off, the game ends as soon as one player empties their stockpile. With it on, that player takes 1st place and drops out of the turn order, and everyone else keeps playing for 2nd, 3rd and so on. When only one player is left, they take last place and the game ends with a standings screen.
 
 There are presets for Standard, Quick game (10-card stockpiles), Long game and Wild chaos (48 wilds, 7-card hands). If the deck is too small for the number of players and stockpile size, the setup panel says so and Start is disabled.
 
@@ -77,7 +77,7 @@ If no one can play and there's nothing left to draw, all discard piles are shuff
 
 ## Gameplay settings
 
-Open **⚙️ Settings** (in the header, or the ☰ menu on phones). These options are off by default and saved on each device:
+Open **⚙️ Settings** (in the header, or the ☰ menu on phones). Quick play and drag and drop are off by default; zoom is on. Settings are saved on each device:
 
 - **⚡ Quick play:** tapping a card that fits a build pile plays it straight away. Wilds still ask which pile when more than one would work, and cards that don't fit are simply picked up so you can discard them.
 - **✋ Drag and drop:** drag a card onto a glowing pile instead of tapping card then pile. Works with a mouse or a finger; tapping still works too.
@@ -92,7 +92,7 @@ There's nothing to buy. Signed-in players earn XP at the end of every round they
 | Finishing a round | 20 |
 | Winning against at least one person | +80 |
 | Winning against only computer players | +30 (Easy), +50 (Normal), +80 (Hard), based on the toughest opponent |
-| 2nd place (Grand Final Rule, 3+ players) | +40% of the win award |
+| 2nd place (keep playing after a winner, 3+ players) | +40% of the win award |
 | Finishing the tutorial game (once) | +50 |
 
 Levels need 100, 250, 450, 700, 1000… total XP (each level takes a little longer). Rounds where a computer player had to take over your seat earn no XP.
