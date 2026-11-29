@@ -90,15 +90,15 @@ Levels need 100, 250, 450, 700, 1000… total XP (each level takes a little long
 
 | Level | Unlocks |
 |---|---|
-| 2 | Cat deck, Wizard avatar, Gold background |
-| 3 | Arcade music, Ninja avatar, Sunset background |
-| 4 | Animal deck, Royal velvet table |
-| 5 | Dino avatar, Gold ring frame |
-| 6 | Racing deck, Deep sea background |
-| 7 | Jazz club music, Hero avatar |
+| 2 | Cat deck, Wizard avatar, Gold background, Party music |
+| 3 | Arcade and 90s pop music, Ninja avatar, Sunset background, Kitchen bench table |
+| 4 | Animal deck, Royal velvet table, Dance music |
+| 5 | Dino avatar, Gold ring frame, 80s rock music, Dining table |
+| 6 | Racing deck, Deep sea background, Rap beat music, Computer desk table |
+| 7 | Jazz club music, Hero avatar, Car dashboard table |
 | 8 | Scary deck, Aurora table |
-| 9 | Vampire avatar, Neon ring frame |
-| 10 | Meme deck, Rainbow background |
+| 9 | Vampire avatar, Neon ring frame, Techno music, Spaceship table |
+| 10 | Meme deck, Rainbow background, Meme music, Meme table |
 | 11 | Royal deck, Zen garden music |
 | 12 | Astronaut avatar, Marble table |
 | 13 | Candy deck, Flame ring frame |

@@ -2,6 +2,10 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 2.2.0
+- **7 new music tracks** (original tunes, synthesised in the browser): Party (level 2), 90s pop (3), Dance (4), 80s rock (5), Rap beat (6), Techno (9) and Meme (10)
+- **7 new tables:** Wooden table (free), Kitchen bench (level 3), Dining table (5), Computer desk (6), Car dashboard (7), Spaceship (9) and Meme (10)
+
 ## 2.1.1
 - Fix: locked decks and tables in the 🎨 Style menu said "undefined". They now show the level they unlock at (e.g. "Cat · 🔒 Lv 2"), and locked music tracks do too
 

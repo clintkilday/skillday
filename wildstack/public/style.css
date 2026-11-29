@@ -1712,6 +1712,70 @@ body.has-coach .chat-panel { bottom: 316px; }
   --rim: linear-gradient(180deg, #e6e6e6, #9a9a9a);
 }
 
+/* ---- More tables ---- */
+[data-table='wood'] { /* light oak planks */
+  --table-bg:
+    var(--noise),
+    repeating-linear-gradient(90deg, rgba(60, 30, 10, 0.35) 0 2px, transparent 2px 160px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 7px, rgba(255, 255, 255, 0.05) 7px 9px, transparent 9px 19px),
+    radial-gradient(ellipse at 50% 30%, #c79a62 0%, #a0713e 55%, #5e3c1a 100%);
+  --rim: linear-gradient(180deg, #6b4520, #3a230c);
+}
+[data-table='desk'] { /* computer desk: dark laminate, desk mat and an RGB glow */
+  --table-bg:
+    linear-gradient(90deg, rgba(255, 60, 200, 0.18), transparent 12%, transparent 88%, rgba(60, 200, 255, 0.18)),
+    radial-gradient(ellipse 70% 60% at 50% 55%, #23262c 0 70%, transparent 71%),
+    var(--noise),
+    linear-gradient(180deg, #3a3d44, #1c1e22);
+  --rim: linear-gradient(180deg, #15161a, #050506);
+}
+[data-table='dining'] { /* mahogany dining table with a linen runner */
+  --table-bg:
+    linear-gradient(90deg, transparent 34%, rgba(245, 235, 215, 0.14) 34% 66%, transparent 66%),
+    linear-gradient(90deg, transparent 33.6%, rgba(245, 235, 215, 0.22) 33.6% 34%, transparent 34% 66%, rgba(245, 235, 215, 0.22) 66% 66.4%, transparent 66.4%),
+    var(--noise),
+    repeating-linear-gradient(88deg, rgba(0, 0, 0, 0.1) 0 2px, transparent 2px 12px, rgba(255, 255, 255, 0.03) 12px 14px, transparent 14px 26px),
+    radial-gradient(ellipse at 50% 30%, #7a2e1c 0%, #521a0e 55%, #250805 100%);
+  --rim: linear-gradient(180deg, #3a1208, #180503);
+}
+[data-table='kitchen'] { /* speckled stone kitchen benchtop */
+  --table-bg:
+    radial-gradient(circle, rgba(255, 255, 255, 0.2) 0 1px, transparent 1.5px) 0 0 / 13px 17px,
+    radial-gradient(circle, rgba(255, 255, 255, 0.14) 0 0.8px, transparent 1.2px) 6px 3px / 7px 11px,
+    radial-gradient(circle, rgba(0, 0, 0, 0.25) 0 1px, transparent 1.5px) 5px 9px / 19px 23px,
+    radial-gradient(circle, rgba(0, 0, 0, 0.18) 0 0.8px, transparent 1.2px) 2px 1px / 5px 7px,
+    radial-gradient(circle, rgba(150, 120, 90, 0.3) 0 1.5px, transparent 2px) 11px 4px / 29px 31px,
+    var(--noise),
+    radial-gradient(ellipse at 50% 30%, #8f8a82 0%, #6b665f 55%, #3a3733 100%);
+  --rim: linear-gradient(180deg, #d9d6d0, #8d8a85);
+}
+[data-table='spaceship'] { /* starship control deck: hull panels and glowing seams */
+  --table-bg:
+    linear-gradient(rgba(80, 200, 255, 0.22) 1px, transparent 1px) 0 0 / 120px 90px,
+    linear-gradient(90deg, rgba(80, 200, 255, 0.22) 1px, transparent 1px) 0 0 / 120px 90px,
+    radial-gradient(circle, rgba(170, 210, 255, 0.35) 0 1.5px, transparent 2px) 8px 8px / 120px 90px,
+    radial-gradient(ellipse at 50% 120%, rgba(80, 200, 255, 0.25), transparent 60%),
+    var(--noise),
+    radial-gradient(ellipse at 50% 30%, #2c3a4e 0%, #18212e 55%, #080c12 100%);
+  --rim: linear-gradient(180deg, #5fd0ff, #1b3b55);
+}
+[data-table='dashboard'] { /* car dashboard: carbon fibre with red stitching */
+  --table-bg:
+    repeating-linear-gradient(90deg, rgba(230, 40, 40, 0.55) 0 7px, transparent 7px 13px) 0 18px / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, rgba(230, 40, 40, 0.55) 0 7px, transparent 7px 13px) 0 calc(100% - 18px) / 100% 2px no-repeat,
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.04) 0 3px, transparent 3px 6px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.35) 0 3px, transparent 3px 6px),
+    radial-gradient(ellipse at 50% 30%, #34363a 0%, #1d1e21 55%, #0a0a0b 100%);
+  --rim: linear-gradient(180deg, #c0c4c8, #4a4d52);
+}
+[data-table='meme'] { /* faint meme emoji wallpaper */
+  --table-bg:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cg font-size='34' opacity='0.16' font-family='Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif'%3E%3Ctext x='10' y='45'%3E%F0%9F%98%82%3C/text%3E%3Ctext x='120' y='70'%3E%F0%9F%90%B8%3C/text%3E%3Ctext x='55' y='130'%3E%F0%9F%93%88%3C/text%3E%3Ctext x='160' y='160'%3E%F0%9F%90%95%3C/text%3E%3Ctext x='15' y='200'%3E%F0%9F%98%8E%3C/text%3E%3Ctext x='110' y='215'%3E%F0%9F%94%A5%3C/text%3E%3C/g%3E%3C/svg%3E"),
+    var(--noise),
+    radial-gradient(ellipse at 50% 30%, #5b3fa8 0%, #3a2470 55%, #170c30 100%);
+  --rim: linear-gradient(90deg, #ff4d4d, #ffb84d, #fff04d, #5fe36a, #4dc3ff, #a46bff);
+}
+
 @media (max-width: 600px) {
   .chat-fab { left: 10px; bottom: 10px; width: 48px; height: 48px; font-size: 1.3rem; }
   .chat-panel { left: 8px; right: 8px; width: auto; bottom: 66px; height: 55vh; }

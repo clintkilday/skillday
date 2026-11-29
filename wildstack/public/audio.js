@@ -132,6 +132,46 @@
     SFX[name](ctx.currentTime + 0.01);
   }
 
+
+  // ---------- music instruments ----------
+  let distCurve = null;
+  function distortion() {
+    if (distCurve) return distCurve;
+    distCurve = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) { const x = (i / 512) - 1; distCurve[i] = Math.tanh(x * 6); }
+    return distCurve;
+  }
+  /** An oscillator voice with an optional low-pass filter sweep and distortion. */
+  function synth(t, freq, { dur = 0.2, type = 'sawtooth', vol = 0.1, attack = 0.005, cutoff = null, cutoffEnd = null, q = 1, drive = false, vibrato = 0, detune = 0 } = {}) {
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (detune) o.detune.value = detune;
+    let node = o;
+    if (vibrato) {
+      const lfo = ctx.createOscillator(); const lg = ctx.createGain();
+      lfo.frequency.value = 6; lg.gain.value = freq * vibrato;
+      lfo.connect(lg).connect(o.frequency); lfo.start(t); lfo.stop(t + attack + dur + 0.05);
+    }
+    if (drive) { const ws = ctx.createWaveShaper(); ws.curve = distortion(); node = node.connect(ws); }
+    if (cutoff) {
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = q;
+      f.frequency.setValueAtTime(cutoff, t);
+      if (cutoffEnd) f.frequency.exponentialRampToValueAtTime(cutoffEnd, t + dur);
+      node = node.connect(f);
+    }
+    const g = ctx.createGain();
+    env(g, t, attack, dur, vol);
+    node.connect(g).connect(musicBus);
+    o.start(t);
+    o.stop(t + attack + dur + 0.05);
+  }
+  const kick = (t, vol = 0.45) => tone(t, 140, { dur: 0.16, vol, slideTo: 42, bus: musicBus });
+  const snare = (t, vol = 0.16) => { noise(t, { dur: 0.13, freq: 1800, q: 0.7, vol, bus: musicBus }); tone(t, 190, { dur: 0.07, vol: vol * 0.8, slideTo: 140, bus: musicBus }); };
+  const clap = (t, vol = 0.14) => [0, 0.012, 0.024].forEach((d) => noise(t + d, { dur: 0.06, freq: 1400, q: 1.2, vol, bus: musicBus }));
+  const hat = (t, vol = 0.05, open = false) => noise(t, { dur: open ? 0.16 : 0.025, freq: 8500, type: 'highpass', vol, bus: musicBus });
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
   // ---------- music ----------
   // Each track: tempo, chord progression (one chord per bar, MIDI notes) and how each 16th step sounds.
   const TRACKS = {
@@ -181,6 +221,98 @@
           tone(t, midi(n), { dur: 2.5, type: 'triangle', vol: 0.18, attack: 0.002, bus: musicBus });
           tone(t + 0.3, midi(n), { dur: 2, type: 'sine', vol: 0.06, bus: musicBus }); // echo
         }
+      },
+    },
+    rock80s: {
+      name: "80s rock", bpm: 128, swing: 0,
+      chords: [[40, 47, 52], [45, 52, 57], [50, 57, 62], [45, 52, 57], [43, 50, 55], [45, 52, 57], [47, 54, 59], [47, 54, 59]],
+      step(t, s, chord, len) {
+        // palm-muted power-chord chug on 8ths, open chord hit at the top of the bar
+        if (s % 2 === 0) chord.forEach((n) => synth(t, midi(n), { dur: s === 0 ? len * 6 : len * 1.2, vol: s === 0 ? 0.045 : 0.03, drive: true, cutoff: s === 0 ? 3200 : 1400 }));
+        if (s % 4 === 0) synth(t, midi(chord[0] - 12), { dur: len * 3, type: 'triangle', vol: 0.22 });
+        if (s === 0 || s === 8 || s === 10) kick(t, 0.5);
+        if (s === 4 || s === 12) snare(t, 0.22);
+        if (s % 2 === 0) hat(t, 0.045);
+        if (s === 0 && Math.random() < 0.25) noise(t, { dur: 0.9, freq: 5000, type: 'highpass', vol: 0.08, bus: musicBus }); // crash
+        if ((s === 6 || s === 14) && Math.random() < 0.35) synth(t, midi(chord[0] + 24 + pick([0, 3, 5, 7])), { dur: len * 3, vol: 0.035, drive: true, cutoff: 4000, vibrato: 0.01 });
+      },
+    },
+    pop90s: {
+      name: "90s pop", bpm: 104, swing: 0,
+      chords: [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]],
+      step(t, s, chord, len) {
+        if (s === 2 || s === 6 || s === 10 || s === 14) chord.forEach((n) => synth(t, midi(n + 12), { dur: len * 1.6, type: 'triangle', vol: 0.06 })); // electric-piano stabs
+        if (s === 0 || s === 3 || s === 8 || s === 11) synth(t, midi(chord[0] - 12), { dur: len * 2, type: 'square', vol: 0.06, cutoff: 900 });
+        if (s === 0 || s === 8 || s === 9) kick(t, 0.42);
+        if (s === 4 || s === 12) { snare(t, 0.15); clap(t, 0.08); }
+        hat(t, s % 2 ? 0.025 : 0.04); // shaker
+        if (s % 4 === 2 && Math.random() < 0.4) synth(t, midi(pick(chord) + 24), { dur: len * 2, type: 'sine', vol: 0.05 }); // sparkle
+      },
+    },
+    rap: {
+      name: 'Rap beat', bpm: 90, swing: 0.16,
+      chords: [[57, 60, 64], [57, 60, 64], [53, 57, 60], [52, 55, 59]],
+      step(t, s, chord, len) {
+        if (s === 0 || s === 7 || s === 10) { kick(t, 0.55); synth(t, midi(chord[0] - 24), { dur: len * 5, type: 'sine', vol: 0.32 }); } // 808-style bass on the kicks
+        if (s === 4 || s === 12) snare(t, 0.2);
+        if (s % 2 === 0) hat(t, s % 4 ? 0.03 : 0.045);
+        if (s === 15 && Math.random() < 0.5) hat(t, 0.03);
+        if (s === 0 || s === 6) chord.forEach((n) => synth(t, midi(n), { dur: len * 3, type: 'triangle', vol: 0.045 })); // dusty keys
+        if (s === 11 && Math.random() < 0.5) synth(t, midi(chord[2] + 12), { dur: len * 2, type: 'triangle', vol: 0.05 });
+      },
+    },
+    party: {
+      name: 'Party', bpm: 120, swing: 0,
+      chords: [[53, 57, 60], [60, 64, 67], [55, 59, 62], [57, 60, 64]],
+      step(t, s, chord, len) {
+        if (s % 2 === 0) synth(t, midi(chord[0] - 12 + (s % 4 ? 12 : 0)), { dur: len * 1.4, type: 'sawtooth', vol: 0.05, cutoff: 1200 }); // bouncing octave bass
+        if (s === 2 || s === 5 || s === 10 || s === 13) chord.forEach((n) => synth(t, midi(n + 12), { dur: len * 1.2, vol: 0.03, cutoff: 3500 })); // brass-style stabs
+        if (s % 4 === 0) kick(t, 0.45);
+        if (s === 4 || s === 12) clap(t, 0.16);
+        if (s % 4 === 2) hat(t, 0.06, true);
+        if (s % 8 === 6) tone(t, 800, { dur: 0.06, type: 'square', vol: 0.03, bus: musicBus }); // cowbell
+        if (s === 14 && Math.random() < 0.3) synth(t, midi(chord[2] + 24), { dur: len * 2, type: 'square', vol: 0.03 });
+      },
+    },
+    dance: {
+      name: 'Dance', bpm: 124, swing: 0,
+      chords: [[57, 60, 64, 67], [53, 57, 60, 64], [60, 64, 67, 71], [55, 59, 62, 65]],
+      step(t, s, chord, len) {
+        if (s % 4 === 0) kick(t, 0.5); // four on the floor
+        if (s % 4 === 2) { hat(t, 0.07, true); synth(t, midi(chord[0] - 12), { dur: len * 1.5, type: 'sawtooth', vol: 0.06, cutoff: 700 }); } // offbeat hat + bass
+        if (s === 4 || s === 12) clap(t, 0.13);
+        if (s === 3 || s === 6 || s === 11) chord.forEach((n) => synth(t, midi(n), { dur: len * 1.3, type: 'square', vol: 0.025, cutoff: 2500 })); // piano-house chords
+        if (s % 2 === 1) hat(t, 0.02);
+      },
+    },
+    techno: {
+      name: 'Techno', bpm: 132, swing: 0,
+      chords: [[45], [45], [48], [43]],
+      step(t, s, chord, len) {
+        if (s % 4 === 0) kick(t, 0.55);
+        if (s === 4 || s === 12) clap(t, 0.11);
+        hat(t, s % 4 === 2 ? 0.06 : 0.025, s % 4 === 2);
+        // squelchy acid-style bassline with a sweeping filter
+        const pat = [0, 0, 12, 0, 3, 0, 15, 0, 0, 12, 0, 7, 0, 10, 12, 0];
+        if (pat[s] !== null && (s % 2 === 0 || Math.random() < 0.6)) {
+          synth(t, midi(chord[0] - 12 + pat[s]), { dur: len * 0.9, type: 'sawtooth', vol: 0.06, cutoff: 300 + Math.random() * 2600, cutoffEnd: 200, q: 9 });
+        }
+        if (s === 0 && Math.random() < 0.3) synth(t, midi(chord[0] + 12), { dur: len * 8, type: 'sawtooth', vol: 0.02, cutoff: 1500, cutoffEnd: 300 }); // pad sweep
+      },
+    },
+    meme: {
+      name: 'Meme', bpm: 150, swing: 0,
+      chords: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67]],
+      step(t, s, chord, len) {
+        // oom-pah bass and a silly kazoo tune
+        if (s % 4 === 0) synth(t, midi(chord[0] - 12), { dur: len * 1.5, type: 'triangle', vol: 0.3 });
+        if (s % 4 === 2) chord.forEach((n) => synth(t, midi(n), { dur: len, type: 'square', vol: 0.02 }));
+        const tune = [0, null, 2, 1, 0, null, 2, null, 1, 1, 0, null, 2, 1, 2, null];
+        if (tune[s] !== null) synth(t, midi(chord[tune[s]] + 12), { dur: len * 0.9, type: 'square', vol: 0.04, cutoff: 1800, vibrato: 0.02 });
+        if (s % 4 === 0) kick(t, 0.35);
+        if (s === 4 || s === 12) tone(t, 560, { dur: 0.05, type: 'square', vol: 0.04, bus: musicBus }); // cowbell
+        if (s === 14) tone(t, 900, { dur: 0.12, vol: 0.05, slideTo: 1600, bus: musicBus }); // slide whistle
+        if (s === 0 && Math.random() < 0.2) [0, 0.18, 0.36].forEach((d) => [58, 61, 65].forEach((n) => synth(t + d, midi(n + 12), { dur: 0.14, vol: 0.03, cutoff: 3000 }))); // party horn
       },
     },
   };

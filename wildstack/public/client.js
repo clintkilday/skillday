@@ -341,6 +341,13 @@
     { id: 'teal', name: 'Teal felt' },
     { id: 'slate', name: 'Slate' },
     { id: 'sunset', name: 'Sunset' },
+    { id: 'wood', name: 'Wooden table' },
+    { id: 'kitchen', name: 'Kitchen bench' },
+    { id: 'dining', name: 'Dining table' },
+    { id: 'desk', name: 'Computer desk' },
+    { id: 'dashboard', name: 'Car dashboard' },
+    { id: 'spaceship', name: 'Spaceship' },
+    { id: 'meme', name: 'Meme' },
   ];
 
   function applyStyle(deck, table) {
@@ -1387,7 +1394,7 @@
 
   /** Can the current player use this cosmetic? (free, or bought by a signed-in player) */
   function owns(kind, value) {
-    const free = catalog ? catalog.free[kind] || [] : kind === 'deck' ? ['wildstack', 'classic', 'neon', 'vintage', 'pastel', 'retro', 'noir', 'tropical', 'bold', 'ws-retro', 'ws-neo', 'ws-minimal', 'ws-woodblock'] : kind === 'table' ? ['emerald', 'walnut', 'midnight', 'crimson', 'ocean', 'teal', 'slate', 'sunset'] : kind === 'music' ? ['chill'] : [];
+    const free = catalog ? catalog.free[kind] || [] : kind === 'deck' ? ['wildstack', 'classic', 'neon', 'vintage', 'pastel', 'retro', 'noir', 'tropical', 'bold', 'ws-retro', 'ws-neo', 'ws-minimal', 'ws-woodblock'] : kind === 'table' ? ['emerald', 'walnut', 'midnight', 'crimson', 'ocean', 'teal', 'slate', 'sunset', 'wood'] : kind === 'music' ? ['chill'] : [];
     if (free.includes(value)) return true;
     if (!profile || !catalog) return false;
     return catalog.items.some((i) => i.kind === kind && i.value === value && profile.owned.includes(i.id));
