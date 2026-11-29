@@ -2,6 +2,10 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 1.7.0
+- New default deck: **Wildstack**. Bright blue (1–4), green (5–8) and red (9–12) cards with big outlined white numbers, a rainbow **WILD** card (shows "AS 5" on a build pile), and an orange **WILD STACK** card back.
+- Players who chose a different deck keep it. Everyone else switches to the new deck automatically.
+
 ## 1.6.0
 - Cards now look **like new** by default. **Well-loved** is an option you switch on in 🎨 Style.
 - Well-loved cards redesigned to look lightly used: rubbed corners, soft handling marks at the edges, faint scuffs, a little warmth and the occasional faint crease (no more coffee rings or folded corners)

@@ -158,10 +158,16 @@
     if (value === WILD) {
       c.classList.add('wild');
       const idx = opts.as ? String(opts.as) : '★';
-      c.appendChild(cornerEl(idx, opts.as ? '★' : ''));
+      const tl = cornerEl(idx, opts.as ? '★' : '');
+      const br = cornerEl(idx, opts.as ? '★' : '', true);
+      if (!opts.as) { tl.classList.add('wc'); br.classList.add('wc'); } // decks may print "WILD" in the corners
+      c.appendChild(tl);
       c.appendChild(el('span', 'pip', '★'));
-      c.appendChild(el('span', 'wild-label', opts.as ? `AS ${opts.as}` : 'WILD'));
-      c.appendChild(cornerEl(idx, opts.as ? '★' : '', true));
+      c.appendChild(el('span', 'wild-word', 'WILD')); // shown by decks with a lettered wild (e.g. Wildstack)
+      const label = el('span', 'wild-label', opts.as ? `AS ${opts.as}` : 'WILD');
+      if (opts.as) label.dataset.as = opts.as;
+      c.appendChild(label);
+      c.appendChild(br);
       c.setAttribute('aria-label', opts.as ? `Wild card, counting as ${opts.as}` : 'Wild card');
     } else {
       const g = group(value);
@@ -284,6 +290,7 @@
 
   // ---------- style picker ----------
   const DECKS = [
+    { id: 'wildstack', name: 'Wildstack' },
     { id: 'classic', name: 'Classic' },
     { id: 'neon', name: 'Neon' },
     { id: 'vintage', name: 'Vintage' },
@@ -330,7 +337,11 @@
       if (!unlocked) b.classList.add('locked');
       const it = itemFor('deck', d.id);
       b.append(pv, el('div', null, d.name + (unlocked || !it ? '' : ` · ⭐${it.price}`)));
-      b.onclick = () => (unlocked ? applyStyle(d.id, null) : openShop('deck'));
+      b.onclick = () => {
+        if (!unlocked) return openShop('deck');
+        store.set('ws-deck-chosen', '1');
+        applyStyle(d.id, null);
+      };
       dc.appendChild(b);
     }
     // Card condition: like new vs well-loved (worn)
@@ -1346,7 +1357,7 @@
 
   /** Can the current player use this cosmetic? (free, or bought by a signed-in player) */
   function owns(kind, value) {
-    const free = catalog ? catalog.free[kind] || [] : kind === 'deck' ? ['classic', 'neon', 'vintage', 'pastel', 'retro', 'noir', 'tropical', 'bold'] : kind === 'table' ? ['emerald', 'walnut', 'midnight', 'crimson', 'ocean', 'teal', 'slate', 'sunset'] : kind === 'music' ? ['chill'] : [];
+    const free = catalog ? catalog.free[kind] || [] : kind === 'deck' ? ['wildstack', 'classic', 'neon', 'vintage', 'pastel', 'retro', 'noir', 'tropical', 'bold'] : kind === 'table' ? ['emerald', 'walnut', 'midnight', 'crimson', 'ocean', 'teal', 'slate', 'sunset'] : kind === 'music' ? ['chill'] : [];
     if (free.includes(value)) return true;
     if (!profile || !catalog) return false;
     return catalog.items.some((i) => i.kind === kind && i.value === value && profile.owned.includes(i.id));
@@ -1359,7 +1370,7 @@
   function enforceOwnership() {
     if (!catalog) return;
     const d = document.body.dataset;
-    if (!owns('deck', d.deck)) applyStyle('classic', null);
+    if (!owns('deck', d.deck)) applyStyle('wildstack', null);
     if (!owns('table', d.table)) applyStyle(null, 'emerald');
     if (musicTrack() && !owns('music', musicTrack())) setMusic('chill', musicOn());
   }
@@ -1661,7 +1672,7 @@
       case 'emoji': return saveAvatar({ ...base, emoji: item.value, frame: a.frame });
       case 'bg': return saveAvatar({ ...base, bg: item.value, frame: a.frame });
       case 'frame': return setFrame(item.value);
-      case 'deck': applyStyle(item.value, null); break;
+      case 'deck': store.set('ws-deck-chosen', '1'); applyStyle(item.value, null); break;
       case 'table': applyStyle(null, item.value); break;
       case 'music': setMusic(item.value, true); break;
     }
@@ -1891,7 +1902,9 @@
     sendMsg({ type: 'rename', name: n });
     closeRename();
   });
-  applyStyle(store.get('ws-deck') || 'classic', store.get('ws-table') || 'emerald');
+  // Wildstack is the default deck. Older versions saved 'classic' automatically, so only keep a
+  // stored deck if the player actually chose it.
+  applyStyle(store.get('ws-deck-chosen') ? store.get('ws-deck') || 'wildstack' : 'wildstack', store.get('ws-table') || 'emerald');
   renderHero();
   $('styleBtn').onclick = () => {
     renderSettings();
