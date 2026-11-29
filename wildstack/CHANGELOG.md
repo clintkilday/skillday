@@ -2,6 +2,10 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 1.7.1
+- New app icon, Play Store feature banner and screenshots, all using the Wildstack deck
+- Fix: deck previews in the Style menu and shop always show their own design (Wildstack/Bold styling no longer leaks into other decks' previews)
+
 ## 1.7.0
 - New default deck: **Wildstack**. Bright blue (1–4), green (5–8) and red (9–12) cards with big outlined white numbers, a rainbow **WILD** card (shows "AS 5" on a build pile), and an orange **WILD STACK** card back.
 - Players who chose a different deck keep it. Everyone else switches to the new deck automatically.

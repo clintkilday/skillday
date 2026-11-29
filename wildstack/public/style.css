@@ -23,6 +23,43 @@
 }
 
 /* ---------------------------- Deck themes ---------------------------- */
+/* Every deck starts from the default card design; decks that need more set --d-* themselves.
+   (Resetting here stops a nested deck preview inheriting the page deck's settings.) */
+[data-deck] {
+  --d-as-bg: initial;
+  --d-back-c1: initial;
+  --d-back-c2: initial;
+  --d-back-frame-display: initial;
+  --d-back-l1: initial;
+  --d-back-l2: initial;
+  --d-back-mark-size: initial;
+  --d-back-rot: initial;
+  --d-back-stroke: initial;
+  --d-border-color: initial;
+  --d-border-k: initial;
+  --d-corner-sym: initial;
+  --d-high-bg: initial;
+  --d-high-dark: initial;
+  --d-low-bg: initial;
+  --d-low-dark: initial;
+  --d-mid-bg: initial;
+  --d-mid-dark: initial;
+  --d-oval: initial;
+  --d-pip-drop-k: initial;
+  --d-pip-size-k: initial;
+  --d-pip-stroke-k: initial;
+  --d-pip-weight: initial;
+  --d-wc-size: initial;
+  --d-wc-text: initial;
+  --d-wild-corner: initial;
+  --d-wild-corner-shadow: initial;
+  --d-wild-frame: initial;
+  --d-wild-label: initial;
+  --d-wild-star: initial;
+  --d-wild-word: initial;
+}
+
+
 [data-deck='classic'], :root {
   --card-face: linear-gradient(160deg, #fffdf7 0%, #f7f0e1 55%, #efe5cf 100%);
   --card-frame: rgba(160, 120, 40, 0.45);
@@ -167,21 +204,16 @@
     linear-gradient(118deg, transparent 0 38%, #11a394 38% 46%, #f0a71c 46% 54%, #7b52e0 54% 62%, transparent 62%),
     radial-gradient(circle at 50% 40%, #2b2f55, #171a33 80%);
   --back-frame: #ffffff; --back-ink: #ffffff;
+  /* deck hooks (see "Deck hooks" below) */
+  --d-border-k: 0.06; --d-border-color: #fff;
+  --d-low-bg: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0 5px, transparent 5px 13px), radial-gradient(ellipse at 30% 18%, rgba(255, 255, 255, 0.3), transparent 60%), linear-gradient(160deg, #8a63ef, #5d39c4);
+  --d-mid-bg: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0 5px, transparent 5px 13px), radial-gradient(ellipse at 30% 18%, rgba(255, 255, 255, 0.3), transparent 60%), linear-gradient(160deg, #19b5a5, #0b8076);
+  --d-high-bg: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0 5px, transparent 5px 13px), radial-gradient(ellipse at 30% 18%, rgba(255, 255, 255, 0.3), transparent 60%), linear-gradient(160deg, #f7b733, #d98a0b);
+  --d-low-dark: rgba(0, 0, 0, 0.18); --d-mid-dark: rgba(0, 0, 0, 0.18); --d-high-dark: rgba(0, 0, 0, 0.18);
+  --d-pip-size-k: 0.56; --d-pip-stroke-k: 0.012; --d-pip-weight: 900;
+  --d-corner-sym: none;
 }
-[data-deck='bold'] .card:not(.back):not(.empty):not(.wild) {
-  border: calc(var(--cw) * 0.06) solid #fff;
-  background:
-    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0 5px, transparent 5px 13px),
-    radial-gradient(ellipse at 30% 18%, rgba(255, 255, 255, 0.3), transparent 60%),
-    var(--bold-fill);
-}
-[data-deck='bold'] .card.v-low { --bold-fill: linear-gradient(160deg, #8a63ef, #5d39c4); }
-[data-deck='bold'] .card.v-mid { --bold-fill: linear-gradient(160deg, #19b5a5, #0b8076); }
-[data-deck='bold'] .card.v-high { --bold-fill: linear-gradient(160deg, #f7b733, #d98a0b); }
-[data-deck='bold'] .card .pip { font-weight: 900; font-size: calc(var(--cw) * 0.56); letter-spacing: -1px; -webkit-text-stroke: calc(var(--cw) * 0.012) rgba(0, 0, 0, 0.18); }
-[data-deck='bold'] .card .corner { font-weight: 900; }
-[data-deck='bold'] .card .corner i { display: none; }
-[data-deck='bold'] .card.wild { border: calc(var(--cw) * 0.06) solid #fff; }
+
 
 /* Wildstack (default): bright full-colour cards with big outlined white numbers, a rainbow WILD
    and an orange WILD STACK back. Blue 1-4, green 5-8, red 9-12. */
@@ -192,7 +224,7 @@
   --card-ink: #ffffff;
   --c-low: #ffffff; --c-mid: #ffffff; --c-high: #ffffff;
   --num-font: 'Outfit', system-ui, sans-serif;
-  --num-glow: none;
+  --num-glow: 0 3px 3px rgba(0, 0, 0, 0.22);
   --emblem-opacity: 0;
   --wild-face:
     linear-gradient(32deg,
@@ -202,87 +234,34 @@
     linear-gradient(160deg, transparent 0 80%, #1e3c8c 80% 82%, #ffd23f 82% 85%, #f2542d 85% 88%, #2f6fd6 88% 91%, #1e3c8c 91% 93%, transparent 93%),
     radial-gradient(ellipse at 50% 45%, #ffb43a 0%, #ff9411 50%, #f07400 100%);
   --back-frame: transparent; --back-ink: #ffd23f;
-}
-/* number cards: white border, colour panel, soft oval, subtle texture per colour */
-[data-deck='wildstack'] .card:not(.back):not(.empty) {
-  border: calc(var(--cw) * 0.065) solid #fff;
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.08),
-    var(--stack),
-    0 2px 3px rgba(0, 0, 0, 0.25),
-    0 10px 22px rgba(0, 0, 0, 0.3);
-}
-[data-deck='wildstack'] .card:not(.back):not(.empty):not(.wild) {
-  background:
+  /* deck hooks */
+  --d-border-k: 0.065; --d-border-color: #fff;
+  --d-oval: radial-gradient(ellipse 62% 44% at 50% 52%, rgba(255, 255, 255, 0.13) 0 98%, transparent 100%);
+  --d-low-bg:
     radial-gradient(ellipse 62% 44% at 50% 52%, rgba(255, 255, 255, 0.13) 0 98%, transparent 100%),
-    var(--ws-texture, none),
-    var(--ws-fill);
-  border-radius: var(--radius);
-}
-[data-deck='wildstack'] .card.v-low {
-  --ws-fill: linear-gradient(165deg, #3a7be0, #1f58c2);
-  --ws-dark: #163f95;
-  --ws-texture:
     radial-gradient(ellipse 9% 3% at 22% 24%, rgba(255, 255, 255, 0.12) 0 70%, transparent 72%),
     radial-gradient(ellipse 9% 3% at 78% 30%, rgba(255, 255, 255, 0.12) 0 70%, transparent 72%),
     radial-gradient(ellipse 9% 3% at 25% 78%, rgba(255, 255, 255, 0.12) 0 70%, transparent 72%),
-    radial-gradient(ellipse 9% 3% at 74% 74%, rgba(255, 255, 255, 0.12) 0 70%, transparent 72%);
+    radial-gradient(ellipse 9% 3% at 74% 74%, rgba(255, 255, 255, 0.12) 0 70%, transparent 72%),
+    linear-gradient(165deg, #3a7be0, #1f58c2);
+  --d-mid-bg:
+    radial-gradient(ellipse 62% 44% at 50% 52%, rgba(255, 255, 255, 0.13) 0 98%, transparent 100%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 6px),
+    linear-gradient(165deg, #3db35a, #23893c);
+  --d-high-bg:
+    radial-gradient(ellipse 62% 44% at 50% 52%, rgba(255, 255, 255, 0.13) 0 98%, transparent 100%),
+    linear-gradient(165deg, #ea4a3c, #c8281f);
+  --d-low-dark: #163f95; --d-mid-dark: #18662b; --d-high-dark: #941b15;
+  --d-pip-size-k: 0.56; --d-pip-stroke-k: 0.035; --d-pip-drop-k: 0.03; --d-pip-weight: 800;
+  --d-corner-sym: none;
+  --d-wild-star: none; --d-wild-word: flex; --d-wild-label: none; --d-wild-frame: transparent;
+  --d-as-bg: rgba(30, 60, 140, 0.85);
+  --d-wild-corner: #ffd23f; --d-wild-corner-shadow: 0 0 2px #1e3c8c, 0 1px 0 #1e3c8c, 1px 0 0 #1e3c8c, -1px 0 0 #1e3c8c, 0 -1px 0 #1e3c8c;
+  --d-wc-size: 0; --d-wc-text: 'WILD';
+  --d-back-frame-display: none; --d-back-mark-size: 0; --d-back-rot: -9deg;
+  --d-back-l1: 'WILD'; --d-back-l2: 'STACK'; --d-back-c1: #ffd23f; --d-back-c2: #ffffff; --d-back-stroke: #1e3c8c;
 }
-[data-deck='wildstack'] .card.v-mid {
-  --ws-fill: linear-gradient(165deg, #3db35a, #23893c);
-  --ws-dark: #18662b;
-  --ws-texture: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 6px);
-}
-[data-deck='wildstack'] .card.v-high {
-  --ws-fill: linear-gradient(165deg, #ea4a3c, #c8281f);
-  --ws-dark: #941b15;
-}
-/* big white numbers outlined in a darker shade of the card colour */
-[data-deck='wildstack'] .card:not(.wild) .pip {
-  color: #fff; font-weight: 800; font-size: calc(var(--cw) * 0.56); letter-spacing: -1px;
-  -webkit-text-stroke: calc(var(--cw) * 0.035) var(--ws-dark, #333); paint-order: stroke fill;
-  text-shadow: 0 calc(var(--cw) * 0.03) 0 var(--ws-dark, #333), 0 calc(var(--cw) * 0.05) calc(var(--cw) * 0.05) rgba(0, 0, 0, 0.25);
-}
-[data-deck='wildstack'] .card .corner { color: #fff; font-weight: 800; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25); }
-[data-deck='wildstack'] .card .corner i { display: none; }
-[data-deck='wildstack'] .card .corner.tl { top: 5px; left: 6px; }
-[data-deck='wildstack'] .card .corner.br { bottom: 5px; right: 6px; }
-/* WILD card: rainbow bands, big yellow lettering, "WILD" in the corners */
-[data-deck='wildstack'] .card.wild { background: var(--wild-face); border-radius: var(--radius); }
-[data-deck='wildstack'] .card.wild .pip { display: none; }
-[data-deck='wildstack'] .card.wild .wild-word {
-  display: flex; position: absolute; inset: 0; align-items: center; justify-content: center;
-  font: 800 calc(var(--cw) * 0.29) var(--ui-font); letter-spacing: 0.5px; color: #ffd23f;
-  -webkit-text-stroke: calc(var(--cw) * 0.03) #1e3c8c; paint-order: stroke fill;
-  text-shadow: 0 calc(var(--cw) * 0.03) 0 #1e3c8c; transform: rotate(-8deg);
-}
-[data-deck='wildstack'] .card.wild .wild-label { display: none; }
-[data-deck='wildstack'] .card.wild .wild-label[data-as] {
-  display: block; bottom: 9%; left: 50%; right: auto; transform: translateX(-50%); width: max-content;
-  background: rgba(30, 60, 140, 0.85); color: #fff; padding: 1px 6px; border-radius: 999px;
-  font-size: calc(var(--cw) * 0.12); letter-spacing: 0.5px; text-shadow: none;
-}
-[data-deck='wildstack'] .card .frame { display: none; }
-[data-deck='wildstack'] .card.wild .corner { color: #ffd23f; text-shadow: 0 0 2px #1e3c8c, 0 1px 0 #1e3c8c, 1px 0 0 #1e3c8c, -1px 0 0 #1e3c8c, 0 -1px 0 #1e3c8c; }
-[data-deck='wildstack'] .card.wild .corner.wc b { font-size: 0; }
-[data-deck='wildstack'] .card.wild .corner.wc b::after { content: 'WILD'; font-size: calc(var(--cw) * 0.135); font-weight: 800; letter-spacing: 0.3px; }
-[data-deck='wildstack'] .card.wild .corner.wc i { display: none; }
-/* back: orange with the WILD STACK logo */
-[data-deck='wildstack'] .card.back { border: calc(var(--cw) * 0.065) solid #fff; }
-[data-deck='wildstack'] .card.back .frame { display: none; }
-[data-deck='wildstack'] .card.back .back-mark {
-  font-size: 0; flex-direction: column; line-height: 0.92; transform: rotate(-9deg); opacity: 1;
-}
-[data-deck='wildstack'] .card.back .back-mark::before,
-[data-deck='wildstack'] .card.back .back-mark::after {
-  font: 800 calc(var(--cw) * 0.24) var(--ui-font); letter-spacing: 0.3px; paint-order: stroke fill;
-  -webkit-text-stroke: calc(var(--cw) * 0.03) #1e3c8c; text-shadow: 0 calc(var(--cw) * 0.025) 0 #1e3c8c;
-}
-[data-deck='wildstack'] .card.back .back-mark::before { content: 'WILD'; color: #ffd23f; }
-[data-deck='wildstack'] .card.back .back-mark::after { content: 'STACK'; color: #ffffff; font-size: calc(var(--cw) * 0.2); }
-/* small cards (opponents, previews) keep it simple */
-.opp [data-deck='wildstack'] .card.wild .wild-word, [data-deck='wildstack'] .opp .card.wild .wild-word { font-size: calc(var(--cw) * 0.24); }
-.wild-word { display: none; }
+
 
 /* ---------------------------- Table themes ---------------------------- */
 [data-table='emerald'], :root {
@@ -646,6 +625,49 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
   display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 30;
 }
 .overlay .panel { text-align: center; min-width: 260px; background: var(--glass-strong); }
+
+/* ============================ Deck hooks ============================
+   Decks restyle cards only through custom properties (--d-*), which each card inherits from its
+   nearest [data-deck] element. So a preview of one deck shown inside another deck's page (style
+   menu, shop) always looks like itself. Defaults below leave the classic card design unchanged. */
+.card:not(.empty) { border: calc(var(--cw) * var(--d-border-k, 0)) solid var(--d-border-color, transparent); }
+.card.v-low:not(.wild) { --grp-dark: var(--d-low-dark, transparent); background: var(--d-low-bg, var(--card-face)); }
+.card.v-mid:not(.wild) { --grp-dark: var(--d-mid-dark, transparent); background: var(--d-mid-bg, var(--card-face)); }
+.card.v-high:not(.wild) { --grp-dark: var(--d-high-dark, transparent); background: var(--d-high-bg, var(--card-face)); }
+.card:not(.wild) .pip {
+  font-size: calc(var(--cw) * var(--d-pip-size-k, 0.48));
+  font-weight: var(--d-pip-weight, 800);
+  -webkit-text-stroke: calc(var(--cw) * var(--d-pip-stroke-k, 0)) var(--grp-dark, transparent);
+  paint-order: stroke fill;
+}
+.card[class*='v-']:not(.wild) .pip { text-shadow: 0 calc(var(--cw) * var(--d-pip-drop-k, 0)) 0 var(--grp-dark, transparent), var(--num-glow, 0 0 0 transparent); }
+.card .corner i { display: var(--d-corner-sym, inline); }
+.card.wild .frame { border-color: var(--d-wild-frame, rgba(255, 255, 255, 0.7)); }
+.card.wild .pip { display: var(--d-wild-star, flex); }
+.card.wild .wild-word {
+  display: var(--d-wild-word, none); position: absolute; inset: 0; align-items: center; justify-content: center;
+  font: 800 calc(var(--cw) * 0.29) var(--ui-font); letter-spacing: 0.5px; color: #ffd23f;
+  -webkit-text-stroke: calc(var(--cw) * 0.03) #1e3c8c; paint-order: stroke fill;
+  text-shadow: 0 calc(var(--cw) * 0.03) 0 #1e3c8c; transform: rotate(-8deg);
+}
+.card.wild .wild-label { display: var(--d-wild-label, block); left: 50%; right: auto; transform: translateX(-50%); width: max-content; }
+.card.wild .wild-label[data-as] {
+  display: block; background: var(--d-as-bg, transparent); border-radius: 999px; padding: 1px 6px;
+}
+.card.wild .corner { color: var(--d-wild-corner, #fff); text-shadow: var(--d-wild-corner-shadow, 0 1px 2px rgba(0, 0, 0, 0.5)); }
+.card.wild .corner.wc b { font-size: var(--d-wc-size, inherit); }
+.card.wild .corner.wc b::after { content: var(--d-wc-text, none); font-size: calc(var(--cw) * 0.135); font-weight: 800; letter-spacing: 0.3px; }
+.card.wild .corner.wc i { display: var(--d-corner-sym, inline); }
+.card.back .frame { display: var(--d-back-frame-display, block); }
+.card.back .back-mark { font-size: calc(var(--cw) * 0.36); flex-direction: column; line-height: 0.92; }
+.card.back .back-mark { font-size: var(--d-back-mark-size, calc(var(--cw) * 0.36)); transform: rotate(var(--d-back-rot, 0deg)); }
+.card.back .back-mark::before, .card.back .back-mark::after {
+  font: 800 calc(var(--cw) * 0.24) var(--ui-font); letter-spacing: 0.3px; paint-order: stroke fill;
+  -webkit-text-stroke: calc(var(--cw) * 0.03) var(--d-back-stroke, transparent);
+  text-shadow: 0 calc(var(--cw) * 0.025) 0 var(--d-back-stroke, transparent);
+}
+.card.back .back-mark::before { content: var(--d-back-l1, none); color: var(--d-back-c1, #fff); }
+.card.back .back-mark::after { content: var(--d-back-l2, none); color: var(--d-back-c2, #fff); font-size: calc(var(--cw) * 0.2); }
 
 /* ============================ Card wear ============================
    "Well-loved" option (off by default). applyWear() in client.js adds .worn.wear-1 (lightly handled)
