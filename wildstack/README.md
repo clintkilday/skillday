@@ -11,6 +11,8 @@ npm start          # http://localhost:3000  (set PORT to change)
 npm test
 ```
 
+Want it on Google Play? See **[ANDROID.md](ANDROID.md)**.
+
 To play with friends on other machines, deploy it with Docker. **[DEPLOY.md](DEPLOY.md)** has a one-command install for a Debian server behind Nginx Proxy Manager. Any host that runs Node 18+ or Docker and supports WebSockets will also work.
 
 ## Inviting players

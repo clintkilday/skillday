@@ -8,3 +8,5 @@ deploy
 Dockerfile
 docker-compose.yml
 .env
+store-assets
+ANDROID.md

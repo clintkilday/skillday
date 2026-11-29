@@ -322,6 +322,27 @@ function handle(ws, msg) {
       me.chatTimes.push(now);
       return postChat(ctxRoom, me, text);
     }
+    case 'report': {
+      // Report a chat message for review. Saved to DATA_DIR/reports.jsonl.
+      if (!me) return err('You are not in a game.');
+      const now = Date.now();
+      me.reportTimes = (me.reportTimes || []).filter((t) => now - t < 60_000);
+      if (me.reportTimes.length >= 10) return err('Too many reports. Try again in a minute.');
+      me.reportTimes.push(now);
+      const m = ctxRoom.chat.find((x) => x.id === msg.messageId);
+      if (!m) return err('That message is no longer available to report.');
+      const reportedMember = ctxRoom.members.find((x) => x.id === m.from);
+      const account = (id) => (id && store.getUser(id) ? store.getUser(id).username : null);
+      store.appendReport({
+        at: new Date(now).toISOString(),
+        room: ctxRoom.code,
+        reason: String(msg.reason || '').slice(0, 200),
+        reporter: { name: me.name, account: account(me.accountId) },
+        reported: { name: m.name, account: account(reportedMember && reportedMember.accountId) },
+        text: m.text,
+      });
+      return send(ws, { type: 'reported', messageId: m.id });
+    }
     case 'avatar': {
       // A guest changed their built avatar (signed-in players change it via the profile API).
       if (!me) return;
@@ -487,6 +508,9 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json',
+  '.woff2': 'font/woff2',
+  '.json': 'application/json',
 };
 
 /** When a profile changes (avatar/name via the API), refresh it at any table that player sits at. */
@@ -503,19 +527,71 @@ function onProfileChange(user) {
   }
 }
 
+/** A signed-in player deleted their account: anyone seated with it carries on as a guest. */
+function onAccountDeleted(userId) {
+  for (const room of rooms.values()) {
+    for (const m of room.members) {
+      if (m.accountId !== userId) continue;
+      m.accountId = null;
+      if (m.avatar && m.avatar.type === 'image') m.avatar = DEFAULT_AVATAR;
+      if (m.ws) m.ws.userId = null;
+    }
+    broadcastRoom(room);
+  }
+}
+
+// ---------- Android app (Trusted Web Activity) & policy pages ----------
+// ANDROID_PACKAGE=com.example.wildstack  ANDROID_SHA256=AA:BB:...,CC:DD:...  (comma-separated)
+function assetLinks() {
+  const pkg = (process.env.ANDROID_PACKAGE || '').trim();
+  const fps = (process.env.ANDROID_SHA256 || '').split(',').map((x) => x.trim().toUpperCase()).filter(Boolean);
+  if (!pkg || !fps.length) return [];
+  return [{
+    relation: ['delegate_permission/common.handle_all_urls'],
+    target: { namespace: 'android_app', package_name: pkg, sha256_cert_fingerprints: fps },
+  }];
+}
+
+function escHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+/** Policy pages are templates with {{CONTACT}} filled from the CONTACT_EMAIL setting. */
+function servePolicyPage(res, file) {
+  fs.readFile(path.join(PUBLIC_DIR, file), 'utf8', (e, html) => {
+    if (e) {
+      res.writeHead(404);
+      return res.end();
+    }
+    const email = (process.env.CONTACT_EMAIL || '').trim();
+    const contact = email
+      ? `<a href="mailto:${escHtml(email)}">${escHtml(email)}</a>`
+      : '<em>the contact email listed on the app\'s Google Play page</em>';
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(html.replaceAll('{{CONTACT}}', contact));
+  });
+}
+
 const AVATAR_RE = /^\/avatars\/([0-9a-f-]{36})\.jpg$/;
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   if (url.pathname.startsWith('/api/')) {
-    handleApi(req, res, store, { onProfileChange }).catch((e) => {
+    handleApi(req, res, store, { onProfileChange, onAccountDeleted }).catch((e) => {
       console.error(e);
       if (!res.headersSent) res.writeHead(500);
       res.end();
     });
     return;
   }
+  if (url.pathname === '/.well-known/assetlinks.json') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' });
+    return res.end(JSON.stringify(assetLinks(), null, 2));
+  }
+  if (url.pathname === '/privacy' || url.pathname === '/privacy.html') return servePolicyPage(res, 'privacy.html');
+  if (url.pathname === '/delete-account' || url.pathname === '/delete-account.html') return servePolicyPage(res, 'delete-account.html');
+  if (url.pathname === '/sw.js') res.setHeader('Cache-Control', 'no-cache');
   const av = AVATAR_RE.exec(url.pathname);
   if (av) {
     return fs.readFile(store.avatarPath(av[1]), (e, data) => {

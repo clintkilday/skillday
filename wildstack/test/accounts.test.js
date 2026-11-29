@@ -276,3 +276,86 @@ test('client IP: ignores X-Forwarded-For unless TRUST_PROXY=1, then uses the pro
   assert.strictEqual(clientIp(req), '203.0.113.9');
   delete process.env.TRUST_PROXY;
 });
+
+test('Android/Play support: manifest, asset links, policy pages, account deletion, chat reports', async () => {
+  await new Promise((r) => server.listen(0, r));
+  const port = server.address().port;
+  const base = `http://localhost:${port}`;
+  const post = async (p, body, token) => {
+    const res = await fetch(base + p, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+      body: JSON.stringify(body),
+    });
+    return { status: res.status, body: await res.json() };
+  };
+  try {
+    // Installable web app
+    const man = await fetch(base + '/manifest.webmanifest');
+    assert.strictEqual(man.headers.get('content-type'), 'application/manifest+json');
+    const mj = await man.json();
+    assert.strictEqual(mj.display, 'standalone');
+    assert.ok(mj.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'));
+    for (const i of mj.icons) assert.strictEqual((await fetch(base + i.src)).status, 200, i.src);
+    assert.strictEqual((await fetch(base + '/sw.js')).headers.get('cache-control'), 'no-cache');
+    assert.strictEqual((await fetch(base + '/offline.html')).status, 200);
+    assert.strictEqual((await fetch(base + '/fonts/fonts.css')).status, 200);
+
+    // Digital Asset Links: empty until configured, then reflects the env settings
+    delete process.env.ANDROID_PACKAGE;
+    assert.deepStrictEqual(await (await fetch(base + '/.well-known/assetlinks.json')).json(), []);
+    process.env.ANDROID_PACKAGE = 'com.example.wildstack';
+    process.env.ANDROID_SHA256 = 'aa:bb:cc, DD:EE:FF';
+    const links = await (await fetch(base + '/.well-known/assetlinks.json')).json();
+    assert.strictEqual(links[0].target.package_name, 'com.example.wildstack');
+    assert.deepStrictEqual(links[0].target.sha256_cert_fingerprints, ['AA:BB:CC', 'DD:EE:FF']);
+    assert.deepStrictEqual(links[0].relation, ['delegate_permission/common.handle_all_urls']);
+    delete process.env.ANDROID_PACKAGE;
+    delete process.env.ANDROID_SHA256;
+
+    // Policy pages fill in the contact email, safely escaped
+    process.env.CONTACT_EMAIL = 'help@example.com<script>';
+    const priv = await (await fetch(base + '/privacy')).text();
+    assert.ok(priv.includes('help@example.com&lt;script&gt;'));
+    assert.ok(!priv.includes('{{CONTACT}}') && !priv.includes('<script>'));
+    delete process.env.CONTACT_EMAIL;
+    const del = await (await fetch(base + '/delete-account')).text();
+    assert.match(del, /Delete account/);
+    assert.ok(!del.includes('{{CONTACT}}'));
+
+    // Account deletion needs the right password and removes everything
+    // (created directly: an earlier test deliberately trips the per-IP sign-up limit)
+    const token = store.createSession(store.register('leaver', 'goodbye1').id);
+    assert.strictEqual((await post('/api/delete-account', { password: 'wrong' }, token)).status, 400);
+    assert.strictEqual((await post('/api/delete-account', { password: 'goodbye1' }, token)).status, 200);
+    assert.strictEqual(store.findByUsername('leaver'), null);
+    assert.strictEqual((await fetch(base + '/api/me', { headers: { Authorization: 'Bearer ' + token } })).status, 401);
+    assert.throws(() => store.login('leaver', 'goodbye1'), /Wrong username or password/);
+
+    // Reporting a chat message saves it for review
+    const a = client(port);
+    const b = client(port);
+    await Promise.all([a.open(), b.open()]);
+    a.send({ type: 'create', name: 'Reporter' });
+    const ja = await a.next((m) => m.type === 'joined');
+    b.send({ type: 'join', code: ja.code, name: 'Rude' });
+    await b.next((m) => m.type === 'joined');
+    b.send({ type: 'chat', text: 'something nasty' });
+    const msg = await a.next((m) => m.type === 'chat');
+    a.send({ type: 'report', messageId: msg.message.id, reason: 'insult' });
+    await a.next((m) => m.type === 'reported');
+    const reports = fs.readFileSync(path.join(DATA_DIR, 'reports.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+    const r = reports[reports.length - 1];
+    assert.strictEqual(r.text, 'something nasty');
+    assert.strictEqual(r.reported.name, 'Rude');
+    assert.strictEqual(r.reporter.name, 'Reporter');
+    assert.strictEqual(r.reason, 'insult');
+    a.send({ type: 'report', messageId: 'nope' });
+    assert.match((await a.next((m) => m.type === 'error')).error, /no longer available/);
+    [a, b].forEach((c) => c.ws.close());
+  } finally {
+    for (const c of wss.clients) c.terminate();
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  }
+});

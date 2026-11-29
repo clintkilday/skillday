@@ -199,6 +199,23 @@ class Store {
   }
 
   // ---------- stats ----------
+  /** Permanently delete an account: profile, stats, points, purchases, sessions and photo. */
+  deleteUser(userId, password) {
+    const user = this.getUser(userId);
+    if (!user || !Store.verifyPassword(String(password || ''), user.salt, user.passHash)) {
+      throw new Error('That password is wrong.');
+    }
+    this.deleteAvatarImage(userId);
+    for (const [k, sess] of Object.entries(this.data.sessions)) if (sess.userId === userId) delete this.data.sessions[k];
+    delete this.data.users[userId];
+    this.save();
+  }
+
+  // ---------- chat reports ----------
+  appendReport(report) {
+    fs.appendFileSync(path.join(this.dir, 'reports.jsonl'), JSON.stringify(report) + '\n');
+  }
+
   // ---------- points & shop ----------
   addPoints(userId, n) {
     const user = this.getUser(userId);

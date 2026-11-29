@@ -81,6 +81,9 @@
       case 'chat':
         onChat(msg.message);
         break;
+      case 'reported':
+        toast('Thanks: that message has been reported for review.', 'info');
+        break;
       case 'reward':
         lastReward = { roundKey: state ? state.room.code + ':' + state.room.round : null, points: msg.points, tutorialBonus: msg.tutorialBonus };
         if (msg.profile) setProfile(msg.profile);
@@ -802,6 +805,7 @@
     $('profileBox').classList.toggle('hidden', !profile);
     $('passwordBox').classList.toggle('hidden', !profile);
     $('logoutBtn').classList.toggle('hidden', !profile);
+    $('deleteBox').classList.toggle('hidden', !profile);
     $('guestAvatarNote').classList.toggle('hidden', !!profile);
     $('accountTitle').textContent = profile ? 'Your profile' : 'Sign in or play as a guest';
     $('photoLabel').classList.toggle('hidden', !profile);
@@ -970,6 +974,23 @@
     } catch (err) {
       $('pwError').textContent = err.message;
       $('pwError').classList.remove('hidden');
+    }
+  });
+  $('deleteForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('deleteError').classList.add('hidden');
+    if (!confirm('Permanently delete your account? This cannot be undone.')) return;
+    try {
+      await api('/api/delete-account', { password: $('deletePass').value });
+      $('deletePass').value = '';
+      store.del('ws-session');
+      setProfile(null);
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'auth', session: null }));
+      closeAccount();
+      toast('Your account has been deleted.', 'info');
+    } catch (err) {
+      $('deleteError').textContent = err.message;
+      $('deleteError').classList.remove('hidden');
     }
   });
   $('logoutBtn').onclick = async () => {
@@ -1396,11 +1417,43 @@
     list.innerHTML = '';
     if (!chatMessages.length) list.appendChild(el('li', 'chat-empty', 'No messages yet. Say hi! 👋'));
     for (const m of chatMessages) {
-      const li = el('li', m.from === me.playerId ? 'mine' : '');
+      if (muted.has(m.from)) continue;
+      const mine = m.from === me.playerId;
+      const li = el('li', mine ? 'mine' : '');
       const bubble = el('div', 'chat-bubble');
-      bubble.append(el('b', null, m.from === me.playerId ? 'You' : m.name), el('span', null, m.text));
+      bubble.append(el('b', null, mine ? 'You' : m.name), el('span', null, m.text));
+      if (!mine && !m.bot) {
+        // Mute / report: required for games with player chat.
+        const more = el('button', 'msg-menu-btn', '⋯');
+        more.title = 'Mute or report';
+        more.setAttribute('aria-label', `Options for ${m.name}'s message`);
+        more.onclick = () => {
+          if (bubble.querySelector('.msg-menu')) return bubble.querySelector('.msg-menu').remove();
+          const menu = el('div', 'msg-menu');
+          const mute = el('button', null, `🔇 Mute ${m.name}`);
+          mute.onclick = () => muteMember(m.from, m.name);
+          const report = el('button', null, '🚩 Report message');
+          report.onclick = () => {
+            const reason = prompt('What is wrong with this message? (optional)', '') ;
+            if (reason === null) return;
+            sendMsg({ type: 'report', messageId: m.id, reason });
+            menu.remove();
+          };
+          menu.append(mute, report);
+          bubble.appendChild(menu);
+        };
+        bubble.appendChild(more);
+      }
       li.append(avatarEl(m.avatar), bubble);
       list.appendChild(li);
+    }
+    const bar = $('mutedBar');
+    bar.classList.toggle('hidden', muted.size === 0);
+    if (muted.size) {
+      bar.replaceChildren(el('span', null, `You muted ${muted.size} player${muted.size === 1 ? '' : 's'}.`));
+      const un = el('button', null, 'Unmute all');
+      un.onclick = () => { muted.clear(); saveMuted(); renderChat(); };
+      bar.appendChild(un);
     }
     list.scrollTop = list.scrollHeight;
     $('chatBadge').textContent = unread > 9 ? '9+' : String(unread);
@@ -1414,9 +1467,21 @@
       setTimeout(() => $('chatInput').focus(), 50);
     }
   }
+  // Muted players (by seat id, remembered on this device).
+  const muted = new Set((() => { try { return JSON.parse(store.get('ws-muted') || '[]'); } catch { return []; } })());
+  function saveMuted() { store.set('ws-muted', JSON.stringify([...muted].slice(-100))); }
+  function muteMember(id, name) {
+    muted.add(id);
+    saveMuted();
+    document.querySelector(`.opp[data-id="${CSS.escape(id)}"] .speech`)?.remove();
+    toast(`${name} is muted. You won't see their messages.`, 'info');
+    renderChat();
+  }
+
   function onChat(m) {
     chatMessages.push(m);
     if (chatMessages.length > 50) chatMessages.shift();
+    if (muted.has(m.from)) return;
     if (m.from !== me.playerId) {
       if (!chatOpen()) unread++;
       sfx('chat');
@@ -1579,6 +1644,17 @@
       const { profile: p } = await api('/api/profile', { frame: frame || null });
       setProfile(p);
     } catch (e) { toast(e.message); }
+  }
+
+  // Expose the header height to CSS (it wraps to two rows on phones).
+  const setHeaderVar = () => document.documentElement.style.setProperty('--hdr', document.querySelector('.topbar').offsetHeight + 'px');
+  window.addEventListener('resize', setHeaderVar);
+  new ResizeObserver(setHeaderVar).observe(document.querySelector('.topbar'));
+  setHeaderVar();
+
+  // ---------- installable app (service worker) ----------
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
   }
 
   // ---------- wire up controls ----------

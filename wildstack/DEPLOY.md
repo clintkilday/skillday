@@ -66,6 +66,16 @@ The container trusts the `X-Forwarded-For` header from the proxy (`TRUST_PROXY=1
 
 **If your domain is proxied through Cloudflare (orange cloud):** every visitor arrives from a Cloudflare IP. The game still works, but rate limiting groups visitors by Cloudflare edge. That's harmless, but you can enable NPM's real-IP handling for Cloudflare if you prefer.
 
+## Optional settings (`/opt/skillday/wildstack/.env`)
+
+| Setting | Purpose |
+|---|---|
+| `WILDSTACK_PORT` | Host port NPM forwards to (default 3000) |
+| `CONTACT_EMAIL` | Contact shown on `/privacy` and `/delete-account` (needed for Google Play) |
+| `ANDROID_PACKAGE`, `ANDROID_SHA256` | Android app verification. See [ANDROID.md](ANDROID.md) |
+
+After editing `.env`, run `sudo docker compose up -d` in that folder.
+
 ## 5. Updating
 
 Run the same install command again. It downloads the latest code and rebuilds, and accounts are kept. Running games are interrupted, so update when nobody is playing.

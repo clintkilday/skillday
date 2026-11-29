@@ -694,7 +694,24 @@ body.has-coach .chat-panel { bottom: 316px; }
 .speech::after { content: ''; position: absolute; left: 50%; top: -6px; transform: translateX(-50%); border: 6px solid transparent; border-top: 0; border-bottom-color: #fff; }
 @keyframes speechIn { from { opacity: 0; transform: translate(-50%, 80%); } }
 
+/* chat moderation */
+.chat-bubble { position: relative; }
+.msg-menu-btn { position: absolute; top: 2px; right: 4px; background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 1rem; line-height: 1; padding: 2px 4px; opacity: 0.7; }
+.chat-list li:not(.mine) .chat-bubble { padding-right: 26px; }
+.msg-menu { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.msg-menu button { background: rgba(0, 0, 0, 0.35); border: 1px solid var(--glass-line); color: var(--ink); border-radius: 8px; padding: 4px 8px; font: 600 0.78rem var(--ui-font); cursor: pointer; }
+.muted-bar { font-size: 0.8rem; color: var(--muted); padding: 6px 14px; border-bottom: 1px solid var(--glass-line); display: flex; justify-content: space-between; gap: 8px; }
+.muted-bar button { background: none; border: 0; color: var(--accent); cursor: pointer; font: 600 0.8rem var(--ui-font); }
+.small-print a, .doc a { color: var(--accent); }
+.danger-zone { margin-top: 16px; }
+.danger-zone summary { cursor: pointer; color: #ff9a9a; }
+.btn.danger { background: linear-gradient(180deg, #e0525b, #b8333a); border-color: #ff8a8a; }
+
 /* ============================ Celebration ============================ */
+/* The round-end screen sits below the header so points, shop, sound and style stay usable. */
+#winner.overlay { z-index: 4; padding-top: calc(var(--hdr, 64px) + 12px); align-items: flex-start; overflow-y: auto; }
+#winner .round-end { margin: auto 0; max-height: none; }
+.topbar { z-index: 6; }
 .celebrate { position: relative; height: 120px; margin: -6px 0 4px; }
 .crown-wrap { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
 .crown { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 16px rgba(255, 204, 51, 0.6)); animation: crownDrop 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.3) both, crownFloat 3s ease-in-out 0.9s infinite; z-index: 2; }
@@ -903,7 +920,7 @@ body.has-coach .chat-panel { bottom: 316px; }
   .me .discard { min-height: 130px; }
   .hand { padding: 12px 6px 0; }
   .hand .card { margin: 0 -2px; }
-  .topbar { padding: 8px 12px; position: static; }
+  .topbar { padding: 8px 12px; position: relative; }
   .logo { font-size: 1.3rem; }
   .wide-only { display: none; }
   .narrow-only { display: inline; }

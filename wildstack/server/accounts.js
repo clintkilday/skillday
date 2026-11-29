@@ -166,6 +166,13 @@ async function handleApi(req, res, store, hooks = {}) {
         hooks.onProfileChange?.(updated);
         return json(res, 200, { profile: publicProfile(updated) });
       }
+      case 'POST /api/delete-account': {
+        if (rateLimited('delete:' + user.id, 5)) return json(res, 429, { error: 'Too many attempts. Wait a minute and try again.' });
+        const { password } = await readJson(req);
+        store.deleteUser(user.id, password);
+        hooks.onAccountDeleted?.(user.id);
+        return json(res, 200, { ok: true });
+      }
       case 'POST /api/buy': {
         const { itemId } = await readJson(req);
         const updated = store.buy(user.id, String(itemId || ''));

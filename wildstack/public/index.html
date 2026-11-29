@@ -4,9 +4,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Wildstack</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Orbitron:wght@700;800&family=Playfair+Display:wght@700;800&display=swap" />
+  <meta name="description" content="A multiplayer stockpile card game. Play friends with an invite code, or practise against computer players." />
+  <meta name="theme-color" content="#13241c" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/fonts/fonts.css" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body data-deck="classic" data-table="emerald">
@@ -74,6 +77,7 @@
         <li>End your turn by putting one hand card on one of your 4 <b>discard piles</b>.</li>
       </ul>
       <p class="muted">Click a card to pick it up, then click where it goes. Press Esc to cancel.</p>
+      <p class="muted small-print"><a href="/privacy" target="_blank" rel="noopener">Privacy policy</a></p>
     </section>
   </main>
 
@@ -310,6 +314,16 @@
         </form>
       </details>
       <button id="logoutBtn" class="btn ghost hidden">Sign out</button>
+      <details id="deleteBox" class="hidden danger-zone">
+        <summary>Delete account</summary>
+        <form id="deleteForm">
+          <p class="muted">This permanently deletes your account, stats, points, unlocked items and photo. It can't be undone.</p>
+          <label>Confirm with your password <input id="deletePass" type="password" autocomplete="current-password" required /></label>
+          <p id="deleteError" class="form-error hidden"></p>
+          <button type="submit" class="btn danger">Delete my account</button>
+        </form>
+      </details>
+      <p class="muted small-print"><a href="/privacy" target="_blank" rel="noopener">Privacy policy</a> · <a href="/delete-account" target="_blank" rel="noopener">Account deletion</a></p>
     </div>
   </div>
 
@@ -323,6 +337,7 @@
   <button id="chatFab" class="chat-fab hidden" aria-label="Open chat" title="Chat">💬<span id="chatBadge" class="chat-badge hidden">0</span></button>
   <section id="chatPanel" class="chat-panel hidden" aria-label="Chat">
     <div class="chat-head"><b>Table chat</b><button id="chatClose" class="coach-icon" aria-label="Close chat">×</button></div>
+    <div id="mutedBar" class="muted-bar hidden"></div>
     <ol id="chatList" class="chat-list"></ol>
     <form id="chatForm" class="chat-form" autocomplete="off">
       <input id="chatInput" maxlength="200" placeholder="Say something nice…" aria-label="Chat message" />

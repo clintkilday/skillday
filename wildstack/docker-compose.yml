@@ -14,6 +14,11 @@ services:
       # Use the visitor's real IP (from X-Forwarded-For) for sign-in rate limiting.
       # Only safe because players reach the game through the proxy.
       TRUST_PROXY: "1"
+      # Android app (Trusted Web Activity) verification, see ANDROID.md. Set these in .env.
+      ANDROID_PACKAGE: "${ANDROID_PACKAGE:-}"
+      ANDROID_SHA256: "${ANDROID_SHA256:-}"
+      # Shown on the privacy policy and account-deletion pages.
+      CONTACT_EMAIL: "${CONTACT_EMAIL:-}"
     volumes:
       - wildstack-data:/data
     stop_grace_period: 10s
