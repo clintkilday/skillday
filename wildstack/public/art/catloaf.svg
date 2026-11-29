@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Cat loaf">
+  <defs>
+    <linearGradient id="crust" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d4893a"/>
+      <stop offset="0.55" stop-color="#e9a95a"/>
+      <stop offset="1" stop-color="#f3c98a"/>
+    </linearGradient>
+    <linearGradient id="crumb" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbe3b8"/>
+      <stop offset="1" stop-color="#f2cf92"/>
+    </linearGradient>
+    <radialGradient id="shine" cx="0.35" cy="0.25" r="0.6">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- shadow -->
+  <ellipse cx="64" cy="108" rx="44" ry="7" fill="#000" opacity="0.18"/>
+  <!-- ears -->
+  <path d="M30 50 L36 22 L54 40 Z" fill="#c97a2c" stroke="#8a4d16" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M98 50 L92 22 L74 40 Z" fill="#c97a2c" stroke="#8a4d16" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M36 44 L39 30 L48 40 Z" fill="#f4a3a8"/>
+  <path d="M92 44 L89 30 L80 40 Z" fill="#f4a3a8"/>
+  <!-- loaf body: domed bread top with straight sides -->
+  <path d="M18 70 C18 44 36 34 64 34 C92 34 110 44 110 70 L110 98 C110 104 106 106 100 106 L28 106 C22 106 18 104 18 98 Z"
+        fill="url(#crust)" stroke="#8a4d16" stroke-width="3" stroke-linejoin="round"/>
+  <!-- bread scoring = tabby stripes -->
+  <path d="M46 40 C48 46 48 50 46 54" stroke="#a9611f" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <path d="M64 37 C66 44 66 48 64 53" stroke="#a9611f" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <path d="M82 40 C80 46 80 50 82 54" stroke="#a9611f" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <!-- crumb face panel -->
+  <path d="M30 70 C30 60 44 56 64 56 C84 56 98 60 98 70 L98 94 C98 98 95 100 91 100 L37 100 C33 100 30 98 30 94 Z" fill="url(#crumb)"/>
+  <!-- happy closed eyes -->
+  <path d="M44 74 Q50 68 56 74" stroke="#4a2a12" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <path d="M72 74 Q78 68 84 74" stroke="#4a2a12" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <!-- cheeks -->
+  <ellipse cx="42" cy="84" rx="6" ry="4" fill="#f4a3a8" opacity="0.75"/>
+  <ellipse cx="86" cy="84" rx="6" ry="4" fill="#f4a3a8" opacity="0.75"/>
+  <!-- nose + mouth -->
+  <path d="M60 80 L68 80 L64 85 Z" fill="#e7727c" stroke="#b24f59" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M64 85 Q60 91 56 88 M64 85 Q68 91 72 88" stroke="#4a2a12" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <!-- whiskers -->
+  <g stroke="#8a4d16" stroke-width="2" stroke-linecap="round">
+    <path d="M38 80 L22 77"/><path d="M38 85 L22 87"/>
+    <path d="M90 80 L106 77"/><path d="M90 85 L106 87"/>
+  </g>
+  <!-- tucked paws -->
+  <ellipse cx="50" cy="104" rx="9" ry="5" fill="#fbe3b8" stroke="#8a4d16" stroke-width="2.5"/>
+  <ellipse cx="78" cy="104" rx="9" ry="5" fill="#fbe3b8" stroke="#8a4d16" stroke-width="2.5"/>
+  <!-- glaze shine -->
+  <path d="M18 70 C18 44 36 34 64 34 C92 34 110 44 110 70 Z" fill="url(#shine)"/>
+</svg>

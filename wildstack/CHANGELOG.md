@@ -2,6 +2,10 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 1.4.0
+- Worn cards: some cards are scuffed, creased, faded, coffee-stained or dog-eared, the way a well-loved deck looks. Each card keeps its look while it stays in place. Switch it off in 🎨 Style → Cards.
+- New free avatars: a custom-drawn 🍞🐱 cat-loaf, 🐰 bunny, 🧟 zombie, 🚗 car and 💲 dollar sign
+
 ## 1.3.0
 - Clearer table: the build piles sit on a lighter, gold-rimmed panel with readable "next" labels and a "1 / start here" hint on empty piles; other players' areas use cool slate panels; your area has a warm tint and a "You" tag
 - New free avatars: 🍞 bread, 🥐 croissant, 🧀 cheese, 🐧 penguin, 🦉 owl, 🐢 turtle, 🐝 bee, 🌵 cactus

@@ -111,7 +111,12 @@
     function av(a) {
       const d = el('span', 'av');
       if (a && a.type === 'image' && a.url) { const i = document.createElement('img'); i.src = a.url; i.alt = ''; d.appendChild(i); }
-      else { if (a && /^#/.test(a.bg || '')) d.style.background = a.bg; d.textContent = (a && a.emoji) || '🙂'; }
+      else {
+        if (a && /^#/.test(a.bg || '')) d.style.background = a.bg;
+        const m = /^art:([a-z]+)$/.exec((a && a.emoji) || '');
+        if (m) { const i = document.createElement('img'); i.src = `/art/${m[1]}.svg`; i.alt = m[1]; i.style.width = '82%'; i.style.height = '82%'; i.style.objectFit = 'contain'; d.appendChild(i); }
+        else d.textContent = (a && a.emoji) || '🙂';
+      }
       return d;
     }
     function ago(iso) {

@@ -58,6 +58,8 @@ test('avatar validation: free items for everyone, shop items only when owned', (
   assert.deepStrictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: '#FF8FD1' }), { type: 'emoji', emoji: '🦊', bg: '#ff8fd1' });
   assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '<img>', bg: '#ff0000' }), null);
   assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🍞', bg: '#ffd93d' }).emoji, '🍞', 'bread is a free avatar');
+  for (const e of ['art:catloaf', '🐰', '🧟', '🚗', '💲']) assert.ok(cleanAvatar({ type: 'emoji', emoji: e, bg: '#ffd93d' }), e);
+  assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: 'art:../../etc', bg: '#ffd93d' }), null, 'unknown art rejected');
   assert.strictEqual(cleanAvatar({ type: 'image', url: 'http://evil' }), null, 'photos only via upload');
   assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: 'red;x' }).bg, '#4d96ff');
   // shop items

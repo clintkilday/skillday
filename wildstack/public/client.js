@@ -172,7 +172,37 @@
       c.appendChild(cornerEl(value, EMBLEM[g], true));
       c.setAttribute('aria-label', `Card ${value}`);
     }
+    if (opts.seed) applyWear(c, opts.seed);
     return c;
+  }
+
+  // ---------- card wear ----------
+  // Each card gets a stable look from a "seed" describing where it sits (table, pile, position),
+  // so it doesn't change every time the screen updates. Most cards are crisp; some are scuffed,
+  // a few are properly worn (creases, yellowed edges, coffee rings, dog-eared corners).
+  function hashStr(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function applyWear(c, seed) {
+    if (store.get('ws-wear') === 'off') return;
+    const h = hashStr((state ? state.room.code : '') + '|' + seed);
+    const r = (h % 1000) / 1000;
+    const level = r < 0.45 ? 0 : r < 0.75 ? 1 : r < 0.93 ? 2 : 3;
+    if (!level) return;
+    c.classList.add('worn', 'wear-' + level);
+    const rnd = (k) => ((h >>> k) % 100) / 100;
+    c.style.setProperty('--crease-angle', Math.round(20 + rnd(3) * 140) + 'deg');
+    c.style.setProperty('--crease-pos', Math.round(30 + rnd(7) * 40) + '%');
+    c.style.setProperty('--stain-x', Math.round(15 + rnd(11) * 70) + '%');
+    c.style.setProperty('--stain-y', Math.round(15 + rnd(15) * 70) + '%');
+    c.style.setProperty('--scuff-shift', Math.round(rnd(19) * 60) + 'px');
+    if (level >= 2 && rnd(5) < 0.55) c.classList.add('wear-stain');
+    if (level >= 2 && rnd(9) < 0.5) c.classList.add('wear-dogear');
+    const w = el('span', 'wear');
+    w.setAttribute('aria-hidden', 'true');
+    c.appendChild(w);
   }
 
   function cornerEl(text, sym, bottom) {
@@ -182,11 +212,12 @@
     return k;
   }
 
-  function backEl(extra = '') {
+  function backEl(extra = '', seed) {
     const c = el('div', 'card back ' + extra);
     c.appendChild(el('span', 'frame'));
     c.appendChild(el('span', 'back-mark', 'W'));
     c.setAttribute('aria-label', 'Face-down card');
+    if (seed) applyWear(c, seed);
     return c;
   }
 
@@ -203,7 +234,7 @@
 
   function badge(n) { return el('span', 'badge', String(n)); }
 
-  function discardPileEl(cards, offset) {
+  function discardPileEl(cards, offset, seedBase) {
     const wrap = el('div', 'discard');
     if (cards.length === 0) {
       wrap.appendChild(cardEl(null));
@@ -211,8 +242,9 @@
     }
     // show up to the last 5 cards fanned downward; only the top is playable
     const shown = cards.slice(-5);
+    const start = cards.length - shown.length;
     shown.forEach((v, i) => {
-      const c = cardEl(v);
+      const c = cardEl(v, '', { seed: seedBase ? `${seedBase}:${start + i}:${v}` : null });
       c.style.top = i * offset + 'px';
       wrap.appendChild(c);
     });
@@ -487,7 +519,7 @@
       const row = el('div', 'row gap');
       const stockWrap = el('div', 'pile-group');
       stockWrap.appendChild(el('div', 'label', 'Stock'));
-      const oStock = cardEl(p.stockTop);
+      const oStock = cardEl(p.stockTop, '', { seed: `s:${p.id}:${p.stockCount}` });
       setThickness(oStock, p.stockCount);
       if (p.stockCount) oStock.appendChild(badge(p.stockCount));
       stockWrap.appendChild(oStock);
@@ -496,7 +528,7 @@
       dWrap.appendChild(el('div', 'label', `Hand ${p.handCount} · Discards`));
       const drow = el('div', 'row gap');
       p.discards.forEach((d, di) => {
-        const pe = discardPileEl(d, 10);
+        const pe = discardPileEl(d, 10, `d:${p.id}:${di}`);
         if (prev && prev.discards[p.id] && d.length > prev.discards[p.id][di]) pe.lastChild.classList.add('pop');
         drow.appendChild(pe);
       });
@@ -509,7 +541,7 @@
     // Draw pile
     const dp = $('drawPile');
     dp.innerHTML = '';
-    const dcard = game.drawCount ? backEl() : cardEl(null);
+    const dcard = game.drawCount ? backEl('', `draw:${room.round}`) : cardEl(null);
     if (game.drawCount) {
       setThickness(dcard, game.drawCount);
       dcard.appendChild(badge(game.drawCount));
@@ -525,7 +557,7 @@
         c = cardEl(null);
         c.append(el('span', 'slot-num', '1'), el('span', 'slot-hint', 'start here'));
       } else {
-        c = cardEl(pile.top, '', { as: pile.top === WILD ? pile.count : null });
+        c = cardEl(pile.top, '', { as: pile.top === WILD ? pile.count : null, seed: `b:${room.round}:${i}:${pile.count}` });
         setThickness(c, pile.count);
         if (prev && pile.count > prev.build[i]) c.classList.add('pop');
       }
@@ -572,7 +604,7 @@
     $('myStockCount').textContent = `(${mine.stockCount} left)`;
     const ms = $('myStock');
     ms.innerHTML = '';
-    const stockCard = cardEl(mine.stockTop);
+    const stockCard = cardEl(mine.stockTop, '', { seed: `s:${mine.id}:${mine.stockCount}` });
     setThickness(stockCard, mine.stockCount);
     if (myTurn && mine.stockTop !== null) makeSelectable(stockCard, { type: 'stock', index: 0 });
     ms.appendChild(stockCard);
@@ -581,7 +613,7 @@
     const md = $('myDiscards');
     md.innerHTML = '';
     mine.discards.forEach((d, i) => {
-      const pileEl = discardPileEl(d, 22);
+      const pileEl = discardPileEl(d, 22, `d:${mine.id}:${i}`);
       const topEl = pileEl.lastChild;
       if (prev && prev.discards[mine.id] && d.length > prev.discards[mine.id][i]) topEl.classList.add('pop');
       if (selected && selected.type === 'hand') {
@@ -599,8 +631,11 @@
     const n = game.hand.length;
     // New cards are always appended to the hand, so anything past the old length was just drawn.
     const dealtFrom = prev && game.hand.length > prev.hand ? prev.hand : n;
+    const seen = {};
     game.hand.forEach((v, i) => {
-      const c = cardEl(v);
+      // Seed by value + which copy of it, so a card keeps its look when others are played.
+      seen[v] = (seen[v] || 0) + 1;
+      const c = cardEl(v, '', { seed: `h:${room.round}:${v}:${seen[v]}` });
       const off = i - (n - 1) / 2;
       c.style.setProperty('--fan', off * 4 + 'deg');
       c.style.setProperty('--arc', Math.abs(off) * Math.abs(off) * 3 + 'px');
@@ -721,7 +756,8 @@
   // ---------- avatars & accounts ----------
   const EMOJIS = ['🙂', '😎', '🤠', '🥳', '😺', '🐶', '🦊', '🐼', '🐸', '🐵', '🦁', '🐯', '🐨', '🐙', '🦄', '🐲',
     '👽', '🤖', '👻', '🎃', '🍕', '🌮', '🍩', '⚽', '🏀', '🎸', '🚀', '⭐', '🌈', '🔥', '💎', '👑',
-    '🍞', '🥐', '🧀', '🐧', '🦉', '🐢', '🐝', '🌵'];
+    '🍞', '🥐', '🧀', '🐧', '🦉', '🐢', '🐝', '🌵',
+    'art:catloaf', '🐰', '🧟', '🚗', '💲'];
   const COLORS = ['#4d96ff', '#6bcb77', '#ffd93d', '#ff6b6b', '#b06bff', '#ff8fd1', '#2ec4b6', '#ff9f43', '#5f6caf', '#2d3436'];
   let profile = null; // signed-in profile, or null for guests
 
@@ -736,10 +772,22 @@
     } else {
       if (/^#[0-9a-f]{6}$/i.test(a.bg || '')) d.style.setProperty('--av-bg', a.bg);
       else if (a.bg) d.classList.add('bg-' + a.bg); // premium gradient backgrounds
-      d.textContent = a.emoji || '🙂';
+      appendAvatarFace(d, a.emoji || '🙂');
     }
     if (a.frame) d.classList.add('frame-' + a.frame);
     return d;
+  }
+
+  /** Emoji avatars are text; custom drawn ones ("art:name") are images in /art/. */
+  function appendAvatarFace(node, emoji) {
+    const m = /^art:([a-z]+)$/.exec(emoji);
+    if (m) {
+      const img = document.createElement('img');
+      img.src = `/art/${m[1]}.svg`;
+      img.alt = m[1];
+      img.className = 'av-art';
+      node.appendChild(img);
+    } else node.appendChild(document.createTextNode(emoji));
   }
 
   function guestAvatar() {
@@ -841,7 +889,9 @@
     const emojis = [...EMOJIS, ...ownedOf('emoji')];
     const colors = [...COLORS, ...ownedOf('bg')];
     $('emojiGrid').replaceChildren(...emojis.map((e) => {
-      const b = el('button', a.type === 'emoji' && a.emoji === e ? 'active' : '', e);
+      const b = el('button', a.type === 'emoji' && a.emoji === e ? 'active' : '');
+      appendAvatarFace(b, e);
+      b.setAttribute('aria-label', e.startsWith('art:') ? e.slice(4) : e);
       b.type = 'button';
       b.onclick = () => saveAvatar({ type: 'emoji', emoji: e, bg: a.type === 'emoji' ? a.bg : COLORS[0], frame: a.frame });
       return b;
@@ -1298,6 +1348,11 @@
     }));
   }
   $('musicToggle').addEventListener('change', (e) => setMusic(null, e.target.checked));
+  $('wearToggle').checked = store.get('ws-wear') !== 'off';
+  $('wearToggle').addEventListener('change', (e) => {
+    store.set('ws-wear', e.target.checked ? 'on' : 'off');
+    if (state) render();
+  });
   // Music can only start after a click/tap (browser rule), so resume it on the first interaction.
   if (musicOn()) {
     const kick = () => {

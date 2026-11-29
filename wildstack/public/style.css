@@ -451,6 +451,53 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 }
 .overlay .panel { text-align: center; min-width: 260px; background: var(--glass-strong); }
 
+/* ============================ Card wear ============================
+   Added by applyWear() in client.js: .worn.wear-1 (scuffed) / .wear-2 (worn) / .wear-3 (very worn),
+   optionally .wear-stain (coffee ring) and .wear-dogear (folded corner). */
+.card .wear { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; overflow: hidden; }
+.card.wear-1 .wear {
+  background:
+    repeating-linear-gradient(115deg, transparent 0 13px, rgba(255, 255, 255, 0.14) 13px 14px, transparent 14px 29px) var(--scuff-shift, 0) 0,
+    var(--noise);
+  opacity: 0.55;
+  box-shadow: 0 0 0 1px rgba(110, 80, 30, 0.12) inset, 0 0 6px rgba(120, 90, 40, 0.16) inset;
+}
+.card.wear-2 { filter: saturate(0.86) brightness(0.98); }
+.card.wear-2 .wear {
+  background:
+    linear-gradient(var(--crease-angle, 60deg), transparent calc(var(--crease-pos, 50%) - 1px), rgba(255, 255, 255, 0.5) var(--crease-pos, 50%), rgba(0, 0, 0, 0.14) calc(var(--crease-pos, 50%) + 1px), transparent calc(var(--crease-pos, 50%) + 3px)),
+    repeating-linear-gradient(105deg, transparent 0 9px, rgba(255, 255, 255, 0.16) 9px 10px, transparent 10px 22px) var(--scuff-shift, 0) 0,
+    var(--noise);
+  box-shadow: 0 0 0 1px rgba(110, 80, 30, 0.2) inset, 0 0 12px rgba(150, 110, 40, 0.38) inset;
+}
+.card.wear-3 { filter: saturate(0.74) sepia(0.14) brightness(0.96); }
+.card.wear-3 .wear {
+  background:
+    linear-gradient(var(--crease-angle, 60deg), transparent calc(var(--crease-pos, 50%) - 1px), rgba(255, 255, 255, 0.55) var(--crease-pos, 50%), rgba(0, 0, 0, 0.18) calc(var(--crease-pos, 50%) + 1px), transparent calc(var(--crease-pos, 50%) + 3px)),
+    linear-gradient(calc(var(--crease-angle, 60deg) + 90deg), transparent 47%, rgba(255, 255, 255, 0.35) 48%, rgba(0, 0, 0, 0.12) 49%, transparent 51%),
+    repeating-linear-gradient(100deg, transparent 0 6px, rgba(255, 255, 255, 0.18) 6px 7px, transparent 7px 15px) var(--scuff-shift, 0) 0,
+    var(--noise), var(--noise);
+  box-shadow: 0 0 0 1px rgba(110, 80, 30, 0.28) inset, 0 0 16px rgba(140, 100, 35, 0.5) inset;
+}
+/* coffee ring */
+.card.wear-stain .wear::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at var(--stain-x, 60%) var(--stain-y, 40%),
+    transparent 0 calc(var(--cw) * 0.17), rgba(120, 70, 20, 0.3) calc(var(--cw) * 0.18) calc(var(--cw) * 0.21),
+    rgba(120, 70, 20, 0.1) calc(var(--cw) * 0.22) calc(var(--cw) * 0.28), transparent calc(var(--cw) * 0.29));
+}
+/* dog-eared corner */
+.card.wear-dogear .wear::after {
+  content: ''; position: absolute; top: 0; right: 0; width: calc(var(--cw) * 0.2); height: calc(var(--cw) * 0.2);
+  background: linear-gradient(225deg, rgba(10, 20, 15, 0.55) 0 50%, rgba(235, 225, 200, 0.95) 50%);
+  border-bottom-left-radius: 3px; box-shadow: -1px 1px 2px rgba(0, 0, 0, 0.3);
+}
+.card.back.wear-2 .wear, .card.back.wear-3 .wear { mix-blend-mode: screen; opacity: 0.8; }
+
+/* custom drawn avatars (e.g. the cat-loaf) */
+.avatar .av-art { width: 84%; height: 84%; object-fit: contain; }
+.emoji-grid button img.av-art { width: 26px; height: 26px; vertical-align: middle; }
+
 /* ============================ Table zones ============================
    Three areas, each with its own look so they're easy to tell apart on any table style:
    - other players: cool, darker slate panels that sit in the background
