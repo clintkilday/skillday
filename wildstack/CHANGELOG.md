@@ -2,6 +2,11 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 1.2.0
+- 🏆 Public leaderboard: most wins, win rate (5+ rounds) and best streak. Players can hide themselves in their profile.
+- 🛠 Admin dashboard at `/admin` for accounts listed in `ADMIN_USERNAMES`: registered players (joined, last seen, stats, points), who's online now, chat reports, CSV export, delete accounts
+- Fix: the "you" row in end-of-round standings no longer gets extra spacing
+
 ## 1.1.0
 - Version badge next to the logo, and `/version.json`
 - App screenshots and shortcuts ("Play vs computer", "Learn to play") in the web app manifest

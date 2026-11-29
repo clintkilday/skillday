@@ -68,6 +68,11 @@ If no one can play and there's nothing left to draw, all discard piles are shuff
 - **Game log** sits behind the 📜 button in the header.
 - **Winning** plays a fanfare and shows a crown over the winner's avatar, with twinkling stars and confetti.
 
+## Leaderboard and admin dashboard
+
+- **🏆 Leaderboard** (home screen): signed-in players ranked by wins, win rate (5+ rounds) or best streak. Players can switch off "Show me on the leaderboard" in their profile.
+- **🛠 Admin dashboard** at `/admin`: set `ADMIN_USERNAMES=yourusername` in the server's `.env`, run `sudo docker compose up -d`, sign in with that account, and open **Profile → Admin dashboard**. It shows every registered account (joined, last seen, rounds, wins, points), who's online right now (including guests), and chat reports, and lets you clear reports, delete accounts and download a CSV. Guests aren't stored, so they only appear while they're online.
+
 ## Points and the shop
 
 Signed-in players earn points at the end of every round they finish:

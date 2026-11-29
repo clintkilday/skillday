@@ -22,6 +22,8 @@ services:
       ANDROID_SHA256: "${ANDROID_SHA256:-}"
       # Shown on the privacy policy and account-deletion pages.
       CONTACT_EMAIL: "${CONTACT_EMAIL:-}"
+      # Usernames that can open /admin (comma-separated). Set in .env.
+      ADMIN_USERNAMES: "${ADMIN_USERNAMES:-}"
     volumes:
       - wildstack-data:/data
     stop_grace_period: 10s

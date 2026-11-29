@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#13241c" />
+  <meta name="robots" content="noindex" />
+  <title>Wildstack admin</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="stylesheet" href="/fonts/fonts.css" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .admin { max-width: 1100px; margin: 0 auto; padding: 18px 16px 60px; }
+    .admin h1 { margin: 6px 0 4px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .admin a:not(.btn) { color: var(--accent); }
+    .admin .panel { padding: 18px 20px; margin-bottom: 16px; }
+    .admin h2 { margin: 0 0 12px; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 16px; }
+    .card-stat { background: var(--glass); border: 1px solid var(--glass-line); border-radius: 14px; padding: 12px 14px; }
+    .card-stat b { display: block; font-size: 1.7rem; }
+    .card-stat span { color: var(--muted); font-size: 0.82rem; }
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 8px 8px; text-align: left; border-bottom: 1px solid var(--glass-line); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; user-select: none; }
+    td.num, th.num { text-align: right; }
+    .who { display: flex; align-items: center; gap: 8px; }
+    .who small { color: var(--muted); display: block; font-size: 0.78rem; }
+    .av { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; overflow: hidden; flex: none; background: #4d96ff; }
+    .av img { width: 100%; height: 100%; object-fit: cover; }
+    .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.3); margin: 2px 4px 2px 0; }
+    .chip.k-account { background: rgba(111, 227, 161, 0.2); color: var(--ok); }
+    .chip.k-cpu { opacity: 0.7; }
+    .chip.off { opacity: 0.5; text-decoration: line-through; }
+    .tables-list li { margin-bottom: 8px; }
+    .tables-list { list-style: none; padding: 0; margin: 0; }
+    .report { padding: 10px 12px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); margin-bottom: 8px; }
+    .report q { display: block; margin: 4px 0; font-weight: 600; }
+    .report small { color: var(--muted); }
+    .btn.tiny { padding: 4px 8px; font-size: 0.78rem; }
+    .btn.danger { background: linear-gradient(180deg, #e0525b, #b8333a); border-color: #ff8a8a; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .toolbar input { width: 220px; margin: 0; padding: 7px 10px; }
+    .msg { padding: 24px; text-align: center; }
+    .muted-cell { color: var(--muted); }
+  </style>
+</head>
+<body data-deck="classic" data-table="emerald">
+  <main class="admin">
+    <p><a href="/">← Back to the game</a></p>
+    <h1>🛠 Wildstack admin <span id="ver" class="app-version"></span></h1>
+    <p class="muted" id="updated"></p>
+
+    <div id="gate" class="panel msg hidden"></div>
+
+    <div id="dash" class="hidden">
+      <div class="cards" id="cards"></div>
+
+      <section class="panel">
+        <h2>🟢 Online now <span class="muted" style="font-size:.85rem;font-weight:500">Refreshes every 15 seconds</span></h2>
+        <ul id="tables" class="tables-list"></ul>
+      </section>
+
+      <section class="panel">
+        <h2>👥 Registered players
+          <span class="toolbar">
+            <input id="search" placeholder="Search name or username…" aria-label="Search players" />
+            <button id="csvBtn" class="btn small">⬇️ Download CSV</button>
+          </span>
+        </h2>
+        <div class="tbl-wrap"><table id="users"><thead></thead><tbody></tbody></table></div>
+        <p class="muted small-print">Guests aren't saved, so only players with an account appear here. "Last seen" updates when someone signs in or plays.</p>
+      </section>
+
+      <section class="panel">
+        <h2>🚩 Chat reports <button id="clearReports" class="btn small">Clear all reports</button></h2>
+        <div id="reports"></div>
+      </section>
+    </div>
+  </main>
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    let session = null;
+    try { session = localStorage.getItem('ws-session'); } catch {}
+    let data = null;
+    let sortKey = 'lastSeen';
+    let sortDir = -1;
+
+    function toast(text) {
+      const t = $('toast'); t.textContent = text; t.className = 'toast info';
+      clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+    function gate(html) { $('gate').innerHTML = html; $('gate').classList.remove('hidden'); $('dash').classList.add('hidden'); }
+
+    async function api(path, body) {
+      const res = await fetch(path, {
+        method: body ? 'POST' : 'GET',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session },
+        body: body ? JSON.stringify(body) : undefined,
+        cache: 'no-store',
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw Object.assign(new Error(json.error || 'Request failed'), { status: res.status });
+      return json;
+    }
+
+    function av(a) {
+      const d = el('span', 'av');
+      if (a && a.type === 'image' && a.url) { const i = document.createElement('img'); i.src = a.url; i.alt = ''; d.appendChild(i); }
+      else { if (a && /^#/.test(a.bg || '')) d.style.background = a.bg; d.textContent = (a && a.emoji) || '🙂'; }
+      return d;
+    }
+    function ago(iso) {
+      if (!iso) return '–';
+      const s = (Date.now() - Date.parse(iso)) / 1000;
+      if (s < 60) return 'just now';
+      if (s < 3600) return Math.floor(s / 60) + ' min ago';
+      if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+      if (s < 86400 * 30) return Math.floor(s / 86400) + ' days ago';
+      return new Date(iso).toLocaleDateString();
+    }
+    const date = (iso) => (iso ? new Date(iso).toLocaleDateString() : '–');
+
+    const COLS = [
+      { key: 'name', label: 'Player', get: (u) => u.displayName.toLowerCase() },
+      { key: 'createdAt', label: 'Joined', get: (u) => u.createdAt },
+      { key: 'lastSeen', label: 'Last seen', get: (u) => u.lastSeen },
+      { key: 'played', label: 'Rounds', num: true, get: (u) => u.stats?.gamesPlayed || 0 },
+      { key: 'wins', label: 'Wins', num: true, get: (u) => u.stats?.wins || 0 },
+      { key: 'rate', label: 'Win %', num: true, get: (u) => (u.stats?.gamesPlayed ? u.stats.wins / u.stats.gamesPlayed : 0) },
+      { key: 'points', label: 'Points', num: true, get: (u) => u.points },
+      { key: 'items', label: 'Items', num: true, get: (u) => u.items },
+      { key: 'actions', label: '' },
+    ];
+
+    function renderUsers() {
+      const thead = $('users').tHead;
+      thead.innerHTML = '';
+      const hr = el('tr');
+      for (const c of COLS) {
+        const th = el('th', c.num ? 'num' : '', c.label + (sortKey === c.key ? (sortDir < 0 ? ' ▼' : ' ▲') : ''));
+        if (c.get) th.onclick = () => { if (sortKey === c.key) sortDir *= -1; else { sortKey = c.key; sortDir = -1; } renderUsers(); };
+        hr.appendChild(th);
+      }
+      thead.appendChild(hr);
+      const q = $('search').value.trim().toLowerCase();
+      const col = COLS.find((c) => c.key === sortKey);
+      const rows = data.users
+        .filter((u) => !q || u.displayName.toLowerCase().includes(q) || u.username.toLowerCase().includes(q))
+        .sort((a, b) => { const x = col.get(a), y = col.get(b); return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
+      const tb = $('users').tBodies[0];
+      tb.innerHTML = '';
+      if (!rows.length) { const tr = el('tr'); const td = el('td', 'muted-cell', q ? 'No matches.' : 'No accounts yet.'); td.colSpan = COLS.length; tr.appendChild(td); tb.appendChild(tr); }
+      for (const u of rows) {
+        const tr = el('tr');
+        const who = el('div', 'who');
+        const names = el('div');
+        names.append(el('span', null, u.displayName + (u.isAdmin ? ' 🛠' : '') + (u.onLeaderboard ? '' : ' 🙈')));
+        names.appendChild(el('small', null, '@' + u.username));
+        who.append(av(u.avatar), names);
+        const tdWho = el('td'); tdWho.appendChild(who); tr.appendChild(tdWho);
+        tr.appendChild(el('td', null, date(u.createdAt)));
+        const seen = el('td', null, ago(u.lastSeen)); seen.title = u.lastSeen || ''; tr.appendChild(seen);
+        const st = u.stats || {};
+        tr.appendChild(el('td', 'num', String(st.gamesPlayed || 0)));
+        tr.appendChild(el('td', 'num', String(st.wins || 0)));
+        tr.appendChild(el('td', 'num', st.gamesPlayed ? Math.round((100 * st.wins) / st.gamesPlayed) + '%' : '–'));
+        tr.appendChild(el('td', 'num', String(u.points)));
+        tr.appendChild(el('td', 'num', String(u.items)));
+        const act = el('td', 'num');
+        if (!u.isAdmin) {
+          const del = el('button', 'btn tiny danger', 'Delete');
+          del.title = 'Permanently delete this account';
+          del.onclick = () => deleteUser(u);
+          act.appendChild(del);
+        }
+        tr.appendChild(act);
+        tb.appendChild(tr);
+      }
+    }
+
+    function renderOnline() {
+      const o = data.online;
+      const ul = $('tables');
+      ul.innerHTML = '';
+      const tables = (o?.tables || []).filter((t) => t.players.some((p) => p.kind !== 'cpu'));
+      if (!tables.length) { ul.appendChild(el('li', 'muted', 'No one is playing right now.')); return; }
+      for (const t of tables) {
+        const li = el('li');
+        const label = { lobby: 'waiting room', playing: `playing round ${t.round}`, finished: `between rounds (${t.round} played)` }[t.status] || t.status;
+        li.appendChild(el('b', null, `Table ${t.code}`));
+        li.append(` · ${label}${t.tutorial ? ' · tutorial' : ''} `);
+        const chips = el('div');
+        for (const p of t.players) {
+          const c = el('span', `chip k-${p.kind}${p.connected ? '' : ' off'}`,
+            (p.kind === 'cpu' ? '🤖 ' : p.kind === 'account' ? '✓ ' : '') + p.name + (p.username ? ` (@${p.username})` : '') + (p.kind === 'guest' ? ' · guest' : ''));
+          chips.appendChild(c);
+        }
+        li.appendChild(chips);
+        ul.appendChild(li);
+      }
+    }
+
+    function renderReports() {
+      const box = $('reports');
+      box.innerHTML = '';
+      $('clearReports').disabled = !data.reports.length;
+      if (!data.reports.length) { box.appendChild(el('p', 'muted', 'No reports. 🎉')); return; }
+      for (const r of data.reports) {
+        const d = el('div', 'report');
+        d.appendChild(el('small', null, `${new Date(r.at).toLocaleString()} · table ${r.room}`));
+        d.appendChild(el('q', null, r.text));
+        const who = el('small', null,
+          `Sent by ${r.reported.name}${r.reported.account ? ' (@' + r.reported.account + ')' : ' (guest)'} · reported by ${r.reporter.name}${r.reporter.account ? ' (@' + r.reporter.account + ')' : ''}` +
+          (r.reason ? ` · reason: “${r.reason}”` : ''));
+        d.appendChild(who);
+        box.appendChild(d);
+      }
+    }
+
+    function renderCards() {
+      const o = data.online || {};
+      const items = [
+        [data.totals.accounts, 'Registered players'],
+        [o.playersOnline ?? 0, `Online now (${o.guestsOnline ?? 0} guest${o.guestsOnline === 1 ? '' : 's'})`],
+        [(o.tables || []).filter((t) => t.players.some((p) => p.kind !== 'cpu' && p.connected)).length, 'Active tables'],
+        [data.totals.roundsPlayed, 'Rounds played (accounts)'],
+        [data.users.filter((u) => u.lastSeen && Date.now() - Date.parse(u.lastSeen) < 7 * 86400e3).length, 'Active in last 7 days'],
+        [data.reports.length, 'Open chat reports'],
+      ];
+      $('cards').replaceChildren(...items.map(([v, l]) => { const c = el('div', 'card-stat'); c.append(el('b', null, String(v)), el('span', null, l)); return c; }));
+    }
+
+    async function load() {
+      if (!session) return gate('<p>Sign in on the <a href="/">game</a> with your admin account first, then come back here.</p>');
+      try {
+        data = await api('/api/admin/overview');
+      } catch (e) {
+        if (e.status === 401) return gate('<p>Your sign-in has expired. Sign in on the <a href="/">game</a> again, then come back here.</p>');
+        if (e.status === 403) return gate('<p>This account isn\'t an admin.</p><p class="muted">On the server, add your username to <code>ADMIN_USERNAMES</code> in <code>/opt/skillday/wildstack/.env</code>, then run <code>sudo docker compose up -d</code>.</p>');
+        return gate('<p>Couldn\'t load the dashboard: ' + e.message.replace(/</g, '&lt;') + '</p>');
+      }
+      $('gate').classList.add('hidden');
+      $('dash').classList.remove('hidden');
+      renderCards(); renderOnline(); renderUsers(); renderReports();
+      $('updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+    }
+
+    async function deleteUser(u) {
+      const typed = prompt(`Permanently delete @${u.username} (${u.displayName})? Their stats, points and items will be gone.\n\nType the username to confirm:`);
+      if (typed === null) return;
+      if (typed.trim().toLowerCase() !== u.username.toLowerCase()) return toast("That didn't match, so nothing was deleted.");
+      try { await api('/api/admin/delete-user', { userId: u.id }); toast(`@${u.username} deleted.`); load(); }
+      catch (e) { toast(e.message); }
+    }
+
+    $('clearReports').onclick = async () => {
+      if (!confirm('Clear all chat reports? Do this once you\'ve reviewed them.')) return;
+      try { await api('/api/admin/clear-reports', {}); toast('Reports cleared.'); load(); } catch (e) { toast(e.message); }
+    };
+    $('search').addEventListener('input', () => data && renderUsers());
+    $('csvBtn').onclick = () => {
+      const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const lines = [['username', 'display_name', 'joined', 'last_seen', 'rounds', 'wins', 'best_streak', 'points', 'items'].join(',')];
+      for (const u of data.users) {
+        lines.push([u.username, u.displayName, u.createdAt, u.lastSeen, u.stats?.gamesPlayed || 0, u.stats?.wins || 0, u.stats?.bestStreak || 0, u.points, u.items].map(esc).join(','));
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+      a.download = `wildstack-players-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    };
+    fetch('/version.json').then((r) => r.json()).then((v) => { $('ver').textContent = 'v' + v.version; }).catch(() => {});
+    load();
+    setInterval(() => { if (!document.hidden && data) load(); }, 15000);
+  </script>
+</body>
+</html>

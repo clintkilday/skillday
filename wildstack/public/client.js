@@ -632,7 +632,7 @@
       list.innerHTML = '';
       if (game.places.length > 1) {
         for (const x of game.places) {
-          const li = el('li', x.id === me.playerId ? 'me' : '');
+          const li = el('li', x.id === me.playerId ? 'st-me' : '');
           const mem = room.members.find((m) => m.id === x.id);
           li.append(
             el('span', 'medal', MEDAL[x.place] || ordinal(x.place)),
@@ -816,6 +816,8 @@
 
     if (profile) {
       $('profileUsername').textContent = profile.username;
+      $('lbToggle').checked = profile.showOnLeaderboard !== false;
+      $('adminLink').classList.toggle('hidden', !profile.isAdmin);
       if (document.activeElement !== $('profileName')) $('profileName').value = profile.displayName;
       const st = profile.stats || {};
       const rate = st.gamesPlayed ? Math.round((100 * st.wins) / st.gamesPlayed) + '%' : '–';
@@ -1652,6 +1654,69 @@
   new ResizeObserver(setHeaderVar).observe(document.querySelector('.topbar'));
   setHeaderVar();
 
+  // ---------- leaderboard ----------
+  let lbSort = 'wins';
+  async function renderLeaderboard() {
+    document.querySelectorAll('[data-lbsort]').forEach((t) => t.classList.toggle('active', t.dataset.lbsort === lbSort));
+    const list = $('lbList');
+    list.replaceChildren(el('li', 'lb-empty', 'Loading…'));
+    let data;
+    try {
+      data = await (await fetch('/api/leaderboard?sort=' + lbSort, { cache: 'no-store' })).json();
+    } catch {
+      return list.replaceChildren(el('li', 'lb-empty', "Couldn't load the leaderboard. Check your connection."));
+    }
+    list.innerHTML = '';
+    if (!data.players.length) {
+      list.appendChild(el('li', 'lb-empty', lbSort === 'winrate'
+        ? `No one has played ${data.minForWinRate} rounds with an account yet.`
+        : 'No one is on the board yet. Sign in and finish a round to be the first!'));
+    }
+    for (const p of data.players) {
+      const li = el('li', (profile && p.id === profile.id ? 'lb-me ' : '') + (p.rank === 1 ? 'top1' : ''));
+      const name = el('div', 'lb-name', p.name + (profile && p.id === profile.id ? ' (you)' : ''));
+      name.appendChild(el('small', null, `${p.played} round${p.played === 1 ? '' : 's'} · ${Math.round(p.winRate * 100)}% wins`));
+      const score = el('div', 'lb-score');
+      if (lbSort === 'winrate') score.append(`${Math.round(p.winRate * 100)}%`, el('small', null, `${p.wins} wins`));
+      else if (lbSort === 'streak') score.append(String(p.bestStreak), el('small', null, 'in a row'));
+      else score.append(String(p.wins), el('small', null, p.wins === 1 ? 'win' : 'wins'));
+      li.append(el('span', 'lb-rank', MEDAL[p.rank] || String(p.rank)), avatarEl(p.avatar), name, score);
+      list.appendChild(li);
+    }
+    $('lbNote').textContent =
+      (lbSort === 'winrate' ? `Win rate needs at least ${data.minForWinRate} rounds. ` : '') +
+      (profile
+        ? profile.showOnLeaderboard === false
+          ? "You're hidden from the leaderboard: change this in your profile."
+          : 'Wins and rounds are counted for signed-in players. You can hide yourself in your profile.'
+        : 'Sign in to get on the board: your wins are counted after every round.');
+  }
+  function openLeaderboard() {
+    renderLeaderboard();
+    $('lbDlg').classList.remove('hidden');
+  }
+  const closeLeaderboard = () => $('lbDlg').classList.add('hidden');
+  $('leaderboardBtn').onclick = openLeaderboard;
+  $('lbClose').onclick = closeLeaderboard;
+  $('lbDlg').addEventListener('click', (e) => e.target.id === 'lbDlg' && closeLeaderboard());
+  document.querySelectorAll('[data-lbsort]').forEach((t) => {
+    t.onclick = () => { lbSort = t.dataset.lbsort; renderLeaderboard(); };
+  });
+  $('lbToggle').addEventListener('change', async (e) => {
+    try {
+      const { profile: p } = await api('/api/profile', { showOnLeaderboard: e.target.checked });
+      setProfile(p);
+      toast(e.target.checked ? "You'll appear on the leaderboard." : "You're now hidden from the leaderboard.", 'info');
+    } catch (err) {
+      e.target.checked = !e.target.checked;
+      toast(err.message);
+    }
+  });
+  if (location.pathname.startsWith('/leaderboard')) {
+    history.replaceState(null, '', '/');
+    setTimeout(openLeaderboard, 300);
+  }
+
   // ---------- version badge next to the logo ----------
   fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => {
     const badge = $('appVersion');
@@ -1780,6 +1845,7 @@
     if (e.key === 'Escape' && !$('renameDlg').classList.contains('hidden')) return closeRename();
     if (e.key === 'Escape' && !$('accountDlg').classList.contains('hidden')) return closeAccount();
     if (e.key === 'Escape' && !$('shopDlg').classList.contains('hidden')) return closeShop();
+    if (e.key === 'Escape' && !$('lbDlg').classList.contains('hidden')) return closeLeaderboard();
     if (e.key === 'Escape' && !$('logPanel').classList.contains('hidden')) return toggleLog(false);
     if (e.key === 'Escape' && chatOpen()) return setChatOpen(false);
     if (e.key === 'Escape' && !$('settings').classList.contains('hidden')) {

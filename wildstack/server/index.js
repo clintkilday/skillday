@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const game = require('./game');
 const { Store, publicProfile } = require('./store');
-const { handleApi, cleanAvatar, cleanName } = require('./accounts');
+const { handleApi, cleanAvatar, cleanName, profileOut } = require('./accounts');
 const bot = require('./bot');
 const { rigTutorial } = require('./tutorial');
 const shop = require('./shop');
@@ -155,7 +155,7 @@ function checkRoundOver(room) {
       points += tutorialBonus;
       store.recordGame(m.accountId, { won: place === 1, cardsPlayed: p.cardsPlayed, stockPlayed: p.stockPlayed, points });
       const user = store.getUser(m.accountId);
-      send(m.ws, { type: 'reward', points, tutorialBonus, profile: user ? publicProfile(user) : null });
+      send(m.ws, { type: 'reward', points, tutorialBonus, profile: user ? profileOut(user) : null });
     }
     // Computer players are good sports.
     for (const m of room.members) {
@@ -318,7 +318,7 @@ function handle(ws, msg) {
         if (user) me.avatar = user.avatar;
         broadcastRoom(ctxRoom);
       }
-      return send(ws, { type: 'auth', ok: !!user, profile: user ? publicProfile(user) : null });
+      return send(ws, { type: 'auth', ok: !!user, profile: user ? profileOut(user) : null });
     }
     case 'chat': {
       if (!me) return err('You are not in a game.');
@@ -537,6 +537,29 @@ function onProfileChange(user) {
   }
 }
 
+/** Live snapshot for the admin dashboard: tables and who is sitting at them. */
+function onlineInfo() {
+  const tables = [...rooms.values()].map((r) => ({
+    code: r.code,
+    status: r.status,
+    round: r.round,
+    tutorial: !!r.tutorial,
+    players: r.members.map((m) => ({
+      name: m.name,
+      kind: m.isBot ? 'cpu' : m.accountId ? 'account' : 'guest',
+      username: m.accountId && store.getUser(m.accountId) ? store.getUser(m.accountId).username : null,
+      connected: m.connected,
+    })),
+  }));
+  const people = tables.flatMap((t) => t.players.filter((p) => p.kind !== 'cpu' && p.connected));
+  return {
+    tables,
+    playersOnline: people.length,
+    guestsOnline: people.filter((p) => p.kind === 'guest').length,
+    accountsOnline: people.filter((p) => p.kind === 'account').length,
+  };
+}
+
 /** A signed-in player deleted their account: anyone seated with it carries on as a guest. */
 function onAccountDeleted(userId) {
   for (const room of rooms.values()) {
@@ -633,7 +656,7 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   if (url.pathname.startsWith('/api/')) {
-    handleApi(req, res, store, { onProfileChange, onAccountDeleted }).catch((e) => {
+    handleApi(req, res, store, { onProfileChange, onAccountDeleted, onlineInfo }).catch((e) => {
       console.error(e);
       if (!res.headersSent) res.writeHead(500);
       res.end();
@@ -675,6 +698,8 @@ const server = http.createServer((req, res) => {
   }
   let p = decodeURIComponent(url.pathname);
   if (p === '/' || p.startsWith('/join/')) p = '/index.html';
+  if (p === '/admin' || p === '/admin/') p = '/admin.html';
+  if (p === '/leaderboard' || p === '/leaderboard/') p = '/index.html';
   const file = path.normalize(path.join(PUBLIC_DIR, p));
   if (!file.startsWith(PUBLIC_DIR)) {
     res.writeHead(403);

@@ -102,6 +102,8 @@ class Store {
       points: 0,
       owned: [], // shop item ids
       tutorialDone: false,
+      showOnLeaderboard: true,
+      lastSeen: new Date().toISOString(),
     };
     this.data.users[user.id] = user;
     this.save();
@@ -115,7 +117,17 @@ class Store {
       ? Store.verifyPassword(String(password || ''), user.salt, user.passHash)
       : (Store.hashPassword(String(password || '')), false);
     if (!ok) throw new Error('Wrong username or password.');
+    this.touch(user);
     return user;
+  }
+
+  /** Remember when an account was last active (saved at most every 10 minutes). */
+  touch(user) {
+    const now = Date.now();
+    if (!user.lastSeen || now - Date.parse(user.lastSeen) > 10 * 60_000) {
+      user.lastSeen = new Date(now).toISOString();
+      this.save();
+    }
   }
 
   changePassword(userId, oldPassword, newPassword) {
@@ -134,11 +146,12 @@ class Store {
     this.save();
   }
 
-  updateProfile(userId, { displayName, avatar }) {
+  updateProfile(userId, { displayName, avatar, showOnLeaderboard }) {
     const user = this.getUser(userId);
     if (!user) throw new Error('No such user.');
     if (displayName !== undefined) user.displayName = displayName;
     if (avatar !== undefined) user.avatar = avatar;
+    if (showOnLeaderboard !== undefined) user.showOnLeaderboard = !!showOnLeaderboard;
     this.save();
     return user;
   }
@@ -185,7 +198,9 @@ class Store {
       this.save();
       return null;
     }
-    return this.getUser(s.userId);
+    const user = this.getUser(s.userId);
+    if (user) this.touch(user);
+    return user;
   }
 
   deleteSession(token) {
@@ -209,6 +224,51 @@ class Store {
     for (const [k, sess] of Object.entries(this.data.sessions)) if (sess.userId === userId) delete this.data.sessions[k];
     delete this.data.users[userId];
     this.save();
+  }
+
+  /** Admin: delete an account without its password (e.g. to remove an abusive player). */
+  adminDeleteUser(userId) {
+    if (!this.getUser(userId)) throw new Error('No such user.');
+    this.deleteAvatarImage(userId);
+    for (const [k, sess] of Object.entries(this.data.sessions)) if (sess.userId === userId) delete this.data.sessions[k];
+    delete this.data.users[userId];
+    this.save();
+  }
+
+  // ---------- leaderboard ----------
+  /** Public ranking of players who finished at least one round and haven't opted out. */
+  leaderboard(sort = 'wins', limit = 50) {
+    const rows = Object.values(this.data.users)
+      .filter((u) => u.showOnLeaderboard !== false && u.stats && u.stats.gamesPlayed > 0)
+      .map((u) => ({
+        id: u.id,
+        name: u.displayName,
+        avatar: u.avatar,
+        wins: u.stats.wins,
+        played: u.stats.gamesPlayed,
+        winRate: u.stats.wins / u.stats.gamesPlayed,
+        bestStreak: u.stats.bestStreak || 0,
+      }));
+    const MIN_FOR_RATE = 5;
+    const sorters = {
+      wins: (a, b) => b.wins - a.wins || b.winRate - a.winRate || a.played - b.played,
+      winrate: (a, b) => b.winRate - a.winRate || b.wins - a.wins,
+      streak: (a, b) => b.bestStreak - a.bestStreak || b.wins - a.wins,
+    };
+    const list = sort === 'winrate' ? rows.filter((r) => r.played >= MIN_FOR_RATE) : rows;
+    list.sort(sorters[sorters[sort] ? sort : 'wins']);
+    return list.slice(0, limit).map((r, i) => ({ rank: i + 1, ...r }));
+  }
+
+  readReports(limit = 200) {
+    try {
+      return fs.readFileSync(path.join(this.dir, 'reports.jsonl'), 'utf8')
+        .trim().split('\n').filter(Boolean).slice(-limit).map((l) => JSON.parse(l)).reverse();
+    } catch { return []; }
+  }
+
+  clearReports() {
+    try { fs.writeFileSync(path.join(this.dir, 'reports.jsonl'), ''); } catch {}
   }
 
   // ---------- chat reports ----------
@@ -279,6 +339,7 @@ function publicProfile(user) {
     createdAt: user.createdAt,
     points: user.points || 0,
     owned: user.owned || [],
+    showOnLeaderboard: user.showOnLeaderboard !== false,
   };
 }
 

@@ -7,6 +7,18 @@ const BODY_LIMIT = 200 * 1024;
 const MAX_AVATAR_BYTES = 80 * 1024;
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
+/** Admins are the accounts named in ADMIN_USERNAMES (comma-separated, case-insensitive). */
+function isAdmin(user) {
+  if (!user) return false;
+  const admins = (process.env.ADMIN_USERNAMES || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+  return admins.includes(user.usernameLower);
+}
+
+/** What a signed-in player's own browser gets about their account. */
+function profileOut(user) {
+  return { ...publicProfile(user), isAdmin: isAdmin(user) };
+}
+
 function cleanName(name) {
   const n = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 20);
   return n || 'Player';
@@ -108,15 +120,19 @@ async function handleApi(req, res, store, hooks = {}) {
         if (rateLimited(ip)) return json(res, 429, { error: 'Too many attempts. Wait a minute and try again.' });
         const { username, password } = await readJson(req);
         const user = store.register(username, password);
-        return json(res, 200, { token: store.createSession(user.id), profile: publicProfile(user) });
+        return json(res, 200, { token: store.createSession(user.id), profile: profileOut(user) });
       }
       case 'GET /api/shop':
         return json(res, 200, shop.catalog());
+      case 'GET /api/leaderboard': {
+        const sort = ['wins', 'winrate', 'streak'].includes(url.searchParams.get('sort')) ? url.searchParams.get('sort') : 'wins';
+        return json(res, 200, { sort, minForWinRate: 5, players: store.leaderboard(sort) });
+      }
       case 'POST /api/login': {
         if (rateLimited(ip)) return json(res, 429, { error: 'Too many attempts. Wait a minute and try again.' });
         const { username, password } = await readJson(req);
         const user = store.login(username, password);
-        return json(res, 200, { token: store.createSession(user.id), profile: publicProfile(user) });
+        return json(res, 200, { token: store.createSession(user.id), profile: profileOut(user) });
       }
     }
 
@@ -130,11 +146,12 @@ async function handleApi(req, res, store, hooks = {}) {
         store.deleteSession(token);
         return json(res, 200, { ok: true });
       case 'GET /api/me':
-        return json(res, 200, { profile: publicProfile(user) });
+        return json(res, 200, { profile: profileOut(user) });
       case 'POST /api/profile': {
         const body = await readJson(req);
         const patch = {};
         if (body.displayName !== undefined) patch.displayName = cleanName(body.displayName);
+        if (body.showOnLeaderboard !== undefined) patch.showOnLeaderboard = !!body.showOnLeaderboard;
         if (body.avatar !== undefined) {
           const a = cleanAvatar(body.avatar, user.owned);
           if (!a) return json(res, 400, { error: 'That avatar is not valid (or not unlocked yet).' });
@@ -152,7 +169,7 @@ async function handleApi(req, res, store, hooks = {}) {
         }
         const updated = store.updateProfile(user.id, patch);
         hooks.onProfileChange?.(updated);
-        return json(res, 200, { profile: publicProfile(updated) });
+        return json(res, 200, { profile: profileOut(updated) });
       }
       case 'POST /api/avatar': {
         if (rateLimited('avatar:' + user.id, 20)) return json(res, 429, { error: 'Too many uploads. Try again in a minute.' });
@@ -164,7 +181,7 @@ async function handleApi(req, res, store, hooks = {}) {
         if (!(buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff)) return json(res, 400, { error: 'That is not a JPEG image.' });
         const updated = store.saveAvatarImage(user.id, buf);
         hooks.onProfileChange?.(updated);
-        return json(res, 200, { profile: publicProfile(updated) });
+        return json(res, 200, { profile: profileOut(updated) });
       }
       case 'POST /api/delete-account': {
         if (rateLimited('delete:' + user.id, 5)) return json(res, 429, { error: 'Too many attempts. Wait a minute and try again.' });
@@ -176,7 +193,48 @@ async function handleApi(req, res, store, hooks = {}) {
       case 'POST /api/buy': {
         const { itemId } = await readJson(req);
         const updated = store.buy(user.id, String(itemId || ''));
-        return json(res, 200, { profile: publicProfile(updated) });
+        return json(res, 200, { profile: profileOut(updated) });
+      }
+      // ---------- admin (accounts listed in ADMIN_USERNAMES) ----------
+      case 'GET /api/admin/overview': {
+        if (!isAdmin(user)) return json(res, 403, { error: 'Admins only.' });
+        const users = Object.values(store.data.users)
+          .map((u) => ({
+            id: u.id,
+            username: u.username,
+            displayName: u.displayName,
+            avatar: u.avatar,
+            createdAt: u.createdAt,
+            lastSeen: u.lastSeen || u.stats?.lastPlayed || u.createdAt,
+            stats: u.stats,
+            points: u.points || 0,
+            items: (u.owned || []).length,
+            onLeaderboard: u.showOnLeaderboard !== false,
+            isAdmin: isAdmin(u),
+          }))
+          .sort((a, b) => String(b.lastSeen).localeCompare(String(a.lastSeen)));
+        return json(res, 200, {
+          users,
+          online: hooks.onlineInfo ? hooks.onlineInfo() : null,
+          reports: store.readReports(),
+          totals: {
+            accounts: users.length,
+            roundsPlayed: users.reduce((n, u) => n + (u.stats?.gamesPlayed || 0), 0),
+          },
+        });
+      }
+      case 'POST /api/admin/delete-user': {
+        if (!isAdmin(user)) return json(res, 403, { error: 'Admins only.' });
+        const { userId } = await readJson(req);
+        if (userId === user.id) return json(res, 400, { error: "You can't delete your own admin account here." });
+        store.adminDeleteUser(String(userId || ''));
+        hooks.onAccountDeleted?.(String(userId));
+        return json(res, 200, { ok: true });
+      }
+      case 'POST /api/admin/clear-reports': {
+        if (!isAdmin(user)) return json(res, 403, { error: 'Admins only.' });
+        store.clearReports();
+        return json(res, 200, { ok: true });
       }
       case 'POST /api/password': {
         if (rateLimited(ip)) return json(res, 429, { error: 'Too many attempts. Wait a minute and try again.' });
@@ -193,4 +251,4 @@ async function handleApi(req, res, store, hooks = {}) {
   }
 }
 
-module.exports = { handleApi, cleanAvatar, cleanName, bearer, clientIp };
+module.exports = { handleApi, cleanAvatar, cleanName, bearer, clientIp, isAdmin, profileOut };

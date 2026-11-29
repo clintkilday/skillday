@@ -403,3 +403,74 @@ test('self-hosted app: download page, APK serving and checksum', async () => {
     await new Promise((r) => server.close(r));
   }
 });
+
+test('leaderboard (public, opt-out) and admin dashboard (admins only)', async () => {
+  await new Promise((r) => server.listen(0, r));
+  const base = `http://localhost:${server.address().port}`;
+  const post = async (p, body, token) => {
+    const res = await fetch(base + p, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+      body: JSON.stringify(body),
+    });
+    return { status: res.status, body: await res.json() };
+  };
+  const get = async (p, token) => {
+    const res = await fetch(base + p, { headers: token ? { Authorization: 'Bearer ' + token } : {} });
+    return { status: res.status, body: await res.json() };
+  };
+  try {
+    // three players with different records (created directly; per-IP sign-up limit is tripped earlier)
+    const mk = (name, wins, played, streak) => {
+      const u = store.register(name, 'secret123');
+      u.stats = { ...u.stats, wins, gamesPlayed: played, bestStreak: streak };
+      return { u, token: store.createSession(u.id) };
+    };
+    const ann = mk('lb_ann', 9, 10, 6);
+    const bob = mk('lb_bob', 12, 30, 2);
+    const cat = mk('lb_cat', 3, 3, 3);
+    const newbie = mk('lb_new', 0, 0, 0);
+
+    let lb = (await get('/api/leaderboard')).body;
+    const names = lb.players.map((p) => p.name);
+    assert.ok(names.indexOf('lb_bob') < names.indexOf('lb_ann'), 'most wins first');
+    assert.ok(!names.includes('lb_new'), 'players with no rounds are not listed');
+    assert.ok(!('username' in lb.players[0]) && !('points' in lb.players[0]), 'no private fields');
+    lb = (await get('/api/leaderboard?sort=winrate')).body;
+    assert.ok(!lb.players.some((p) => p.name === 'lb_cat'), 'win rate needs 5+ rounds');
+    assert.strictEqual(lb.players.find((p) => p.name === 'lb_ann').rank < lb.players.find((p) => p.name === 'lb_bob').rank, true);
+    lb = (await get('/api/leaderboard?sort=streak')).body;
+    assert.strictEqual(lb.players[0].name, 'lb_ann');
+
+    // opt out
+    const off = await post('/api/profile', { showOnLeaderboard: false }, ann.token);
+    assert.strictEqual(off.body.profile.showOnLeaderboard, false);
+    assert.ok(!(await get('/api/leaderboard')).body.players.some((p) => p.name === 'lb_ann'));
+
+    // admin: forbidden until listed in ADMIN_USERNAMES
+    assert.strictEqual((await get('/api/admin/overview')).status, 401);
+    assert.strictEqual((await get('/api/admin/overview', bob.token)).status, 403);
+    process.env.ADMIN_USERNAMES = 'LB_BOB, someoneelse';
+    assert.strictEqual((await get('/api/me', bob.token)).body.profile.isAdmin, true);
+    assert.strictEqual((await get('/api/me', cat.token)).body.profile.isAdmin, false);
+    const ov = (await get('/api/admin/overview', bob.token)).body;
+    assert.ok(ov.users.some((u) => u.username === 'lb_new' && u.lastSeen));
+    assert.ok(ov.users.every((u) => !('passHash' in u) && !('salt' in u)), 'never exposes password hashes');
+    assert.ok(ov.online && Array.isArray(ov.online.tables));
+    assert.ok(Array.isArray(ov.reports));
+    assert.strictEqual(ov.totals.accounts, ov.users.length);
+    assert.strictEqual((await post('/api/admin/delete-user', { userId: bob.u.id }, bob.token)).status, 400, 'cannot delete self');
+    assert.strictEqual((await post('/api/admin/delete-user', { userId: cat.u.id }, ann.token)).status, 403, 'non-admin cannot delete');
+    assert.strictEqual((await post('/api/admin/delete-user', { userId: cat.u.id }, bob.token)).status, 200);
+    assert.strictEqual(store.findByUsername('lb_cat'), null);
+    assert.strictEqual((await post('/api/admin/clear-reports', {}, bob.token)).status, 200);
+    assert.strictEqual((await fetch(base + '/admin')).status, 200);
+    delete process.env.ADMIN_USERNAMES;
+    assert.strictEqual((await get('/api/admin/overview', bob.token)).status, 403);
+  } finally {
+    delete process.env.ADMIN_USERNAMES;
+    for (const c of wss.clients) c.terminate();
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  }
+});

@@ -66,6 +66,7 @@
       <button id="soloBtn" class="btn primary">Play vs computer</button>
       <div class="divider"><span>new to the game?</span></div>
       <button id="tutorialBtn" class="btn tutorial-btn">🎓 Learn to play (tutorial)</button>
+      <button id="leaderboardBtn" class="btn tutorial-btn lb-open">🏆 Leaderboard</button>
     </section>
     <section class="panel rules">
       <h2>How to play</h2>
@@ -286,6 +287,10 @@
         <p class="muted">Signed in as <b id="profileUsername"></b></p>
         <label>Display name <span class="row gap"><input id="profileName" maxlength="20" /><button id="profileNameSave" class="btn">Save</button></span></label>
         <button id="openShopBtn" class="btn">🛍️ Shop: spend <span id="profilePoints">0</span> points</button>
+        <label class="field lb-toggle"><span>Show me on the leaderboard <small>Your display name, avatar and wins</small></span>
+          <span class="switch"><input id="lbToggle" type="checkbox" role="switch" aria-label="Show me on the leaderboard" /><span class="slider"></span></span>
+        </label>
+        <a id="adminLink" class="btn hidden" href="/admin">🛠 Admin dashboard</a>
         <h3>Stats</h3>
         <div id="statsGrid" class="stats-grid"></div>
       </div>
@@ -345,6 +350,23 @@
       <button class="btn small" type="submit">Send</button>
     </form>
   </section>
+
+  <!-- Leaderboard -->
+  <div id="lbDlg" class="overlay hidden">
+    <div class="panel leaderboard" role="dialog" aria-labelledby="lbTitle">
+      <div class="settings-head">
+        <h2 id="lbTitle">🏆 Leaderboard</h2>
+        <button id="lbClose" class="btn small">Done</button>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-lbsort="wins">Most wins</button>
+        <button class="tab" data-lbsort="winrate">Win rate</button>
+        <button class="tab" data-lbsort="streak">Best streak</button>
+      </div>
+      <ol id="lbList" class="lb-list"></ol>
+      <p id="lbNote" class="muted small-print"></p>
+    </div>
+  </div>
 
   <!-- Shop -->
   <div id="shopDlg" class="overlay hidden">

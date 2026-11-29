@@ -73,6 +73,7 @@ The container trusts the `X-Forwarded-For` header from the proxy (`TRUST_PROXY=1
 | `WILDSTACK_PORT` | Host port NPM forwards to (default 3000) |
 | `CONTACT_EMAIL` | Contact shown on `/privacy` and `/delete-account` (needed for Google Play) |
 | `ANDROID_PACKAGE`, `ANDROID_SHA256` | Android app verification. See [ANDROID.md](ANDROID.md) |
+| `ADMIN_USERNAMES` | Accounts that can open the admin dashboard at `/admin`, e.g. `ADMIN_USERNAMES=clint` (comma-separated) |
 
 After editing `.env`, run `sudo docker compose up -d` in that folder.
 
