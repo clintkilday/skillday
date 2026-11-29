@@ -9,7 +9,7 @@ const FREE = {
     '🍞', '🥐', '🧀', '🐧', '🦉', '🐢', '🐝', '🌵',
     'art:catloaf', 'art:muffin', '🐰', '🧟', '🚗', '💲'],
   bg: ['#4d96ff', '#6bcb77', '#ffd93d', '#ff6b6b', '#b06bff', '#ff8fd1', '#2ec4b6', '#ff9f43', '#5f6caf', '#2d3436'],
-  deck: ['wildstack', 'classic', 'neon', 'vintage', 'pastel', 'retro', 'noir', 'tropical', 'bold'],
+  deck: ['wildstack', 'classic', 'neon', 'vintage', 'pastel', 'retro', 'noir', 'tropical', 'bold', 'ws-retro', 'ws-neo', 'ws-minimal', 'ws-woodblock'],
   table: ['emerald', 'walnut', 'midnight', 'crimson', 'ocean', 'teal', 'slate', 'sunset'],
   music: ['chill'],
   frame: [],

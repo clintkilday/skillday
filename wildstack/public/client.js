@@ -313,6 +313,10 @@
     { id: 'noir', name: 'Noir' },
     { id: 'tropical', name: 'Tropical' },
     { id: 'bold', name: 'Bold' },
+    { id: 'ws-retro', name: 'Wildstack Retro' },
+    { id: 'ws-neo', name: 'Wildstack Neo' },
+    { id: 'ws-minimal', name: 'Wildstack Minimal' },
+    { id: 'ws-woodblock', name: 'Wildstack Woodblock' },
   ];
   const TABLES = [
     { id: 'emerald', name: 'Emerald felt' },
@@ -1372,7 +1376,7 @@
 
   /** Can the current player use this cosmetic? (free, or bought by a signed-in player) */
   function owns(kind, value) {
-    const free = catalog ? catalog.free[kind] || [] : kind === 'deck' ? ['wildstack', 'classic', 'neon', 'vintage', 'pastel', 'retro', 'noir', 'tropical', 'bold'] : kind === 'table' ? ['emerald', 'walnut', 'midnight', 'crimson', 'ocean', 'teal', 'slate', 'sunset'] : kind === 'music' ? ['chill'] : [];
+    const free = catalog ? catalog.free[kind] || [] : kind === 'deck' ? ['wildstack', 'classic', 'neon', 'vintage', 'pastel', 'retro', 'noir', 'tropical', 'bold', 'ws-retro', 'ws-neo', 'ws-minimal', 'ws-woodblock'] : kind === 'table' ? ['emerald', 'walnut', 'midnight', 'crimson', 'ocean', 'teal', 'slate', 'sunset'] : kind === 'music' ? ['chill'] : [];
     if (free.includes(value)) return true;
     if (!profile || !catalog) return false;
     return catalog.items.some((i) => i.kind === kind && i.value === value && profile.owned.includes(i.id));
@@ -1395,7 +1399,7 @@
   function renderSoundBtn() {
     const on = store.get('ws-sound') !== 'off';
     if (window.WSAudio) WSAudio.setSfx(on);
-    $('soundBtn').textContent = on ? '🔊' : '🔇';
+    $('soundIcon').textContent = on ? '🔊' : '🔇';
     $('soundBtn').classList.toggle('off', !on);
     $('soundBtn').setAttribute('aria-pressed', on);
   }
@@ -1537,6 +1541,20 @@
     if (show) $('log').scrollTop = $('log').scrollHeight;
   }
   $('logBtn').onclick = (e) => { e.stopPropagation(); toggleLog(); };
+  // Phone header: everything except the logo and game log lives in the ☰ menu.
+  function toggleMenu(show) {
+    const bar = document.querySelector('.topbar');
+    const open = show ?? !bar.classList.contains('menu-open');
+    bar.classList.toggle('menu-open', open);
+    $('menuBtn').setAttribute('aria-expanded', open);
+    $('menuBtn').textContent = open ? '✕' : '☰';
+  }
+  $('menuBtn').onclick = (e) => { e.stopPropagation(); toggleMenu(); };
+  $('topActions').addEventListener('click', (e) => { if (e.target.closest('button')) toggleMenu(false); });
+  document.addEventListener('click', (e) => {
+    if (document.querySelector('.topbar.menu-open') && !$('topActions').contains(e.target)) toggleMenu(false);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleMenu(false); });
   $('logClose').onclick = () => toggleLog(false);
   document.addEventListener('click', (e) => {
     if (!$('logPanel').classList.contains('hidden') && !$('logPanel').contains(e.target) && e.target !== $('logBtn')) toggleLog(false);

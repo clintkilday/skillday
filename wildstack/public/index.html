@@ -15,16 +15,19 @@
 <body data-deck="wildstack" data-table="emerald">
   <header class="topbar">
     <h1 class="logo"><span class="logo-mark"><i></i><i></i></span><span class="logo-text">Wild<em>stack</em></span><span id="appVersion" class="app-version" tabindex="0"></span></h1>
-    <div class="top-actions">
-      <div id="roomInfo" class="room-info hidden">
-        Code <strong id="roomCode"></strong>
-        <button id="copyLink" class="btn small"><span class="wide-only">Copy invite link</span><span class="narrow-only">Invite</span></button>
-        <button id="renameBtn" class="btn small" title="Change the name other players see">✏️ <span id="myName" class="name-label"></span></button>
-        <button id="leaveBtn" class="btn small ghost">Leave</button>
-      </div>
+    <div class="bar-right">
       <button id="logBtn" class="btn small icon-btn hidden" title="Game log" aria-label="Game log" aria-expanded="false">📜</button>
-      <button id="soundBtn" class="btn small icon-btn" title="Sound effects on/off" aria-label="Sound effects">🔊</button>
-      <button id="pointsChip" class="btn small points-chip" title="Your points: spend them in the shop">⭐ <span id="pointsValue">0</span></button>
+      <button id="menuBtn" class="btn small icon-btn menu-btn" title="Menu" aria-label="Menu" aria-expanded="false" aria-controls="topActions">☰</button>
+    </div>
+    <div id="topActions" class="top-actions">
+      <div id="roomInfo" class="room-info hidden">
+        <span class="code-line">Code <strong id="roomCode"></strong></span>
+        <button id="copyLink" class="btn small"><span class="wide-only">Copy invite link</span><span class="narrow-only">🔗 Copy invite link</span></button>
+        <button id="renameBtn" class="btn small" title="Change the name other players see">✏️ <span class="narrow-only">Name: </span><span id="myName" class="name-label"></span></button>
+        <button id="leaveBtn" class="btn small ghost"><span class="narrow-only">🚪 </span>Leave game</button>
+      </div>
+      <button id="soundBtn" class="btn small icon-btn" title="Sound effects on/off" aria-label="Sound effects"><span id="soundIcon">🔊</span><span class="narrow-only"> Sound</span></button>
+      <button id="pointsChip" class="btn small points-chip" title="Your points: spend them in the shop">⭐ <span id="pointsValue">0</span><span class="narrow-only"> points · Shop</span></button>
       <button id="accountBtn" class="btn small account-btn" title="Your profile and avatar"><span id="accountAvatar"></span><span id="accountLabel">Sign in</span></button>
       <button id="styleBtn" class="btn small" title="Change deck and table style">🎨 Style</button>
     </div>
@@ -88,7 +91,7 @@
     <section class="panel">
       <h2>Waiting room</h2>
       <p>Share this code with friends: <span class="big-code" id="lobbyCode"></span></p>
-      <p class="muted">Or send them the invite link (button at the top). 2–6 players.</p>
+      <p class="muted">Or send them the invite link (top of the screen; ☰ menu on phones). 2–6 players.</p>
       <ul id="memberList" class="members"></ul>
       <div id="botControls" class="bot-controls hidden">
         <select id="botLevel" aria-label="Computer player difficulty">

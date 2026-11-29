@@ -57,6 +57,20 @@
   --d-wild-label: initial;
   --d-wild-star: initial;
   --d-wild-word: initial;
+  --d-gloss: initial;
+  --d-pip-fill: initial;
+  --d-frame-glow: initial;
+  --d-frame-w: initial;
+  --d-ww-color: initial;
+  --d-ww-stroke: initial;
+  --d-ww-shadow: initial;
+  --d-ww-rot: initial;
+  --d-ww-font: initial;
+  --d-ww-k: initial;
+  --d-back-font: initial;
+  --d-back-glow: initial;
+  --d-back-k1: initial;
+  --d-back-k2: initial;
 }
 
 
@@ -262,6 +276,149 @@
   --d-back-l1: 'WILD'; --d-back-l2: 'STACK'; --d-back-c1: #ffd23f; --d-back-c2: #ffffff; --d-back-stroke: #1e3c8c;
 }
 
+/* ---- Wildstack collection: four looks from the Wildstack design sheets ---- */
+/* Wildstack Retro: faded 70s/80s colours, cream slab numbers, orange WILD STACK back */
+[data-deck='ws-retro'] {
+  --card-face: #efe0b8;
+  --card-frame: transparent;
+  --card-edge: #d8c59a;
+  --card-ink: #f4e6bf;
+  --c-low: #f4e6bf; --c-mid: #f4e6bf; --c-high: #f4e6bf;
+  --num-font: 'Alfa Slab One', 'Outfit', serif;
+  --num-glow: none;
+  --emblem-opacity: 0;
+  --wild-face:
+    linear-gradient(90deg, #e2432f 0 15%, #f08a24 15% 29%, #f2c33a 29% 43%, #4e9a4a 43% 57%, #2a9c97 57% 71%, #3a6fb5 71% 85%, #7b4fa8 85%);
+  --back-face:
+    radial-gradient(ellipse 70% 18% at 30% 12%, transparent 0 60%, #f6c445 61% 70%, transparent 71%),
+    radial-gradient(ellipse 70% 18% at 70% 90%, transparent 0 60%, #f6c445 61% 70%, transparent 71%),
+    radial-gradient(ellipse at 50% 45%, #f59a2c, #e0761a 75%, #c95f12);
+  --back-frame: transparent; --back-ink: #f6c445;
+  --d-border-k: 0.055; --d-border-color: #e9d7a8;
+  --d-low-bg: var(--noise), radial-gradient(circle at 50% 55%, transparent 0 40%, rgba(255, 255, 255, 0.07) 41% 62%, transparent 63%), linear-gradient(170deg, #4f7fa3, #345d80);
+  --d-mid-bg: var(--noise), radial-gradient(circle at 50% 55%, transparent 0 40%, rgba(255, 255, 255, 0.07) 41% 62%, transparent 63%), linear-gradient(170deg, #5b8c55, #3c6a3a);
+  --d-high-bg: var(--noise), radial-gradient(circle at 50% 55%, transparent 0 40%, rgba(255, 255, 255, 0.07) 41% 62%, transparent 63%), linear-gradient(170deg, #c4473a, #982d24);
+  --d-low-dark: #1f3a52; --d-mid-dark: #23411f; --d-high-dark: #5c1912;
+  --d-pip-size-k: 0.5; --d-pip-stroke-k: 0.018; --d-pip-drop-k: 0.035; --d-pip-weight: 400;
+  --d-corner-sym: none; --d-gloss: 0.35;
+  --d-wild-star: none; --d-wild-word: flex; --d-wild-label: none; --d-wild-frame: transparent;
+  --d-ww-color: #ffffff; --d-ww-stroke: rgba(0, 0, 0, 0.25); --d-ww-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); --d-ww-rot: 0deg; --d-ww-font: 'Alfa Slab One', serif; --d-ww-k: 0.25;
+  --d-as-bg: rgba(60, 40, 20, 0.75);
+  --d-wild-corner: #fff; --d-wc-size: 0; --d-wc-text: 'WILD';
+  --d-back-frame-display: none; --d-back-mark-size: 0; --d-back-rot: -12deg;
+  --d-back-l1: 'WILD'; --d-back-l2: 'STACK'; --d-back-c1: #f6c445; --d-back-c2: #f6c445; --d-back-stroke: #6b3510;
+  --d-back-font: 400 1em 'Alfa Slab One', serif; --d-back-k1: 0.26; --d-back-k2: 0.22;
+}
+/* Wildstack Neo: dark sci-fi panels, glowing outlined numbers (cyan, green, magenta) */
+[data-deck='ws-neo'] {
+  --card-face: #081627;
+  --card-frame: currentColor;
+  --card-edge: #0d2238;
+  --card-ink: #3fd0ff;
+  --c-low: #3fd0ff; --c-mid: #42f58d; --c-high: #ff4fa8;
+  --num-font: 'Orbitron', 'Outfit', sans-serif;
+  --num-glow: 0 0 4px, 0 0 12px;
+  --emblem-opacity: 0;
+  --wild-face:
+    repeating-linear-gradient(180deg, transparent 0 7px, rgba(255, 79, 168, 0.55) 7px 9px, transparent 9px 13px, rgba(63, 208, 255, 0.45) 13px 14px, transparent 14px 22px),
+    linear-gradient(160deg, #1b0d33, #0a0618);
+  --back-face:
+    radial-gradient(circle at 50% 50%, transparent 0 22%, rgba(63, 208, 255, 0.7) 23% 24%, transparent 25% 31%, rgba(176, 123, 255, 0.55) 32% 33.5%, transparent 34.5%),
+    linear-gradient(rgba(176, 123, 255, 0.12) 1px, transparent 1px) 0 0 / 9px 9px,
+    linear-gradient(90deg, rgba(176, 123, 255, 0.12) 1px, transparent 1px) 0 0 / 9px 9px,
+    radial-gradient(circle at 50% 50%, #2a1450, #120822 80%);
+  --back-frame: #b07bff; --back-ink: #d9c2ff;
+  --d-border-k: 0.02; --d-border-color: #10263f;
+  --d-low-bg: linear-gradient(rgba(63, 208, 255, 0.1) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(90deg, rgba(63, 208, 255, 0.1) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(170deg, #0b2036, #06111e);
+  --d-mid-bg: linear-gradient(rgba(66, 245, 141, 0.09) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(90deg, rgba(66, 245, 141, 0.09) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(170deg, #0a2230, #06121a);
+  --d-high-bg: linear-gradient(rgba(255, 79, 168, 0.09) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(90deg, rgba(255, 79, 168, 0.09) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(170deg, #26102a, #120714);
+  --d-low-dark: #3fd0ff; --d-mid-dark: #42f58d; --d-high-dark: #ff4fa8;
+  --d-pip-size-k: 0.46; --d-pip-stroke-k: 0.02; --d-pip-weight: 700; --d-pip-fill: rgba(5, 12, 22, 0.55);
+  --d-corner-sym: none; --d-gloss: 0.2;
+  --d-frame-glow: 0 0 5px currentColor, inset 0 0 5px currentColor;
+  --d-wild-star: none; --d-wild-word: flex; --d-wild-label: none; --d-wild-frame: #ff4fa8;
+  --d-ww-color: #f3e8ff; --d-ww-stroke: #b07bff; --d-ww-shadow: 0 0 6px #ff4fa8, 0 0 14px #3fd0ff; --d-ww-rot: 0deg; --d-ww-font: 'Orbitron', sans-serif; --d-ww-k: 0.2;
+  --d-as-bg: rgba(20, 8, 40, 0.85);
+  --d-wild-corner: #f3e8ff; --d-wild-corner-shadow: 0 0 4px #ff4fa8; --d-wc-size: 0; --d-wc-text: 'WILD';
+  --d-back-frame-display: block; --d-back-mark-size: 0; --d-back-rot: -14deg;
+  --d-back-l1: 'WILDSTACK'; --d-back-l2: none; --d-back-c1: #e2ccff; --d-back-stroke: #7b3fe0;
+  --d-back-font: 700 1em 'Orbitron', sans-serif; --d-back-k1: 0.112;
+  --d-back-glow: 0 0 6px #3fd0ff, 0 0 12px #b07bff;
+}
+/* Wildstack Minimal: flat modern colour blocks, white numbers, airy white back */
+[data-deck='ws-minimal'] {
+  --card-face: #ffffff;
+  --card-frame: rgba(255, 255, 255, 0.35);
+  --card-edge: #e6e6e6;
+  --card-ink: #ffffff;
+  --c-low: #ffffff; --c-mid: #ffffff; --c-high: #ffffff;
+  --num-font: 'Outfit', system-ui, sans-serif;
+  --num-glow: none;
+  --emblem-opacity: 0;
+  --wild-face:
+    linear-gradient(90deg, #e5484d 0 15%, #f5873a 15% 29%, #f5c542 29% 43%, #46a758 43% 57%, #12a594 57% 71%, #3e63dd 71% 85%, #8e4ec6 85%);
+  --back-face:
+    radial-gradient(circle at 68% 26%, #1f3f73 0 15%, transparent 15.5%),
+    radial-gradient(circle at 26% 22%, #f08a3c 0 7%, transparent 7.5%),
+    radial-gradient(circle at 34% 72%, #3d7a52 0 15%, transparent 15.5%),
+    radial-gradient(circle at 74% 66%, #e87a63 0 6%, transparent 6.5%),
+    radial-gradient(circle at 18% 90%, #e87a63 0 14%, transparent 14.5%),
+    radial-gradient(circle at 50% 50%, transparent 0 34%, rgba(232, 122, 99, 0.6) 34.5% 35.5%, transparent 36%),
+    #ffffff;
+  --back-frame: transparent; --back-ink: #5b6b80;
+  --d-border-k: 0.05; --d-border-color: #ffffff;
+  --d-low-bg: #23447d; --d-mid-bg: #1f7a50; --d-high-bg: #b0242f;
+  --d-pip-size-k: 0.52; --d-pip-weight: 700;
+  --d-corner-sym: none; --d-gloss: 0.3;
+  --d-wild-star: none; --d-wild-word: flex; --d-wild-label: none; --d-wild-frame: transparent;
+  --d-ww-color: #ffffff; --d-ww-stroke: transparent; --d-ww-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); --d-ww-rot: 0deg; --d-ww-k: 0.25;
+  --d-as-bg: rgba(20, 30, 50, 0.7);
+  --d-wild-corner: #fff; --d-wc-size: 0; --d-wc-text: 'WILD';
+  --d-back-frame-display: none; --d-back-mark-size: 0; --d-back-rot: 0deg;
+  --d-back-l1: 'WILDSTACK'; --d-back-l2: none; --d-back-c1: #5b6b80;
+  --d-back-font: 400 1em 'Outfit', sans-serif; --d-back-k1: 0.13;
+  --d-back-glow: 0 0 6px #fff, 0 0 3px #fff;
+}
+/* Wildstack Woodblock: earthy printed paper, tree-ring and leaf textures */
+[data-deck='ws-woodblock'] {
+  --card-face: #efe3c6;
+  --card-frame: currentColor;
+  --card-edge: #d9c9a4;
+  --card-ink: #3f4f8a;
+  --c-low: #3f4f8a; --c-mid: #6c8a3a; --c-high: #b4532f;
+  --num-font: 'Outfit', system-ui, sans-serif;
+  --num-glow: none;
+  --emblem-opacity: 0;
+  --wild-face:
+    radial-gradient(ellipse 22% 34% at 22% 22%, #2f8f83 0 60%, transparent 62%),
+    radial-gradient(ellipse 22% 34% at 78% 28%, #e0972f 0 60%, transparent 62%),
+    radial-gradient(ellipse 22% 34% at 30% 78%, #c4502e 0 60%, transparent 62%),
+    radial-gradient(ellipse 22% 34% at 76% 80%, #6c8a3a 0 60%, transparent 62%),
+    radial-gradient(ellipse 18% 26% at 52% 52%, #3f6e9a 0 60%, transparent 62%),
+    var(--noise), #e9dcbc;
+  --back-face:
+    repeating-radial-gradient(circle at 18% 100%, transparent 0 3px, rgba(150, 95, 50, 0.4) 3px 4px),
+    radial-gradient(ellipse 16% 26% at 12% 12%, #6c8a3a 0 60%, transparent 62%),
+    radial-gradient(ellipse 16% 26% at 88% 14%, #2f8f83 0 60%, transparent 62%),
+    radial-gradient(ellipse 30% 18% at 82% 92%, #4d6f8f 0 60%, transparent 62%),
+    var(--noise), #ecdfbf;
+  --back-frame: rgba(180, 83, 47, 0.6); --back-ink: #b4532f;
+  --d-border-k: 0.04; --d-border-color: #e6d6b2;
+  --d-low-bg: var(--noise), repeating-radial-gradient(ellipse at 50% 55%, transparent 0 4px, rgba(63, 79, 138, 0.22) 4px 6px), #efe3c6;
+  --d-mid-bg: var(--noise), repeating-linear-gradient(160deg, transparent 0 5px, rgba(108, 138, 58, 0.2) 5px 7px), #efe3c6;
+  --d-high-bg: var(--noise), radial-gradient(ellipse 58% 40% at 50% 52%, #efe3c6 0 96%, transparent 100%), repeating-linear-gradient(0deg, transparent 0 4px, rgba(180, 83, 47, 0.14) 4px 5px), #efe3c6;
+  --d-low-dark: #efe3c6; --d-mid-dark: #efe3c6; --d-high-dark: #efe3c6;
+  --d-pip-size-k: 0.54; --d-pip-stroke-k: 0.04; --d-pip-weight: 900;
+  --d-corner-sym: none; --d-gloss: 0; --d-frame-w: 2px;
+  --d-wild-star: none; --d-wild-word: flex; --d-wild-label: none; --d-wild-frame: rgba(120, 70, 30, 0.5);
+  --d-ww-color: #f2b13a; --d-ww-stroke: #5a2e14; --d-ww-shadow: 0 2px 0 #5a2e14; --d-ww-rot: -10deg; --d-ww-font: 'Alfa Slab One', serif; --d-ww-k: 0.26;
+  --d-as-bg: rgba(90, 46, 20, 0.8);
+  --d-wild-corner: #5a2e14; --d-wild-corner-shadow: none; --d-wc-size: 0; --d-wc-text: 'WILD';
+  --d-back-frame-display: block; --d-back-mark-size: 0; --d-back-rot: -8deg;
+  --d-back-l1: 'WILD'; --d-back-l2: 'STACK'; --d-back-c1: #b4532f; --d-back-c2: #b4532f; --d-back-stroke: #f3e8cc;
+  --d-back-font: 400 1em 'Alfa Slab One', serif; --d-back-k1: 0.26; --d-back-k2: 0.22;
+}
+
 
 /* ---------------------------- Table themes ---------------------------- */
 [data-table='emerald'], :root {
@@ -367,6 +524,8 @@ body > * { position: relative; z-index: 1; }
 }
 .logo-mark i:first-child { transform: rotate(-14deg) translateX(-4px); background: var(--back-face); }
 .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bar-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.menu-btn { display: none; min-width: 40px; }
 .room-info { display: flex; align-items: center; gap: 8px; }
 .narrow-only { display: none; }
 .name-label { display: inline-block; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
@@ -646,9 +805,9 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .card.wild .pip { display: var(--d-wild-star, flex); }
 .card.wild .wild-word {
   display: var(--d-wild-word, none); position: absolute; inset: 0; align-items: center; justify-content: center;
-  font: 800 calc(var(--cw) * 0.29) var(--ui-font); letter-spacing: 0.5px; color: #ffd23f;
-  -webkit-text-stroke: calc(var(--cw) * 0.03) #1e3c8c; paint-order: stroke fill;
-  text-shadow: 0 calc(var(--cw) * 0.03) 0 #1e3c8c; transform: rotate(-8deg);
+  font: 800 calc(var(--cw) * var(--d-ww-k, 0.29)) var(--d-ww-font, var(--ui-font)); letter-spacing: 0.5px; color: var(--d-ww-color, #ffd23f);
+  -webkit-text-stroke: calc(var(--cw) * 0.03) var(--d-ww-stroke, #1e3c8c); paint-order: stroke fill;
+  text-shadow: var(--d-ww-shadow, 0 calc(var(--cw) * 0.03) 0 #1e3c8c); transform: rotate(var(--d-ww-rot, -8deg));
 }
 .card.wild .wild-label { display: var(--d-wild-label, block); left: 50%; right: auto; transform: translateX(-50%); width: max-content; }
 .card.wild .wild-label[data-as] {
@@ -662,12 +821,15 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .card.back .back-mark { font-size: calc(var(--cw) * 0.36); flex-direction: column; line-height: 0.92; }
 .card.back .back-mark { font-size: var(--d-back-mark-size, calc(var(--cw) * 0.36)); transform: rotate(var(--d-back-rot, 0deg)); }
 .card.back .back-mark::before, .card.back .back-mark::after {
-  font: 800 calc(var(--cw) * 0.24) var(--ui-font); letter-spacing: 0.3px; paint-order: stroke fill;
+  font: var(--d-back-font, 800 calc(var(--cw) * 0.24) var(--ui-font)); letter-spacing: 0.3px; paint-order: stroke fill;
   -webkit-text-stroke: calc(var(--cw) * 0.03) var(--d-back-stroke, transparent);
-  text-shadow: 0 calc(var(--cw) * 0.025) 0 var(--d-back-stroke, transparent);
+  text-shadow: var(--d-back-glow, 0 calc(var(--cw) * 0.025) 0 var(--d-back-stroke, transparent));
 }
-.card.back .back-mark::before { content: var(--d-back-l1, none); color: var(--d-back-c1, #fff); }
-.card.back .back-mark::after { content: var(--d-back-l2, none); color: var(--d-back-c2, #fff); font-size: calc(var(--cw) * 0.2); }
+.card.back .back-mark::before { content: var(--d-back-l1, none); color: var(--d-back-c1, #fff); font-size: calc(var(--cw) * var(--d-back-k1, 0.24)); }
+.card.back .back-mark::after { content: var(--d-back-l2, none); color: var(--d-back-c2, #fff); font-size: calc(var(--cw) * var(--d-back-k2, 0.2)); }
+.card::after { opacity: var(--d-gloss, 1); }
+.card:not(.wild):not(.back) .pip { -webkit-text-fill-color: var(--d-pip-fill, currentColor); }
+.card:where(:not(.back):not(.empty)) .frame { box-shadow: var(--d-frame-glow, none); border-width: var(--d-frame-w, 1px); }
 
 /* ============================ Card wear ============================
    "Well-loved" option (off by default). applyWear() in client.js adds .worn.wear-1 (lightly handled)
@@ -1284,10 +1446,20 @@ body.has-coach .chat-panel { bottom: 316px; }
   .logo { font-size: 1.3rem; }
   .wide-only { display: none; }
   .narrow-only { display: inline; }
-  #accountLabel { display: none; }
-  .account-btn { padding: 5px 7px; }
-  .top-actions { width: 100%; gap: 6px; }
-  .room-info { display: contents; }
-  .name-label { max-width: 90px; }
-  .room-info { gap: 6px; }
+  /* One tidy row: logo, game log and a ☰ menu holding everything else. */
+  .topbar { flex-wrap: nowrap; }
+  .menu-btn { display: inline-flex; justify-content: center; }
+  .top-actions {
+    display: none; position: absolute; top: calc(100% + 6px); right: 10px; z-index: 25;
+    width: min(270px, calc(100vw - 20px)); flex-direction: column; align-items: stretch; gap: 8px;
+    padding: 12px; border-radius: 16px; background: rgba(12, 22, 28, 0.96);
+    border: 1px solid var(--glass-line); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+  }
+  .topbar.menu-open .top-actions { display: flex; }
+  .top-actions .btn { width: 100%; justify-content: flex-start; text-align: left; padding: 9px 12px; }
+  .room-info { flex-direction: column; align-items: stretch; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--glass-line); }
+  .code-line { padding: 2px 4px; color: var(--muted); }
+  .code-line strong { color: var(--ink); }
+  .account-btn { padding-left: 8px; }
+  .name-label { max-width: 170px; }
 }

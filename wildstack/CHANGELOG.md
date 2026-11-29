@@ -2,6 +2,10 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 1.9.0
+- Four new free decks based on the Wildstack design sheets: **Wildstack Retro** (faded 70s/80s colours, cream slab numbers), **Wildstack Neo** (sci-fi panels with glowing outlined numbers), **Wildstack Minimal** (flat modern colour blocks) and **Wildstack Woodblock** (earthy printed paper with tree-ring and leaf textures)
+- Tidier header on phones: just the logo, the game log and a **☰ menu** holding the game code, invite link, name, leave, sound, points/shop, profile and style
+
 ## 1.8.1
 - App icons have new file names, so PWABuilder, browsers and phones pick up the new Wildstack icon instead of a cached old one
 
