@@ -543,7 +543,7 @@
       `Each player gets a ${stock}-card stockpile${st.stockSize ? '' : ' (auto)'}, ` +
       `draws up to ${st.handSize} cards per turn, and has ${st.discardPiles} discard pile${st.discardPiles === 1 ? '' : 's'}. ` +
       (st.playOn
-        ? 'After someone wins, the rest keep playing for 2nd, 3rd and so on.'
+        ? 'Grand Final Rule: after someone wins, the rest keep playing for 2nd, 3rd and so on.'
         : 'The game ends as soon as the first player wins.');
   }
 

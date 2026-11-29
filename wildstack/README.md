@@ -42,9 +42,9 @@ The next round starts automatically, with the same rules, once everyone still co
 | Hand size | 5 | 3–10 |
 | Stockpile size | auto (30, or 20 with 5–6 players) | 5–50 |
 | Discard piles per player | 4 | 1–6 |
-| Keep playing after a winner | off | on / off |
+| Grand Final Rule (keep playing after a winner) | off | on / off |
 
-With **Keep playing after a winner** off, the game ends as soon as one player empties their stockpile. With it on, that player takes 1st place and drops out of the turn order, and everyone else keeps playing for 2nd, 3rd and so on. When only one player is left, they take last place and the game ends with a standings screen.
+With the **Grand Final Rule** off, the game ends as soon as one player empties their stockpile. With it on, that player takes 1st place and drops out of the turn order, and everyone else keeps playing for 2nd, 3rd and so on. When only one player is left, they take last place and the game ends with a standings screen.
 
 There are presets for Standard, Quick game (10-card stockpiles), Long game and Wild chaos (48 wilds, 7-card hands). If the deck is too small for the number of players and stockpile size, the setup panel says so and Start is disabled.
 
@@ -90,7 +90,7 @@ There's nothing to buy. Signed-in players earn XP at the end of every round they
 | Finishing a round | 20 |
 | Winning against at least one person | +80 |
 | Winning against only computer players | +30 (Easy), +50 (Normal), +80 (Hard), based on the toughest opponent |
-| 2nd place (play-on mode, 3+ players) | +40% of the win award |
+| 2nd place (Grand Final Rule, 3+ players) | +40% of the win award |
 | Finishing the tutorial game (once) | +50 |
 
 Levels need 100, 250, 450, 700, 1000… total XP (each level takes a little longer). Rounds where a computer player had to take over your seat earn no XP.

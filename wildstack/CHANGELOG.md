@@ -2,6 +2,9 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 2.3.1
+- The "Keep playing after a winner" game setup option is now called the **Grand Final Rule**
+
 ## 2.3.0
 - **⚡ Quick play** (opt-in, in ⚙️ Settings): tap a card in your hand, stockpile or discard piles and it's played onto a build pile automatically when it fits. Wilds still ask which pile when there's a choice; cards that don't fit are picked up as usual so you can discard them.
 - **✋ Drag and drop** (opt-in, in ⚙️ Settings): drag cards onto a build pile or discard pile with your finger or mouse. Tapping still works. Drops are forgiving: letting go near a glowing pile counts.
