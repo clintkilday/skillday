@@ -26,7 +26,7 @@ function cleanName(name) {
 
 /**
  * Validate a built avatar ({type:'emoji', emoji, bg, frame?}) against what the player owns.
- * Free emoji/colours are open to everyone (guests included); shop items need to be owned.
+ * Free emoji/colours are open to everyone (guests included); others unlock as you level up.
  * Photo avatars can only be set by uploading through /api/avatar, never passed in directly.
  * Returns a clean avatar object or null.
  */
@@ -153,15 +153,15 @@ async function handleApi(req, res, store, hooks = {}) {
         if (body.displayName !== undefined) patch.displayName = cleanName(body.displayName);
         if (body.showOnLeaderboard !== undefined) patch.showOnLeaderboard = !!body.showOnLeaderboard;
         if (body.avatar !== undefined) {
-          const a = cleanAvatar(body.avatar, user.owned);
+          const a = cleanAvatar(body.avatar, shop.ownedIds(user));
           if (!a) return json(res, 400, { error: 'That avatar is not valid (or not unlocked yet).' });
           patch.avatar = a;
           store.deleteAvatarImage(user.id); // switching back to a built avatar removes the photo
         }
         if (body.frame !== undefined) {
           // Set or clear just the frame, keeping the current emoji/photo.
-          const f = body.frame ? cleanFrame(body.frame, user.owned) : null;
-          if (body.frame && !f) return json(res, 400, { error: 'Unlock that frame in the shop first.' });
+          const f = body.frame ? cleanFrame(body.frame, shop.ownedIds(user)) : null;
+          if (body.frame && !f) return json(res, 400, { error: 'Reach a higher level to unlock that frame.' });
           const base = { ...(patch.avatar || user.avatar) };
           if (f) base.frame = f;
           else delete base.frame;
@@ -190,11 +190,8 @@ async function handleApi(req, res, store, hooks = {}) {
         hooks.onAccountDeleted?.(user.id);
         return json(res, 200, { ok: true });
       }
-      case 'POST /api/buy': {
-        const { itemId } = await readJson(req);
-        const updated = store.buy(user.id, String(itemId || ''));
-        return json(res, 200, { profile: profileOut(updated) });
-      }
+      case 'POST /api/buy':
+        return json(res, 410, { error: 'Items now unlock as you level up by playing.' });
       // ---------- admin (accounts listed in ADMIN_USERNAMES) ----------
       case 'GET /api/admin/overview': {
         if (!isAdmin(user)) return json(res, 403, { error: 'Admins only.' });
@@ -207,8 +204,9 @@ async function handleApi(req, res, store, hooks = {}) {
             createdAt: u.createdAt,
             lastSeen: u.lastSeen || u.stats?.lastPlayed || u.createdAt,
             stats: u.stats,
-            points: u.points || 0,
-            items: (u.owned || []).length,
+            level: shop.progress(u).level,
+            xp: shop.progress(u).xp,
+            items: shop.ownedIds(u).length,
             onLeaderboard: u.showOnLeaderboard !== false,
             isAdmin: isAdmin(u),
           }))

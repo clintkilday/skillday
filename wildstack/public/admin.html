@@ -137,7 +137,7 @@
       { key: 'played', label: 'Rounds', num: true, get: (u) => u.stats?.gamesPlayed || 0 },
       { key: 'wins', label: 'Wins', num: true, get: (u) => u.stats?.wins || 0 },
       { key: 'rate', label: 'Win %', num: true, get: (u) => (u.stats?.gamesPlayed ? u.stats.wins / u.stats.gamesPlayed : 0) },
-      { key: 'points', label: 'Points', num: true, get: (u) => u.points },
+      { key: 'level', label: 'Level', num: true, get: (u) => u.xp },
       { key: 'items', label: 'Items', num: true, get: (u) => u.items },
       { key: 'actions', label: '' },
     ];
@@ -174,7 +174,7 @@
         tr.appendChild(el('td', 'num', String(st.gamesPlayed || 0)));
         tr.appendChild(el('td', 'num', String(st.wins || 0)));
         tr.appendChild(el('td', 'num', st.gamesPlayed ? Math.round((100 * st.wins) / st.gamesPlayed) + '%' : '–'));
-        tr.appendChild(el('td', 'num', String(u.points)));
+        tr.appendChild(el('td', 'num', `${u.level} (${u.xp} XP)`));
         tr.appendChild(el('td', 'num', String(u.items)));
         const act = el('td', 'num');
         if (!u.isAdmin) {
@@ -256,7 +256,7 @@
     }
 
     async function deleteUser(u) {
-      const typed = prompt(`Permanently delete @${u.username} (${u.displayName})? Their stats, points and items will be gone.\n\nType the username to confirm:`);
+      const typed = prompt(`Permanently delete @${u.username} (${u.displayName})? Their stats, level and items will be gone.\n\nType the username to confirm:`);
       if (typed === null) return;
       if (typed.trim().toLowerCase() !== u.username.toLowerCase()) return toast("That didn't match, so nothing was deleted.");
       try { await api('/api/admin/delete-user', { userId: u.id }); toast(`@${u.username} deleted.`); load(); }
@@ -270,9 +270,9 @@
     $('search').addEventListener('input', () => data && renderUsers());
     $('csvBtn').onclick = () => {
       const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-      const lines = [['username', 'display_name', 'joined', 'last_seen', 'rounds', 'wins', 'best_streak', 'points', 'items'].join(',')];
+      const lines = [['username', 'display_name', 'joined', 'last_seen', 'rounds', 'wins', 'best_streak', 'level', 'xp', 'items'].join(',')];
       for (const u of data.users) {
-        lines.push([u.username, u.displayName, u.createdAt, u.lastSeen, u.stats?.gamesPlayed || 0, u.stats?.wins || 0, u.stats?.bestStreak || 0, u.points, u.items].map(esc).join(','));
+        lines.push([u.username, u.displayName, u.createdAt, u.lastSeen, u.stats?.gamesPlayed || 0, u.stats?.wins || 0, u.stats?.bestStreak || 0, u.level, u.xp, u.items].map(esc).join(','));
       }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));

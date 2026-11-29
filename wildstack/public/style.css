@@ -71,6 +71,45 @@
   --d-back-glow: initial;
   --d-back-k1: initial;
   --d-back-k2: initial;
+  --d-pip-bg: initial;
+  --d-mid-pip: initial;
+  --d-high-pip: initial;
+  --d-pip-filter: initial;
+  --d-pip-align: initial;
+  --d-pip-pad: initial;
+  --d-ww-bg: initial;
+  --d-ww-filter: initial;
+  --d-back-bg: initial;
+  --d-art-display: initial;
+  --d-art-k: initial;
+  --d-art-align: initial;
+  --d-art-justify: initial;
+  --d-art-pad: initial;
+  --d-art-opacity: initial;
+  --d-art-filter: initial;
+  --d-artb-k: initial;
+  --d-artb-align: initial;
+  --d-artb-justify: initial;
+  --d-artb-opacity: initial;
+  --d-artb-filter: initial;
+  --d-artw-k: initial;
+  --d-artw-opacity: initial;
+  --d-artw-align: initial;
+  --d-artw-justify: initial;
+  --d-art-1: initial;
+  --d-art-2: initial;
+  --d-art-3: initial;
+  --d-art-4: initial;
+  --d-art-5: initial;
+  --d-art-6: initial;
+  --d-art-7: initial;
+  --d-art-8: initial;
+  --d-art-9: initial;
+  --d-art-10: initial;
+  --d-art-11: initial;
+  --d-art-12: initial;
+  --d-art-w: initial;
+  --d-art-b: initial;
 }
 
 
@@ -417,6 +456,225 @@
   --d-back-frame-display: block; --d-back-mark-size: 0; --d-back-rot: -8deg;
   --d-back-l1: 'WILD'; --d-back-l2: 'STACK'; --d-back-c1: #b4532f; --d-back-c2: #b4532f; --d-back-stroke: #f3e8cc;
   --d-back-font: 400 1em 'Alfa Slab One', serif; --d-back-k1: 0.26; --d-back-k2: 0.22;
+}
+
+/* ---- Unlockable themed decks (from the Wildstack theme sheets) ---- */
+/* Scary: ghostly purple 1-4, slimy green 5-8, dripping blood-red 9-12, haunted-house back */
+[data-deck='scary'] {
+  --card-face: #1a1023;
+  --card-frame: transparent;
+  --card-edge: #120a19;
+  --card-ink: #efe4ff;
+  --c-low: #efe4ff; --c-mid: #8ee05a; --c-high: #e3222f;
+  --num-font: 'Creepster', 'Outfit', cursive;
+  --num-glow: 0 0 6px, 0 0 1px #000;
+  --emblem-opacity: 0;
+  --wild-face:
+    radial-gradient(ellipse 45% 35% at 25% 25%, rgba(142, 224, 90, 0.9), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 78% 40%, rgba(255, 140, 40, 0.85), transparent 70%),
+    radial-gradient(ellipse 45% 35% at 35% 80%, rgba(170, 70, 255, 0.85), transparent 70%),
+    radial-gradient(ellipse 35% 30% at 80% 85%, rgba(230, 40, 60, 0.8), transparent 70%),
+    #1d1030;
+  --back-face:
+    radial-gradient(circle at 50% 34%, #f3ecd6 0 17%, rgba(243, 236, 214, 0.35) 19%, transparent 30%),
+    linear-gradient(180deg, transparent 72%, #0b0612 72%),
+    radial-gradient(ellipse at 50% 30%, #4b2a78, #1c0d33 75%);
+  --back-frame: transparent; --back-ink: #b57aff;
+  --d-border-k: 0.03; --d-border-color: #0d0812;
+  --d-low-bg: repeating-conic-gradient(from 180deg at 100% 0, rgba(255, 255, 255, 0.13) 0 1deg, transparent 1deg 11deg) top right / 45% 32% no-repeat, var(--noise), radial-gradient(ellipse at 50% 45%, #4a2672, #1e0d36 80%);
+  --d-mid-bg: repeating-conic-gradient(from 180deg at 0 0, rgba(255, 255, 255, 0.12) 0 1deg, transparent 1deg 11deg) top left / 45% 32% no-repeat, var(--noise), radial-gradient(ellipse at 50% 45%, #2c4a22, #0f1e0c 80%);
+  --d-high-bg: var(--noise), linear-gradient(180deg, rgba(0, 0, 0, 0.35), transparent 30%), radial-gradient(ellipse at 50% 45%, #6e1219, #2a0508 80%);
+  --d-low-dark: #2b0f4d; --d-mid-dark: #0a1907; --d-high-dark: #1a0204;
+  --d-pip-size-k: 0.6; --d-pip-stroke-k: 0.02; --d-pip-weight: 400;
+  --d-corner-sym: none; --d-gloss: 0.15;
+  --d-art-display: flex; --d-art-k: 0.17; --d-art-align: flex-start; --d-art-justify: flex-end; --d-art-pad: 0.05;
+  --d-art-1: '🦇'; --d-art-2: '👻'; --d-art-3: '🦇'; --d-art-4: '👻'; --d-art-5: '🕸️'; --d-art-6: '🕷️'; --d-art-7: '🕸️'; --d-art-8: '🕷️';
+  --d-art-9: '💀'; --d-art-10: '🦴'; --d-art-11: '💀'; --d-art-12: '🦴';
+  --d-art-b: '🏚️'; --d-artb-k: 0.42; --d-artb-align: flex-end; --d-artb-filter: brightness(0) drop-shadow(0 0 3px #8a4dff);
+  --d-wild-star: none; --d-wild-word: flex; --d-wild-label: none; --d-wild-frame: transparent;
+  --d-ww-color: transparent; --d-ww-bg: linear-gradient(180deg, #f6f05a, #7bd34a 60%, #2f8a2a); --d-ww-stroke: #1a0d10;
+  --d-ww-shadow: none; --d-ww-filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); --d-ww-rot: -6deg; --d-ww-font: 'Creepster', cursive; --d-ww-k: 0.3;
+  --d-as-bg: rgba(20, 8, 30, 0.85);
+  --d-wild-corner: #c9ff8a; --d-wild-corner-shadow: 0 0 3px #000; --d-wc-size: 0; --d-wc-text: 'WILD';
+  --d-back-frame-display: none; --d-back-mark-size: 0; --d-back-rot: 0deg;
+  --d-back-l1: 'WILDSTACK'; --d-back-l2: none; --d-back-c1: #c08aff; --d-back-stroke: #14081f;
+  --d-back-font: 400 1em 'Creepster', cursive; --d-back-k1: 0.17; --d-back-glow: 0 0 6px #7a3cff;
+}
+/* Animal: tiger-striped numbers on leather, scaly numbers in the jungle, leopard spots on gold */
+[data-deck='animal'] {
+  --d-high-pip: radial-gradient(circle, #2b1a08 0 24%, transparent 27%) 0 0 / 8px 8px, radial-gradient(circle, #2b1a08 0 18%, transparent 21%) 4px 4px / 8px 8px, #f0b33a;
+  --d-mid-pip: radial-gradient(circle at 50% 0, #9be05a 0 45%, #2e5d1b 47% 55%, transparent 57%) 0 0 / 6px 6px, #5aa032;
+  --card-face: #e9b23a;
+  --card-frame: rgba(60, 30, 5, 0.35);
+  --card-edge: #6b3d17;
+  --card-ink: #f2a23a;
+  --c-low: #f2a23a; --c-mid: #6fbf3a; --c-high: #e8a92c;
+  --num-font: 'Alfa Slab One', 'Outfit', serif;
+  --num-glow: none;
+  --emblem-opacity: 0;
+  --wild-face:
+    radial-gradient(circle at 70% 38%, #fff4b0 0 9%, transparent 10%),
+    linear-gradient(180deg, transparent 62%, #3c7a2c 62% 70%, #2a5a1e 70%),
+    linear-gradient(180deg, #f6a33a, #f7d36b 55%, #e9b04a);
+  --back-face:
+    radial-gradient(ellipse 22% 14% at 20% 20%, #3f4a22 0 70%, transparent 72%),
+    radial-gradient(ellipse 20% 16% at 75% 30%, #6b5a2a 0 70%, transparent 72%),
+    radial-gradient(ellipse 25% 12% at 40% 55%, #2e3618 0 70%, transparent 72%),
+    radial-gradient(ellipse 18% 15% at 80% 70%, #3f4a22 0 70%, transparent 72%),
+    radial-gradient(ellipse 22% 14% at 25% 85%, #6b5a2a 0 70%, transparent 72%),
+    #9c9a4e;
+  --back-frame: transparent; --back-ink: #f2c24a;
+  --d-border-k: 0.03; --d-border-color: #3a220c;
+  --d-low-bg: var(--noise), radial-gradient(ellipse at 50% 40%, #a5622c, #6a3714 85%);
+  --d-mid-bg:
+    radial-gradient(ellipse 30% 12% at 10% 20%, #2f6e22 0 70%, transparent 72%),
+    radial-gradient(ellipse 30% 12% at 90% 35%, #3f8a2c 0 70%, transparent 72%),
+    radial-gradient(ellipse 28% 11% at 12% 75%, #3f8a2c 0 70%, transparent 72%),
+    radial-gradient(ellipse 30% 12% at 88% 88%, #2f6e22 0 70%, transparent 72%),
+    linear-gradient(170deg, #295a1f, #173a12);
+  --d-high-bg: var(--noise), radial-gradient(ellipse at 50% 45%, #f7c23e, #e09a1c 85%);
+  --d-low-dark: #2b1408; --d-mid-dark: #10260a; --d-high-dark: #4a2a06;
+  --d-pip-bg: repeating-linear-gradient(112deg, #f5a83c 0 5px, #2b1408 5px 7px, #f5a83c 7px 12px);
+  --d-pip-fill: transparent; --d-pip-filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.55));
+  --d-pip-size-k: 0.58; --d-pip-stroke-k: 0.022; --d-pip-weight: 400;
+  --d-corner-sym: none; --d-gloss: 0.25;
+  --d-art-display: flex; --d-art-k: 0.17; --d-art-align: flex-start; --d-art-justify: flex-end; --d-art-pad: 0.05;
+  --d-art-1: '🐾'; --d-art-2: '🐾'; --d-art-3: '🐾'; --d-art-4: '🐾'; --d-art-5: '🦜'; --d-art-6: '🐍'; --d-art-7: '🦜'; --d-art-8: '🐸';
+  --d-art-9: '🐆'; --d-art-10: '🐆'; --d-art-11: '🐆'; --d-art-12: '🐆';
+  --d-art-b: '🦁 🐘'; --d-artb-k: 0.2; --d-artb-align: flex-end; --d-artb-filter: brightness(0) opacity(0.55);
+  --d-art-w: '🐆'; --d-artw-k: 0.34; --d-artw-align: flex-end; --d-artw-justify: flex-end;
+  --d-wild-star: none; --d-wild-word: flex; --d-wild-label: none; --d-wild-frame: transparent;
+  --d-ww-color: #ffffff; --d-ww-stroke: #161616;
+  --d-ww-shadow: none; --d-ww-filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.5)); --d-ww-rot: -6deg; --d-ww-font: 'Alfa Slab One', serif; --d-ww-k: 0.25;
+  --d-as-bg: rgba(60, 30, 5, 0.8);
+  --d-wild-corner: #2b1408; --d-wild-corner-shadow: none; --d-wc-size: 0; --d-wc-text: 'WILD';
+  --d-back-frame-display: none; --d-back-mark-size: 0; --d-back-rot: -6deg;
+  --d-back-l1: 'WILDSTACK'; --d-back-l2: none; --d-back-c1: #f6c444; --d-back-stroke: #2b1d08;
+  --d-back-glow: 0 2px 0 #2b1d08;
+  --d-back-font: 400 1em 'Alfa Slab One', serif; --d-back-k1: 0.15;
+}
+/* Mid and high groups get their own number patterns (scales, leopard spots). */
+/* Racing: brushed steel and chrome, green carbon fibre, red speed stripes */
+[data-deck='car'] {
+  --d-high-pip: linear-gradient(180deg, #3a3a3a, #0a0a0a 55%, #2a2a2a);
+  --d-mid-pip: linear-gradient(180deg, #a4ffb4, #35e06a 45%, #0b8a2c 55%, #48f07a);
+  --card-face: #3a4249;
+  --card-frame: transparent;
+  --card-edge: #1b1f23;
+  --card-ink: #dfe6ec;
+  --c-low: #dfe6ec; --c-mid: #3be36a; --c-high: #ff3b3b;
+  --num-font: 'Racing Sans One', 'Outfit', sans-serif;
+  --num-glow: none;
+  --emblem-opacity: 0;
+  --wild-face:
+    linear-gradient(180deg, transparent 22%, rgba(255, 140, 40, 0.9) 22% 24%, transparent 24% 76%, rgba(63, 169, 255, 0.9) 76% 78%, transparent 78%),
+    repeating-linear-gradient(180deg, transparent 0 5px, rgba(120, 180, 255, 0.18) 5px 6px),
+    linear-gradient(180deg, transparent 22%, #0d1b3a 22% 78%, transparent 78%),
+    conic-gradient(#fff 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0 / 9px 9px;
+  --back-face:
+    linear-gradient(160deg, transparent 0 15%, #3fa9ff 15% 16.5%, transparent 16.5% 83.5%, #ff3b3b 83.5% 85%, transparent 85%),
+    linear-gradient(160deg, transparent 0 13%, transparent 13% 87%, transparent 87%),
+    linear-gradient(160deg, rgba(0, 0, 0, 0) 0 12%, #1b1d20 12% 88%, rgba(0, 0, 0, 0) 88%),
+    conic-gradient(#e8e8e8 25%, #111 0 50%, #e8e8e8 0 75%, #111 0) 0 0 / 10px 10px;
+  --back-frame: transparent; --back-ink: #dfe6ec;
+  --d-border-k: 0.025; --d-border-color: #15181b;
+  --d-low-bg: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px), linear-gradient(160deg, #66717c, #2f363d);
+  --d-mid-bg:
+    radial-gradient(ellipse 34% 95% at 0 50%, transparent 72%, #23c454 74% 79%, transparent 81%),
+    radial-gradient(ellipse 34% 95% at 100% 50%, transparent 72%, #23c454 74% 79%, transparent 81%),
+    repeating-linear-gradient(45deg, #1d1f1d 0 3px, #121312 3px 6px);
+  --d-high-bg:
+    linear-gradient(140deg, transparent 62%, rgba(0, 0, 0, 0.75) 62%),
+    repeating-linear-gradient(168deg, transparent 0 9px, rgba(255, 255, 255, 0.12) 9px 10px),
+    linear-gradient(160deg, #ec2020, #8c0808);
+  --d-low-dark: #14191e; --d-mid-dark: #031a08; --d-high-dark: #ffd9d9;
+  --d-pip-bg: linear-gradient(180deg, #ffffff 0%, #c9d3dc 38%, #56636f 52%, #e6edf3 70%, #9aa7b3 100%);
+  --d-pip-fill: transparent; --d-pip-filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6));
+  --d-pip-size-k: 0.56; --d-pip-stroke-k: 0.022; --d-pip-weight: 400;
+  --d-corner-sym: none; --d-gloss: 0.5;
+  --d-art-display: flex; --d-art-w: '🔥\A\A\A🔥'; --d-artw-k: 0.18; --d-artw-justify: flex-end;
+  --d-wild-star: none; --d-wild-word: flex; --d-wild-label: none; --d-wild-frame: transparent;
+  --d-ww-color: #eef3f7; --d-ww-stroke: #0d1b3a;
+  --d-ww-shadow: none; --d-ww-filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); --d-ww-rot: -6deg; --d-ww-font: 'Racing Sans One', sans-serif; --d-ww-k: 0.27;
+  --d-as-bg: rgba(13, 27, 58, 0.85);
+  --d-wild-corner: #fff; --d-wild-corner-shadow: 0 0 2px #000, 0 0 2px #000; --d-wc-size: 0; --d-wc-text: 'WILD';
+  --d-back-frame-display: none; --d-back-mark-size: 0; --d-back-rot: -16deg;
+  --d-back-l1: 'WILDSTACK'; --d-back-l2: none; --d-back-c1: #e9eff4; --d-back-stroke: #0b0c0d;
+  --d-back-glow: 0 2px 0 #56636f;
+  --d-back-font: 400 1em 'Racing Sans One', sans-serif; --d-back-k1: 0.165;
+}
+/* Cat: grey tabby, orange tabby and calico numbers with little cats, paws, yarn and mice */
+[data-deck='cat'] {
+  --d-high-pip: radial-gradient(circle at 30% 30%, #2b2b2b 0 22%, transparent 24%) 0 0 / 22px 22px, radial-gradient(circle at 75% 70%, #e08a2a 0 26%, transparent 28%) 0 0 / 22px 22px, #fffaf3;
+  --d-mid-pip: repeating-linear-gradient(100deg, #f8a540 0 4px, #d06a14 4px 6px);
+  --card-face: #fbe3d0;
+  --card-frame: transparent;
+  --card-edge: #e8cbb4;
+  --card-ink: #8d99a8;
+  --c-low: #7c8898; --c-mid: #e98a2a; --c-high: #f6f1ea;
+  --num-font: 'Fredoka', 'Outfit', sans-serif;
+  --num-glow: none;
+  --emblem-opacity: 0;
+  --wild-face: linear-gradient(135deg, #ffd1e6, #ffe9b8 30%, #d2f5d6 55%, #cfe7ff 80%, #e8d6ff);
+  --back-face: radial-gradient(circle, rgba(255, 255, 255, 0.35) 0 2px, transparent 3px) 0 0 / 14px 14px, linear-gradient(160deg, #fde0cc, #f9c9b0);
+  --back-frame: transparent; --back-ink: #ffd36b;
+  --d-border-k: 0.04; --d-border-color: #fff;
+  --d-low-bg: linear-gradient(160deg, #e6edf5, #c9d6e4);
+  --d-mid-bg: repeating-linear-gradient(120deg, transparent 0 14px, rgba(220, 120, 30, 0.12) 14px 20px), linear-gradient(160deg, #fcd58a, #f6b85a);
+  --d-high-bg: linear-gradient(160deg, #f6a08e, #ec7a64);
+  --d-low-dark: #4a5564; --d-mid-dark: #8a4410; --d-high-dark: #7a2e20;
+  --d-pip-bg: repeating-linear-gradient(100deg, #98a4b3 0 4px, #6b7685 4px 6px);
+  --d-pip-fill: transparent; --d-pip-filter: drop-shadow(0 2px 0 rgba(255, 255, 255, 0.6));
+  --d-pip-size-k: 0.58; --d-pip-stroke-k: 0.02; --d-pip-weight: 700;
+  --d-corner-sym: none; --d-gloss: 0.4;
+  --d-art-display: flex; --d-art-k: 0.17; --d-art-align: flex-start; --d-art-justify: flex-end; --d-art-pad: 0.05;
+  --d-art-1: '🧶'; --d-art-2: '🐱'; --d-art-3: '🐾'; --d-art-4: '🐭'; --d-art-5: '🐱'; --d-art-6: '😺'; --d-art-7: '😸'; --d-art-8: '😻';
+  --d-art-9: '🐈'; --d-art-10: '🐾'; --d-art-11: '🐈‍⬛'; --d-art-12: '😼';
+  --d-art-b: '🐭    🧶\A\A\A\A🧶    🐾'; --d-artb-k: 0.13; --d-artb-opacity: 0.8;
+  --d-art-w: '🐭    🧶\A\A\A\A🐾    🐭'; --d-artw-k: 0.13; --d-artw-opacity: 0.85;
+  --d-wild-star: none; --d-wild-word: flex; --d-wild-label: none; --d-wild-frame: transparent;
+  --d-ww-color: transparent; --d-ww-bg: linear-gradient(90deg, #ff8fb1, #ffd36b, #8be38b, #8ad1ff, #c49bff); --d-ww-stroke: #5a3a7a;
+  --d-ww-shadow: none; --d-ww-filter: drop-shadow(0 2px 0 #fff); --d-ww-rot: -4deg; --d-ww-font: 'Fredoka', sans-serif; --d-ww-k: 0.26;
+  --d-as-bg: rgba(90, 58, 122, 0.8);
+  --d-wild-corner: #5a3a7a; --d-wild-corner-shadow: none; --d-wc-size: 0; --d-wc-text: 'WILD';
+  --d-back-frame-display: none; --d-back-mark-size: 0; --d-back-rot: -6deg;
+  --d-back-l1: 'WILD'; --d-back-l2: 'STACK'; --d-back-c1: #ffd36b; --d-back-c2: #8ad1ff; --d-back-stroke: #5a3a7a;
+  --d-back-font: 700 1em 'Fredoka', sans-serif; --d-back-k1: 0.26; --d-back-k2: 0.22;
+}
+/* Meme: big reaction-emoji pictures with chunky captioned numbers */
+[data-deck='meme'] {
+  --card-face: #ffffff;
+  --card-frame: transparent;
+  --card-edge: #dcdcdc;
+  --card-ink: #ffffff;
+  --c-low: #ffffff; --c-mid: #ffffff; --c-high: #ffffff;
+  --num-font: 'Anton', 'Impact', sans-serif;
+  --num-glow: none;
+  --emblem-opacity: 0;
+  --wild-face: repeating-conic-gradient(from 0deg at 50% 50%, #ff4d4d 0 15deg, #ffb84d 15deg 30deg, #fff04d 30deg 45deg, #5fe36a 45deg 60deg, #4dc3ff 60deg 75deg, #a46bff 75deg 90deg);
+  --back-face:
+    radial-gradient(circle, #fff 0 1px, transparent 1.5px) 0 0 / 13px 13px,
+    radial-gradient(circle, rgba(255, 255, 255, 0.7) 0 1px, transparent 1.5px) 6px 7px / 17px 17px,
+    radial-gradient(ellipse at 50% 50%, #5a3ea8, #241850 50%, #0c0a1e 85%);
+  --back-frame: transparent; --back-ink: #ffe14d;
+  --d-border-k: 0.045; --d-border-color: #fff;
+  --d-low-bg: linear-gradient(170deg, #5aaeff, #1f6fe0);
+  --d-mid-bg: linear-gradient(170deg, #7ddc6e, #2f9a3a);
+  --d-high-bg: linear-gradient(170deg, #ff6a5c, #c81e1e);
+  --d-low-dark: #000; --d-mid-dark: #000; --d-high-dark: #000;
+  --d-pip-size-k: 0.34; --d-pip-stroke-k: 0.035; --d-pip-weight: 400; --d-pip-align: flex-end; --d-pip-pad: 0.07;
+  --d-corner-sym: none; --d-gloss: 0.4;
+  --d-art-display: flex; --d-art-k: 0.5; --d-art-align: center; --d-art-pad: 0; --d-art-filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35));
+  --d-art-1: '🐕\A\A'; --d-art-2: '🐸\A\A'; --d-art-3: '🐶\A\A'; --d-art-4: '📈\A\A'; --d-art-5: '🤔\A\A'; --d-art-6: '🧠\A\A'; --d-art-7: '😐\A\A'; --d-art-8: '🙂\A\A';
+  --d-art-9: '😡\A\A'; --d-art-10: '😱\A\A'; --d-art-11: '💘\A\A'; --d-art-12: '😎\A\A';
+  --d-art-b: '🐸  🐕\A\A🐶\A\A🐕  🐸'; --d-artb-k: 0.2; --d-artb-filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.8));
+  --d-art-w: '😂  🤣\A\A\A\A🤣  😂'; --d-artw-k: 0.15;
+  --d-wild-star: none; --d-wild-word: flex; --d-wild-label: none; --d-wild-frame: transparent;
+  --d-ww-color: #ffe14d; --d-ww-stroke: #000; --d-ww-shadow: 0 2px 0 #000; --d-ww-rot: 0deg; --d-ww-font: 'Anton', 'Impact', sans-serif; --d-ww-k: 0.28;
+  --d-as-bg: rgba(0, 0, 0, 0.75);
+  --d-wild-corner: #fff; --d-wild-corner-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 2px #000; --d-wc-size: 0; --d-wc-text: 'WILD';
+  --d-back-frame-display: none; --d-back-mark-size: 0; --d-back-rot: 0deg;
+  --d-back-l1: none; --d-back-l2: none;
 }
 
 
@@ -830,6 +1088,47 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .card::after { opacity: var(--d-gloss, 1); }
 .card:not(.wild):not(.back) .pip { -webkit-text-fill-color: var(--d-pip-fill, currentColor); }
 .card:where(:not(.back):not(.empty)) .frame { box-shadow: var(--d-frame-glow, none); border-width: var(--d-frame-w, 1px); }
+/* Patterned numbers (stripes, spots, chrome): the pattern is clipped to the number's shape. */
+.card:not(.wild):not(.back) .pip {
+  background: var(--d-pip-bg, none); -webkit-background-clip: text; background-clip: text;
+  filter: var(--d-pip-filter, none); align-items: var(--d-pip-align, center);
+  padding-bottom: calc(var(--ch) * var(--d-pip-pad, 0));
+}
+.card.v-mid:not(.wild) .pip { background: var(--d-mid-pip, var(--d-pip-bg, none)); -webkit-background-clip: text; background-clip: text; }
+.card.v-high:not(.wild) .pip { background: var(--d-high-pip, var(--d-pip-bg, none)); -webkit-background-clip: text; background-clip: text; }
+.card.wild .wild-word { background: var(--d-ww-bg, none); -webkit-background-clip: text; background-clip: text; filter: var(--d-ww-filter, none); }
+.card.back .back-mark::before, .card.back .back-mark::after { background: var(--d-back-bg, none); -webkit-background-clip: text; background-clip: text; }
+/* Per-card artwork (emoji pictures and decorations) */
+.card .art {
+  display: var(--d-art-display, none); position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+  align-items: var(--d-art-align, center); justify-content: var(--d-art-justify, center);
+  padding: calc(var(--ch) * var(--d-art-pad, 0.06)) calc(var(--cw) * 0.09);
+  font: 400 calc(var(--cw) * var(--d-art-k, 0.5)) / 1.05 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  white-space: pre; text-align: center; opacity: var(--d-art-opacity, 1); filter: var(--d-art-filter, none);
+}
+.card.back .art {
+  font-size: calc(var(--cw) * var(--d-artb-k, 0.5)); align-items: var(--d-artb-align, center); justify-content: var(--d-artb-justify, center);
+  opacity: var(--d-artb-opacity, 1); filter: var(--d-artb-filter, none);
+}
+.card.wild .art {
+  font-size: calc(var(--cw) * var(--d-artw-k, 0.5)); opacity: var(--d-artw-opacity, 1); filter: none;
+  align-items: var(--d-artw-align, center); justify-content: var(--d-artw-justify, center);
+}
+.card[data-v='1'] .art::before { content: var(--d-art-1, none); }
+.card[data-v='2'] .art::before { content: var(--d-art-2, none); }
+.card[data-v='3'] .art::before { content: var(--d-art-3, none); }
+.card[data-v='4'] .art::before { content: var(--d-art-4, none); }
+.card[data-v='5'] .art::before { content: var(--d-art-5, none); }
+.card[data-v='6'] .art::before { content: var(--d-art-6, none); }
+.card[data-v='7'] .art::before { content: var(--d-art-7, none); }
+.card[data-v='8'] .art::before { content: var(--d-art-8, none); }
+.card[data-v='9'] .art::before { content: var(--d-art-9, none); }
+.card[data-v='10'] .art::before { content: var(--d-art-10, none); }
+.card[data-v='11'] .art::before { content: var(--d-art-11, none); }
+.card[data-v='12'] .art::before { content: var(--d-art-12, none); }
+.card.wild .art::before { content: var(--d-art-w, none); }
+.card.back .art::before { content: var(--d-art-b, none); }
+.card.empty .art { display: none; }
 
 /* ============================ Card wear ============================
    "Well-loved" option (off by default). applyWear() in client.js adds .worn.wear-1 (lightly handled)
@@ -1273,6 +1572,13 @@ body.has-coach .chat-panel { bottom: 316px; }
   display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
 }
 .shop-item.owned { border-color: rgba(111, 227, 161, 0.4); }
+.shop-item.locked .preview { filter: grayscale(0.7) brightness(0.75); }
+.level-bar { position: relative; height: 22px; border-radius: 999px; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--glass-line); overflow: hidden; margin: 8px 0; }
+.level-bar .level-fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ffbf47, #ffd84d); border-radius: inherit; transition: width 0.6s; }
+.level-bar .level-text { position: relative; display: block; text-align: center; font: 700 0.78rem/22px var(--ui-font); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
+.reward-line .level-bar { max-width: 320px; margin: 8px auto 0; }
+.reward-line .level-up { display: block; margin-top: 6px; font-size: 1.15rem; color: #fff; animation: level-pop 0.5s; }
+.reward-line .unlock-btn { margin-top: 6px; color: #ffe08a; white-space: normal; }
 .shop-item.inuse { border-color: var(--accent); box-shadow: 0 0 14px rgba(255, 191, 71, 0.25); }
 .shop-item .preview { height: 74px; display: flex; align-items: center; justify-content: center; --cw: 46px; --ch: 66px; --radius: 7px; }
 .shop-item .preview .card { margin: 0 -7px; }
@@ -1463,3 +1769,4 @@ body.has-coach .chat-panel { bottom: 316px; }
   .account-btn { padding-left: 8px; }
   .name-label { max-width: 170px; }
 }
+@keyframes level-pop { 0% { transform: scale(0.6); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }

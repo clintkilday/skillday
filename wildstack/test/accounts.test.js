@@ -54,7 +54,7 @@ test('store: register, login, wrong password, duplicate, validation', () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('avatar validation: free items for everyone, shop items only when owned', () => {
+test('avatar validation: free items for everyone, others only when unlocked', () => {
   assert.deepStrictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: '#FF8FD1' }), { type: 'emoji', emoji: '🦊', bg: '#ff8fd1' });
   assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '<img>', bg: '#ff0000' }), null);
   assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🍞', bg: '#ffd93d' }).emoji, '🍞', 'bread is a free avatar');
@@ -63,35 +63,42 @@ test('avatar validation: free items for everyone, shop items only when owned', (
   assert.strictEqual(cleanAvatar({ type: 'image', url: 'http://evil' }), null, 'photos only via upload');
   assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: 'red;x' }).bg, '#4d96ff');
   // shop items
-  assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🧙', bg: '#4d96ff' }), null, 'wizard needs buying');
+  assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🧙', bg: '#4d96ff' }), null, 'wizard needs unlocking');
   assert.ok(cleanAvatar({ type: 'emoji', emoji: '🧙', bg: '#4d96ff' }, ['emoji-wizard']));
-  assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: 'galaxy' }).bg, '#4d96ff', 'galaxy bg needs buying');
+  assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: 'galaxy' }).bg, '#4d96ff', 'galaxy bg needs unlocking');
   assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: 'galaxy' }, ['bg-galaxy']).bg, 'galaxy');
   assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: '#4d96ff', frame: 'gold' }).frame, undefined);
   assert.strictEqual(cleanAvatar({ type: 'emoji', emoji: '🦊', bg: '#4d96ff', frame: 'gold' }, ['frame-gold']).frame, 'gold');
 });
 
-test('points rules', () => {
-  const { pointsFor, POINTS } = require('../server/shop');
+test('XP rules and levels', () => {
+  const { xpFor, XP, levelFor, xpForLevel } = require('../server/shop');
   const human = { isBot: false };
-  assert.strictEqual(pointsFor({ place: 1, opponents: [human] }), POINTS.finish + 100);
-  assert.strictEqual(pointsFor({ place: null, opponents: [human] }), POINTS.finish);
-  assert.strictEqual(pointsFor({ place: 1, opponents: [{ isBot: true, level: 'easy' }] }), POINTS.finish + 25);
-  assert.strictEqual(pointsFor({ place: 1, opponents: [{ isBot: true, level: 'easy' }, { isBot: true, level: 'hard' }] }), POINTS.finish + 100);
-  assert.strictEqual(pointsFor({ place: 2, opponents: [human, human] }), POINTS.finish + 40);
+  assert.strictEqual(xpFor({ place: 1, opponents: [human] }), XP.finish + 80);
+  assert.strictEqual(xpFor({ place: null, opponents: [human] }), XP.finish);
+  assert.strictEqual(xpFor({ place: 1, opponents: [{ isBot: true, level: 'easy' }] }), XP.finish + 30);
+  assert.strictEqual(xpFor({ place: 1, opponents: [{ isBot: true, level: 'easy' }, { isBot: true, level: 'hard' }] }), XP.finish + 80);
+  assert.strictEqual(xpFor({ place: 2, opponents: [human, human] }), XP.finish + 32);
+  assert.deepStrictEqual([0, 99, 100, 249, 250, 700].map(levelFor), [1, 1, 2, 2, 3, 5]);
+  for (let l = 2; l < 40; l++) assert.ok(xpForLevel(l) > xpForLevel(l - 1));
 });
 
-test('store: buying items', () => {
+test('store: items unlock by level; old purchases and points carry over', () => {
+  const shop = require('../server/shop');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wildstack-shop-'));
   const s = new Store(dir);
-  const u = s.register('buyer', 'secret123');
-  assert.throws(() => s.buy(u.id, 'emoji-wizard'), /more points/);
-  s.addPoints(u.id, 100);
-  s.buy(u.id, 'emoji-wizard');
-  assert.strictEqual(s.getUser(u.id).points, 40);
-  assert.deepStrictEqual(s.getUser(u.id).owned, ['emoji-wizard']);
-  assert.throws(() => s.buy(u.id, 'emoji-wizard'), /already own/);
-  assert.throws(() => s.buy(u.id, 'nope'), /does not exist/);
+  const u = s.register('player', 'secret123');
+  assert.deepStrictEqual(shop.ownedIds(s.getUser(u.id)), [], 'new players start at level 1 with only free items');
+  s.recordGame(u.id, { won: true, xp: 100 });
+  const owned = shop.ownedIds(s.getUser(u.id));
+  assert.ok(owned.includes('deck-cat') && owned.includes('emoji-wizard'), 'level 2 unlocks');
+  assert.ok(!owned.includes('deck-animal'), 'level 4 item still locked');
+  assert.strictEqual(shop.progress(s.getUser(u.id)).level, 2);
+  // An account from the old points shop: points + what they spent becomes XP, and purchases are kept.
+  const old = { points: 150, owned: ['deck-galaxy'] };
+  assert.strictEqual(shop.xpOf(old), 550);
+  assert.ok(shop.ownedIds(old).includes('deck-galaxy'), 'bought items stay unlocked');
+  assert.ok(shop.ownedIds(old).includes('table-velvet'), 'level 4 unlocks from converted XP');
   assert.strictEqual(s.completeTutorial(u.id), true);
   assert.strictEqual(s.completeTutorial(u.id), false, 'tutorial bonus only once');
   s.flush();
@@ -210,22 +217,23 @@ test('HTTP API + WebSocket: sign up, profile, photo, avatar at the table, stats 
     a.send({ type: 'move', source: { type: 'stock' }, target: { type: 'build', index: 1 } });
     await a.next((m) => m.type === 'state' && m.room.status === 'finished');
     const reward = await a.next((m) => m.type === 'reward');
-    assert.strictEqual(reward.points, 10 + 100, 'won against a human: finish + win points');
-    assert.strictEqual(reward.profile.points, 110);
+    assert.strictEqual(reward.xp, 20 + 80, 'won against a human: finish + win XP');
+    assert.strictEqual(reward.profile.xp, 100);
+    assert.strictEqual(reward.levelUp, 2, 'reached level 2');
+    assert.ok(reward.unlocked.some((u) => u.id === 'deck-cat'), 'told what was unlocked');
+    assert.ok(reward.profile.owned.includes('deck-cat'));
     const stats = store.findByUsername('casey').stats;
     assert.strictEqual(stats.gamesPlayed, 1);
     assert.strictEqual(stats.wins, 1);
     assert.strictEqual(stats.stockPlayed, 2);
     assert.strictEqual(stats.cardsPlayed, 2);
 
-    // Shop: catalog is public; buying needs points and sign-in; owned items can be used.
+    // Unlocks: catalog is public; items unlock by level; buying is gone.
     const cat = await (await fetch(base + '/api/shop')).json();
-    assert.ok(cat.items.find((i) => i.id === 'frame-gold'));
-    assert.strictEqual((await post('/api/buy', { itemId: 'deck-galaxy' }, token)).status, 400, 'not enough points');
-    const bought = await post('/api/buy', { itemId: 'frame-gold' }, token);
-    assert.strictEqual(bought.status, 200);
-    assert.strictEqual(bought.body.profile.points, 10);
-    assert.ok(bought.body.profile.owned.includes('frame-gold'));
+    assert.strictEqual(cat.items.find((i) => i.id === 'frame-gold').level, 5);
+    assert.strictEqual((await post('/api/buy', { itemId: 'frame-gold' }, token)).status, 410, 'no more buying');
+    assert.strictEqual((await post('/api/profile', { frame: 'gold' }, token)).status, 400, 'gold ring needs level 5');
+    store.findByUsername('casey').xp = 700; // level 5
     const framed = await post('/api/profile', { frame: 'gold' }, token);
     assert.strictEqual(framed.body.profile.avatar.frame, 'gold');
     assert.strictEqual((await post('/api/profile', { frame: 'flame' }, token)).status, 400);

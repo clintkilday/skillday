@@ -56,7 +56,7 @@ If you refresh or lose your connection, your browser reconnects you to your seat
 - **Mixed games:** in the waiting room, the host can add computer players to a game with friends (**🤖 Add computer player**), change each one's difficulty, or remove them. Up to 6 players in total.
 - **Difficulty:** Easy plays its stockpile card when it can, but otherwise plays fairly randomly. Normal plays steadily and sometimes uses a wild to reach its stockpile card. Hard always looks for wild bridges, plans with the cards under its discard piles, empties its hand to draw fresh cards, and avoids setting up the next player. In simulations of 600 games, Normal beats Easy about 99% of the time and Hard beats Normal about 70% of the time.
 - Computer players pause briefly before each card so you can follow along, and they always join the next round.
-- **Nudge and takeover:** in games with friends, if it's been someone's turn for 30 seconds the others can tap **👋 Nudge** (a sound, vibration and flashing banner for that player). After 3 unanswered nudges, or 30 seconds offline, a computer player takes over their seat (**🤖 auto**) until they tap **Take back control** or reconnect. Rounds played partly by the computer earn no points. Timings can be changed with `NUDGE_AFTER_MS`, `NUDGE_COOLDOWN_MS`, `NUDGE_LIMIT`, `NUDGE_GRACE_MS` and `OFFLINE_GRACE_MS`.
+- **Nudge and takeover:** in games with friends, if it's been someone's turn for 30 seconds the others can tap **👋 Nudge** (a sound, vibration and flashing banner for that player). After 3 unanswered nudges, or 30 seconds offline, a computer player takes over their seat (**🤖 auto**) until they tap **Take back control** or reconnect. Rounds played partly by the computer earn no XP. Timings can be changed with `NUDGE_AFTER_MS`, `NUDGE_COOLDOWN_MS`, `NUDGE_LIMIT`, `NUDGE_GRACE_MS` and `OFFLINE_GRACE_MS`.
 - **Learn to play:** a guided first game against an Easy computer player. A coach explains the stockpile, build piles, wild cards and discard piles, highlighting exactly what to click at each step, and then you finish the game on your own.
 
 If no one can play and there's nothing left to draw, all discard piles are shuffled into a new draw pile so the game never gets stuck.
@@ -72,21 +72,40 @@ If no one can play and there's nothing left to draw, all discard piles are shuff
 ## Leaderboard and admin dashboard
 
 - **🏆 Leaderboard** (home screen): signed-in players ranked by wins, win rate (5+ rounds) or best streak. Players can switch off "Show me on the leaderboard" in their profile.
-- **🛠 Admin dashboard** at `/admin`: set `ADMIN_USERNAMES=yourusername` in the server's `.env`, run `sudo docker compose up -d`, sign in with that account, and open **Profile → Admin dashboard**. It shows every registered account (joined, last seen, rounds, wins, points), who's online right now (including guests), and chat reports, and lets you clear reports, delete accounts and download a CSV. Guests aren't stored, so they only appear while they're online.
+- **🛠 Admin dashboard** at `/admin`: set `ADMIN_USERNAMES=yourusername` in the server's `.env`, run `sudo docker compose up -d`, sign in with that account, and open **Profile → Admin dashboard**. It shows every registered account (joined, last seen, rounds, wins, level), who's online right now (including guests), and chat reports, and lets you clear reports, delete accounts and download a CSV. Guests aren't stored, so they only appear while they're online.
 
-## Points and the shop
+## Levels and unlocks
 
-Signed-in players earn points at the end of every round they finish:
+There's nothing to buy. Signed-in players earn XP at the end of every round they finish, and new things unlock automatically as they level up:
 
-| | Points |
+| | XP |
 |---|---|
-| Finishing a round | 10 |
-| Winning against at least one person | +100 |
-| Winning against only computer players | +25 (Easy), +50 (Normal), +100 (Hard), based on the toughest opponent |
+| Finishing a round | 20 |
+| Winning against at least one person | +80 |
+| Winning against only computer players | +30 (Easy), +50 (Normal), +80 (Hard), based on the toughest opponent |
 | 2nd place (play-on mode, 3+ players) | +40% of the win award |
 | Finishing the tutorial game (once) | +50 |
 
-Spend points in the **🛍️ shop**: open it from the ⭐ points button in the header or from your profile. It sells avatar emoji, gradient avatar backgrounds, animated avatar frames (which also work around photos), 3 new decks (Royal, Candy, Galaxy), 3 new tables (Royal velvet, Aurora, Marble) and 3 music tracks. The original decks and tables stay free. Points and purchases are stored on the server with your account. Avatar items are checked by the server because other players see them. Decks, tables and music are only shown on your own screen.
+Levels need 100, 250, 450, 700, 1000… total XP (each level takes a little longer). Rounds where a computer player had to take over your seat earn no XP.
+
+| Level | Unlocks |
+|---|---|
+| 2 | Cat deck, Wizard avatar, Gold background |
+| 3 | Arcade music, Ninja avatar, Sunset background |
+| 4 | Animal deck, Royal velvet table |
+| 5 | Dino avatar, Gold ring frame |
+| 6 | Racing deck, Deep sea background |
+| 7 | Jazz club music, Hero avatar |
+| 8 | Scary deck, Aurora table |
+| 9 | Vampire avatar, Neon ring frame |
+| 10 | Meme deck, Rainbow background |
+| 11 | Royal deck, Zen garden music |
+| 12 | Astronaut avatar, Marble table |
+| 13 | Candy deck, Flame ring frame |
+| 14 | Galaxy background, Phoenix avatar |
+| 15 | Galaxy deck, Rainbow ring frame, Royalty avatar |
+
+Tap the **⭐ Lv** button in the header (or **🎁 Unlocks** in your profile) to see your progress and what's next. The original decks and tables stay free for everyone. Accounts from the old points shop keep everything they bought, and their points (plus what they spent) became XP. The unlock list is in `server/shop.js`, so it's easy to change.
 
 ## Accounts, avatars and stats
 
@@ -131,7 +150,7 @@ server/store.js   account storage (users.json + avatars/), password hashing, ses
 server/accounts.js  /api/* endpoints: register, login, logout, profile, avatar upload, password
 server/bot.js     computer player strategy (easy / normal / hard)
 server/tutorial.js  scripted opening deal for tutorial mode
-server/shop.js    shop catalog, prices and points rules
+server/shop.js    unlock list, XP rules and levels
 public/audio.js   synthesised sound effects and music (Web Audio API)
 public/           browser client (vanilla HTML/CSS/JS, no build step)
 test/             node:test unit + end-to-end WebSocket tests

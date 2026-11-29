@@ -161,7 +161,7 @@ function checkRoundOver(room) {
     room.tutorial = false; // the coach only runs during the first round
     const w = room.game.places[0];
     if (w) room.wins[w.id] = (room.wins[w.id] || 0) + 1;
-    // Save stats and award points to signed-in players who played this round to the end.
+    // Save stats and award XP to signed-in players who played this round to the end.
     for (const p of room.game.players) {
       const m = room.members.find((x) => x.id === p.id);
       if (!m || !m.accountId) continue;
@@ -169,16 +169,22 @@ function checkRoundOver(room) {
       const opponents = room.game.players
         .filter((o) => o.id !== p.id)
         .map((o) => room.members.find((x) => x.id === o.id) || { isBot: false });
-      let points = shop.pointsFor({ place, opponents });
+      let xp = shop.xpFor({ place, opponents });
       let tutorialBonus = 0;
-      if (wasTutorial && store.completeTutorial(m.accountId)) tutorialBonus = shop.POINTS.tutorial;
-      points += tutorialBonus;
-      // If a computer player had to take over their seat, the round doesn't earn points or a win.
+      if (wasTutorial && store.completeTutorial(m.accountId)) tutorialBonus = shop.XP.tutorial;
+      xp += tutorialBonus;
+      // If a computer player had to take over their seat, the round doesn't earn XP or a win.
       const helped = !!m.autoplayUsed;
-      if (helped) points = 0;
-      store.recordGame(m.accountId, { won: place === 1 && !helped, cardsPlayed: p.cardsPlayed, stockPlayed: p.stockPlayed, points });
+      if (helped) xp = 0;
+      const before = store.getUser(m.accountId);
+      const levelBefore = before ? shop.progress(before).level : 1;
+      store.recordGame(m.accountId, { won: place === 1 && !helped, cardsPlayed: p.cardsPlayed, stockPlayed: p.stockPlayed, xp });
       const user = store.getUser(m.accountId);
-      send(m.ws, { type: 'reward', points, tutorialBonus, profile: user ? profileOut(user) : null });
+      const levelAfter = user ? shop.progress(user).level : levelBefore;
+      const unlocked = levelAfter > levelBefore
+        ? shop.ITEMS.filter((i) => i.level > levelBefore && i.level <= levelAfter).map((i) => ({ id: i.id, kind: i.kind, name: i.name }))
+        : [];
+      send(m.ws, { type: 'reward', xp, tutorialBonus, levelUp: levelAfter > levelBefore ? levelAfter : null, unlocked, profile: user ? profileOut(user) : null });
     }
     // Computer players are good sports.
     for (const m of room.members) {
@@ -892,4 +898,4 @@ if (require.main === module) {
   server.listen(PORT, HOST, () => console.log(`Wildstack v${VERSION.version}${VERSION.commit ? ' (' + VERSION.commit + ')' : ''} running at http://${HOST}:${PORT} (data: ${store.dir})`));
 }
 
-module.exports = { server, wss, rooms, store };
+module.exports = { server, wss, rooms, store, broadcastRoom };

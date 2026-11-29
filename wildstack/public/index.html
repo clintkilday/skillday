@@ -27,7 +27,7 @@
         <button id="leaveBtn" class="btn small ghost"><span class="narrow-only">🚪 </span>Leave game</button>
       </div>
       <button id="soundBtn" class="btn small icon-btn" title="Sound effects on/off" aria-label="Sound effects"><span id="soundIcon">🔊</span><span class="narrow-only"> Sound</span></button>
-      <button id="pointsChip" class="btn small points-chip" title="Your points: spend them in the shop">⭐ <span id="pointsValue">0</span><span class="narrow-only"> points · Shop</span></button>
+      <button id="pointsChip" class="btn small points-chip" title="Your level: see what you unlock next">⭐ <span id="pointsValue">Lv 1</span><span class="narrow-only"> · Unlocks</span></button>
       <button id="accountBtn" class="btn small account-btn" title="Your profile and avatar"><span id="accountAvatar"></span><span id="accountLabel">Sign in</span></button>
       <button id="styleBtn" class="btn small" title="Change deck and table style">🎨 Style</button>
     </div>
@@ -250,7 +250,7 @@
         </label>
         <div id="musicChoices" class="music-choices"></div>
       </div>
-      <p class="muted">Only you see and hear your style choices. Each player can pick their own. Unlock more in the 🛍️ shop.</p>
+      <p class="muted">Only you see and hear your style choices. Each player can pick their own. Unlock more by playing: see 🎁 Unlocks.</p>
     </div>
   </div>
 
@@ -293,7 +293,7 @@
       <div id="profileBox" class="hidden">
         <p class="muted">Signed in as <b id="profileUsername"></b></p>
         <label>Display name <span class="row gap"><input id="profileName" maxlength="20" /><button id="profileNameSave" class="btn">Save</button></span></label>
-        <button id="openShopBtn" class="btn">🛍️ Shop: spend <span id="profilePoints">0</span> points</button>
+        <button id="openShopBtn" class="btn">🎁 Unlocks: level <span id="profilePoints">1</span></button>
         <label class="field lb-toggle"><span>Show me on the leaderboard <small>Your display name, avatar and wins</small></span>
           <span class="switch"><input id="lbToggle" type="checkbox" role="switch" aria-label="Show me on the leaderboard" /><span class="slider"></span></span>
         </label>
@@ -330,7 +330,7 @@
       <details id="deleteBox" class="hidden danger-zone">
         <summary>Delete account</summary>
         <form id="deleteForm">
-          <p class="muted">This permanently deletes your account, stats, points, unlocked items and photo. It can't be undone.</p>
+          <p class="muted">This permanently deletes your account, stats, level, unlocked items and photo. It can't be undone.</p>
           <label>Confirm with your password <input id="deletePass" type="password" autocomplete="current-password" required /></label>
           <p id="deleteError" class="form-error hidden"></p>
           <button type="submit" class="btn danger">Delete my account</button>
@@ -379,10 +379,11 @@
   <div id="shopDlg" class="overlay hidden">
     <div class="panel shop" role="dialog" aria-labelledby="shopTitle">
       <div class="settings-head">
-        <h2 id="shopTitle">🛍️ Shop</h2>
-        <span class="shop-points">⭐ <b id="shopPoints">0</b> points</span>
+        <h2 id="shopTitle">🎁 Unlocks</h2>
+        <span class="shop-points">⭐ Level <b id="shopPoints">1</b></span>
         <button id="shopClose" class="btn small">Done</button>
       </div>
+      <div id="levelBar" class="level-bar hidden"><div class="level-fill"></div><span class="level-text"></span></div>
       <p id="shopNote" class="muted"></p>
       <div class="tabs shop-tabs">
         <button class="tab active" data-shoptab="avatar">Avatar</button>

@@ -94,8 +94,9 @@
         toast('Thanks: that message has been reported for review.', 'info');
         break;
       case 'reward':
-        lastReward = { roundKey: state ? state.room.code + ':' + state.room.round : null, points: msg.points, tutorialBonus: msg.tutorialBonus };
+        lastReward = { roundKey: state ? state.room.code + ':' + state.room.round : null, xp: msg.xp, tutorialBonus: msg.tutorialBonus, levelUp: msg.levelUp, unlocked: msg.unlocked || [] };
         if (msg.profile) setProfile(msg.profile);
+        if (msg.levelUp) setTimeout(() => sfx('coin'), 1200);
         if (state && state.game && state.game.over) renderReward(lastReward.roundKey);
         break;
       case 'auth':
@@ -166,6 +167,7 @@
     if (value === null || value === undefined) return el('div', 'card empty ' + extra, '');
     const c = el('div', 'card ' + extra);
     c.appendChild(el('span', 'frame'));
+    c.appendChild(el('span', 'art')); // per-card artwork for decks that have it (see --d-art-*)
     if (value === WILD) {
       c.classList.add('wild');
       const idx = opts.as ? String(opts.as) : '★';
@@ -183,6 +185,7 @@
     } else {
       const g = group(value);
       c.classList.add('v-' + g);
+      c.dataset.v = value;
       c.appendChild(el('span', 'emblem', EMBLEM[g]));
       c.appendChild(cornerEl(value, EMBLEM[g]));
       c.appendChild(el('span', 'pip', String(value)));
@@ -250,6 +253,7 @@
   function backEl(extra = '', seed) {
     const c = el('div', 'card back ' + extra);
     c.appendChild(el('span', 'frame'));
+    c.appendChild(el('span', 'art'));
     c.appendChild(el('span', 'back-mark', 'W'));
     c.setAttribute('aria-label', 'Face-down card');
     if (seed) applyWear(c, seed);
@@ -317,6 +321,11 @@
     { id: 'ws-neo', name: 'Wildstack Neo' },
     { id: 'ws-minimal', name: 'Wildstack Minimal' },
     { id: 'ws-woodblock', name: 'Wildstack Woodblock' },
+    { id: 'cat', name: 'Cat' },
+    { id: 'animal', name: 'Animal' },
+    { id: 'car', name: 'Racing' },
+    { id: 'scary', name: 'Scary' },
+    { id: 'meme', name: 'Meme' },
   ];
   const TABLES = [
     { id: 'emerald', name: 'Emerald felt' },
@@ -928,7 +937,7 @@
     $('accountLabel').textContent = profile ? profile.displayName : 'Sign in';
     $('homeAvatar').replaceChildren(avatarEl(a));
     $('signedInNote').classList.toggle('hidden', !profile);
-    if (profile) $('signedInNote').textContent = `Signed in as ${profile.username}. Your stats and points are saved after each round.`;
+    if (profile) $('signedInNote').textContent = `Signed in as ${profile.username}. Your stats and XP are saved after each round.`;
     if (typeof renderPoints === 'function') renderPoints();
   }
 
@@ -1478,7 +1487,7 @@
 
   // ---------- celebration ----------
   let celebrated = null;
-  let lastReward = null; // { roundKey, points, tutorialBonus }
+  let lastReward = null; // { roundKey, xp, tutorialBonus, levelUp, unlocked }
   function celebrate(room, game) {
     const key = room.code + ':' + room.round;
     const w = game.places[0];
@@ -1502,13 +1511,23 @@
     const line = $('rewardLine');
     if (lastReward && lastReward.roundKey === key) {
       line.innerHTML = '';
-      line.append(`⭐ +${lastReward.points} points`);
-      if (lastReward.tutorialBonus) line.appendChild(el('small', null, `Includes a ${lastReward.tutorialBonus}-point bonus for finishing the tutorial!`));
-      line.appendChild(el('small', null, `You now have ${profile ? profile.points : '?'}. Spend them in the 🛍️ shop.`));
+      line.append(`⭐ +${lastReward.xp} XP`);
+      if (lastReward.tutorialBonus) line.appendChild(el('small', null, `Includes a ${lastReward.tutorialBonus} XP bonus for finishing the tutorial!`));
+      if (lastReward.levelUp) {
+        const up = el('span', 'level-up', `🎉 Level ${lastReward.levelUp}!`);
+        line.appendChild(up);
+        if (lastReward.unlocked.length) {
+          const b = el('button', 'btn small unlock-btn', `🎁 New: ${lastReward.unlocked.map((u) => u.name).join(', ')}`);
+          const k = lastReward.unlocked[0].kind;
+          b.onclick = () => openShop(['emoji', 'bg', 'frame'].includes(k) ? 'avatar' : k);
+          line.appendChild(b);
+        }
+      }
+      if (profile) line.appendChild(levelBarEl());
       line.classList.remove('hidden');
     } else if (!profile) {
       line.textContent = '';
-      line.appendChild(el('small', null, 'Sign in to earn points for every round and win: spend them on new avatars, decks, tables and music.'));
+      line.appendChild(el('small', null, 'Sign in to earn XP for every round: level up to unlock new decks, tables, music and avatars.'));
       line.classList.remove('hidden');
     } else line.classList.add('hidden');
   }
@@ -1662,11 +1681,28 @@
     $('chatInput').value = '';
   });
 
-  // ---------- points chip & shop ----------
+  // ---------- level chip & unlocks ----------
+  function levelInfo() {
+    if (!profile) return null;
+    const { xp = 0, level = 1, levelXp = 0, nextLevelXp = null } = profile;
+    const span = nextLevelXp ? nextLevelXp - levelXp : 1;
+    return { xp, level, nextLevelXp, have: xp - levelXp, span, pct: nextLevelXp ? Math.min(100, Math.round(((xp - levelXp) / span) * 100)) : 100 };
+  }
+  function levelBarEl(target) {
+    const box = target || el('div', 'level-bar');
+    const L = levelInfo();
+    box.classList.toggle('hidden', !L);
+    if (!L) return box;
+    box.replaceChildren(el('div', 'level-fill'), el('span', 'level-text',
+      L.nextLevelXp ? `Level ${L.level} · ${L.have} / ${L.span} XP to level ${L.level + 1}` : `Level ${L.level} · max level!`));
+    box.firstChild.style.width = L.pct + '%';
+    return box;
+  }
   function renderPoints() {
-    $('pointsValue').textContent = profile ? profile.points : '–';
-    $('pointsChip').title = profile ? `You have ${profile.points} points: spend them in the shop` : 'Sign in to earn points';
-    if ($('profilePoints')) $('profilePoints').textContent = profile ? profile.points : 0;
+    const L = levelInfo();
+    $('pointsValue').textContent = L ? `Lv ${L.level}` : 'Lv –';
+    $('pointsChip').title = L ? `Level ${L.level} (${L.xp} XP): see what you unlock next` : 'Sign in to earn XP and unlock things';
+    if ($('profilePoints')) $('profilePoints').textContent = L ? L.level : 1;
   }
   $('pointsChip').onclick = () => openShop();
   $('openShopBtn').onclick = () => { closeAccount(); openShop(); };
@@ -1727,19 +1763,22 @@
 
   function renderShop() {
     document.querySelectorAll('[data-shoptab]').forEach((t) => t.classList.toggle('active', t.dataset.shoptab === shopTab));
-    $('shopPoints').textContent = profile ? profile.points : 0;
-    const P = catalog ? catalog.points : null;
+    const L = levelInfo();
+    $('shopPoints').textContent = L ? L.level : '–';
+    levelBarEl($('levelBar'));
+    const X = catalog ? catalog.xp : null;
     $('shopNote').textContent = profile
-      ? P ? `Earn ${P.finish} points for every round you finish, and up to ${P.win.human} for a win (wins against Easy/Normal computer players earn ${P.win.easy}/${P.win.normal}).` : ''
-      : 'Sign in to earn points and buy items. You can browse everything now.';
+      ? X ? `Every round you finish earns ${X.finish} XP, plus up to ${X.win.human} for a win (wins against Easy/Normal computer players earn ${X.win.easy}/${X.win.normal}). New things unlock as you level up.` : ''
+      : 'Sign in to earn XP for every round you play. New things unlock as you level up. You can browse everything now.';
     const grid = $('shopGrid');
     grid.innerHTML = '';
     if (!catalog) return grid.appendChild(el('p', 'muted', 'Loading…'));
     const kinds = shopTab === 'avatar' ? ['emoji', 'bg', 'frame'] : [shopTab];
-    for (const item of catalog.items.filter((i) => kinds.includes(i.kind))) {
+    const items = catalog.items.filter((i) => kinds.includes(i.kind)).sort((a, b) => a.level - b.level);
+    for (const item of items) {
       const owned = profile && profile.owned.includes(item.id);
       const inUse = owned && itemInUse(item);
-      const card = el('div', 'shop-item' + (owned ? ' owned' : '') + (inUse ? ' inuse' : ''));
+      const card = el('div', 'shop-item' + (owned ? ' owned' : ' locked') + (inUse ? ' inuse' : ''));
       card.append(shopPreview(item), el('div', 'name', item.name));
       let btn;
       if (owned) {
@@ -1747,15 +1786,15 @@
         btn.disabled = inUse;
         btn.onclick = () => useItem(item);
       } else {
-        btn = el('button', 'btn small', `⭐ ${item.price}`);
-        btn.classList.add('price');
+        btn = el('button', 'btn small price', `🔒 Level ${item.level}`);
         if (!profile) {
-          btn.textContent = `⭐ ${item.price}: sign in`;
+          btn.textContent = `🔒 Level ${item.level}: sign in`;
           btn.onclick = () => { closeShop(); openAccount(); };
-        } else if (profile.points < item.price) {
+        } else {
           btn.disabled = true;
-          btn.title = `You need ${item.price - profile.points} more points`;
-        } else btn.onclick = () => buyItem(item);
+          const need = (catalog.levels[item.level] ?? 0) - L.xp;
+          btn.title = need > 0 ? `${need} more XP to unlock` : 'Unlocks soon';
+        }
       }
       if (item.kind === 'music') {
         const pre = el('button', 'btn small ghost', '▶ Preview');
@@ -1778,16 +1817,6 @@
       if (musicOn()) WSAudio.startMusic(owns('music', musicTrack()) ? musicTrack() : 'chill');
       else WSAudio.stopMusic();
     }, 8000);
-  }
-
-  async function buyItem(item) {
-    try {
-      const { profile: p } = await api('/api/buy', { itemId: item.id });
-      setProfile(p);
-      sfx('coin');
-      toast(`Unlocked ${item.name}!`, 'info');
-      useItem(item);
-    } catch (e) { toast(e.message); }
   }
 
   async function setFrame(frame) {

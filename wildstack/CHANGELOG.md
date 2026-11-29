@@ -2,6 +2,11 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 2.0.0
+- **Points and the shop are gone.** Instead you earn XP for every round you finish (more for winning), level up, and unlock new decks, tables, music and avatar items as you go. Tap **⭐ Lv** in the header to see your progress and what's next. The end-of-round screen shows your XP, level-ups and anything new you unlocked.
+- Accounts from the old shop keep everything they bought, and their points (plus what they spent) count as XP
+- Five new unlockable decks based on the Wildstack theme sheets: **Cat** (level 2), **Animal** (level 4), **Racing** (level 6), **Scary** (level 8) and **Meme** (level 10)
+
 ## 1.9.0
 - Four new free decks based on the Wildstack design sheets: **Wildstack Retro** (faded 70s/80s colours, cream slab numbers), **Wildstack Neo** (sci-fi panels with glowing outlined numbers), **Wildstack Minimal** (flat modern colour blocks) and **Wildstack Woodblock** (earthy printed paper with tree-ring and leaf textures)
 - Tidier header on phones: just the logo, the game log and a **☰ menu** holding the game code, invite link, name, leave, sound, points/shop, profile and style
