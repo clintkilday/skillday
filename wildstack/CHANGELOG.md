@@ -2,6 +2,10 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 2.1.0
+- **Picture decks:** Wildstack Neo, Cat and Meme now use the card artwork from your Wildstack design sheets (each card is its own image, in `public/decks/`)
+- The Meme deck uses emoji for the cards whose artwork showed other people's meme characters (Doge and the trollface): 1, 2, 5, 7, 12, the back and the wild, restyled to match the picture cards
+
 ## 2.0.0
 - **Points and the shop are gone.** Instead you earn XP for every round you finish (more for winning), level up, and unlock new decks, tables, music and avatar items as you go. Tap **⭐ Lv** in the header to see your progress and what's next. The end-of-round screen shows your XP, level-ups and anything new you unlocked.
 - Accounts from the old shop keep everything they bought, and their points (plus what they spent) count as XP

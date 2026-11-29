@@ -192,6 +192,7 @@
       c.appendChild(cornerEl(value, EMBLEM[g], true));
       c.setAttribute('aria-label', `Card ${value}`);
     }
+    c.appendChild(el('span', 'face-img')); // picture decks: the card's artwork sits on top (see --d-img-*)
     if (opts.seed) applyWear(c, opts.seed);
     return c;
   }
@@ -255,6 +256,7 @@
     c.appendChild(el('span', 'frame'));
     c.appendChild(el('span', 'art'));
     c.appendChild(el('span', 'back-mark', 'W'));
+    c.appendChild(el('span', 'face-img'));
     c.setAttribute('aria-label', 'Face-down card');
     if (seed) applyWear(c, seed);
     return c;

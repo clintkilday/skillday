@@ -151,6 +151,7 @@ server/accounts.js  /api/* endpoints: register, login, logout, profile, avatar u
 server/bot.js     computer player strategy (easy / normal / hard)
 server/tutorial.js  scripted opening deal for tutorial mode
 server/shop.js    unlock list, XP rules and levels
+public/decks/     card images for picture decks (one 300x425 .webp per card: 1-12, wild, back)
 public/audio.js   synthesised sound effects and music (Web Audio API)
 public/           browser client (vanilla HTML/CSS/JS, no build step)
 test/             node:test unit + end-to-end WebSocket tests

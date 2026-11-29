@@ -73,6 +73,23 @@
   --d-back-k2: initial;
   --d-pip-bg: initial;
   --d-mid-pip: initial;
+  --d-img-1: initial;
+  --d-img-2: initial;
+  --d-img-3: initial;
+  --d-img-4: initial;
+  --d-img-5: initial;
+  --d-img-6: initial;
+  --d-img-7: initial;
+  --d-img-8: initial;
+  --d-img-9: initial;
+  --d-img-10: initial;
+  --d-img-11: initial;
+  --d-img-12: initial;
+  --d-img-w: initial;
+  --d-img-b: initial;
+  --d-pip-padding: initial;
+  --d-pip-justify: initial;
+  --d-tl-display: initial;
   --d-high-pip: initial;
   --d-pip-filter: initial;
   --d-pip-align: initial;
@@ -348,41 +365,29 @@
   --d-back-l1: 'WILD'; --d-back-l2: 'STACK'; --d-back-c1: #f6c445; --d-back-c2: #f6c445; --d-back-stroke: #6b3510;
   --d-back-font: 400 1em 'Alfa Slab One', serif; --d-back-k1: 0.26; --d-back-k2: 0.22;
 }
-/* Wildstack Neo: dark sci-fi panels, glowing outlined numbers (cyan, green, magenta) */
+/* Wildstack Neo: sci-fi panels with glowing numbers (picture deck from the Wildstack design sheet) */
 [data-deck='ws-neo'] {
-  --card-face: #081627;
-  --card-frame: currentColor;
-  --card-edge: #0d2238;
-  --card-ink: #3fd0ff;
-  --c-low: #3fd0ff; --c-mid: #42f58d; --c-high: #ff4fa8;
-  --num-font: 'Orbitron', 'Outfit', sans-serif;
-  --num-glow: 0 0 4px, 0 0 12px;
-  --emblem-opacity: 0;
-  --wild-face:
-    repeating-linear-gradient(180deg, transparent 0 7px, rgba(255, 79, 168, 0.55) 7px 9px, transparent 9px 13px, rgba(63, 208, 255, 0.45) 13px 14px, transparent 14px 22px),
-    linear-gradient(160deg, #1b0d33, #0a0618);
-  --back-face:
-    radial-gradient(circle at 50% 50%, transparent 0 22%, rgba(63, 208, 255, 0.7) 23% 24%, transparent 25% 31%, rgba(176, 123, 255, 0.55) 32% 33.5%, transparent 34.5%),
-    linear-gradient(rgba(176, 123, 255, 0.12) 1px, transparent 1px) 0 0 / 9px 9px,
-    linear-gradient(90deg, rgba(176, 123, 255, 0.12) 1px, transparent 1px) 0 0 / 9px 9px,
-    radial-gradient(circle at 50% 50%, #2a1450, #120822 80%);
-  --back-frame: #b07bff; --back-ink: #d9c2ff;
-  --d-border-k: 0.02; --d-border-color: #10263f;
-  --d-low-bg: linear-gradient(rgba(63, 208, 255, 0.1) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(90deg, rgba(63, 208, 255, 0.1) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(170deg, #0b2036, #06111e);
-  --d-mid-bg: linear-gradient(rgba(66, 245, 141, 0.09) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(90deg, rgba(66, 245, 141, 0.09) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(170deg, #0a2230, #06121a);
-  --d-high-bg: linear-gradient(rgba(255, 79, 168, 0.09) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(90deg, rgba(255, 79, 168, 0.09) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(170deg, #26102a, #120714);
-  --d-low-dark: #3fd0ff; --d-mid-dark: #42f58d; --d-high-dark: #ff4fa8;
-  --d-pip-size-k: 0.46; --d-pip-stroke-k: 0.02; --d-pip-weight: 700; --d-pip-fill: rgba(5, 12, 22, 0.55);
-  --d-corner-sym: none; --d-gloss: 0.2;
-  --d-frame-glow: 0 0 5px currentColor, inset 0 0 5px currentColor;
-  --d-wild-star: none; --d-wild-word: flex; --d-wild-label: none; --d-wild-frame: #ff4fa8;
-  --d-ww-color: #f3e8ff; --d-ww-stroke: #b07bff; --d-ww-shadow: 0 0 6px #ff4fa8, 0 0 14px #3fd0ff; --d-ww-rot: 0deg; --d-ww-font: 'Orbitron', sans-serif; --d-ww-k: 0.2;
-  --d-as-bg: rgba(20, 8, 40, 0.85);
-  --d-wild-corner: #f3e8ff; --d-wild-corner-shadow: 0 0 4px #ff4fa8; --d-wc-size: 0; --d-wc-text: 'WILD';
-  --d-back-frame-display: block; --d-back-mark-size: 0; --d-back-rot: -14deg;
-  --d-back-l1: 'WILDSTACK'; --d-back-l2: none; --d-back-c1: #e2ccff; --d-back-stroke: #7b3fe0;
-  --d-back-font: 700 1em 'Orbitron', sans-serif; --d-back-k1: 0.112;
-  --d-back-glow: 0 0 6px #3fd0ff, 0 0 12px #b07bff;
+  --card-face: #081627; --card-frame: transparent; --card-edge: #0d2238; --card-ink: #3fd0ff;
+  --c-low: #3fd0ff; --c-mid: #42f58d; --c-high: #ff4f8a;
+  --num-font: 'Orbitron', 'Outfit', sans-serif; --num-glow: 0 0 6px; --emblem-opacity: 0;
+  --wild-face: linear-gradient(160deg, #3a1a6a, #0a0618); --back-face: radial-gradient(circle, #2a1450, #120822 80%);
+  --back-frame: transparent; --back-ink: #d9c2ff;
+  --d-border-k: 0; --d-gloss: 0.25; --d-corner-sym: none; --d-wild-star: none; --d-wild-label: none;
+  --d-back-frame-display: none; --d-back-mark-size: 0; --d-as-bg: rgba(20, 8, 40, 0.9);
+  --d-img-1: url('/decks/ws-neo/1.webp');
+  --d-img-2: url('/decks/ws-neo/2.webp');
+  --d-img-3: url('/decks/ws-neo/3.webp');
+  --d-img-4: url('/decks/ws-neo/4.webp');
+  --d-img-5: url('/decks/ws-neo/5.webp');
+  --d-img-6: url('/decks/ws-neo/6.webp');
+  --d-img-7: url('/decks/ws-neo/7.webp');
+  --d-img-8: url('/decks/ws-neo/8.webp');
+  --d-img-9: url('/decks/ws-neo/9.webp');
+  --d-img-10: url('/decks/ws-neo/10.webp');
+  --d-img-11: url('/decks/ws-neo/11.webp');
+  --d-img-12: url('/decks/ws-neo/12.webp');
+  --d-img-w: url('/decks/ws-neo/wild.webp');
+  --d-img-b: url('/decks/ws-neo/back.webp');
 }
 /* Wildstack Minimal: flat modern colour blocks, white numbers, airy white back */
 [data-deck='ws-minimal'] {
@@ -603,51 +608,37 @@
   --d-back-glow: 0 2px 0 #56636f;
   --d-back-font: 400 1em 'Racing Sans One', sans-serif; --d-back-k1: 0.165;
 }
-/* Cat: grey tabby, orange tabby and calico numbers with little cats, paws, yarn and mice */
+/* Cat: playful cats curled round the numbers (picture deck from the Wildstack theme sheet) */
 [data-deck='cat'] {
-  --d-high-pip: radial-gradient(circle at 30% 30%, #2b2b2b 0 22%, transparent 24%) 0 0 / 22px 22px, radial-gradient(circle at 75% 70%, #e08a2a 0 26%, transparent 28%) 0 0 / 22px 22px, #fffaf3;
-  --d-mid-pip: repeating-linear-gradient(100deg, #f8a540 0 4px, #d06a14 4px 6px);
-  --card-face: #fbe3d0;
-  --card-frame: transparent;
-  --card-edge: #e8cbb4;
-  --card-ink: #8d99a8;
-  --c-low: #7c8898; --c-mid: #e98a2a; --c-high: #f6f1ea;
-  --num-font: 'Fredoka', 'Outfit', sans-serif;
-  --num-glow: none;
-  --emblem-opacity: 0;
-  --wild-face: linear-gradient(135deg, #ffd1e6, #ffe9b8 30%, #d2f5d6 55%, #cfe7ff 80%, #e8d6ff);
-  --back-face: radial-gradient(circle, rgba(255, 255, 255, 0.35) 0 2px, transparent 3px) 0 0 / 14px 14px, linear-gradient(160deg, #fde0cc, #f9c9b0);
+  --card-face: #fbe3d0; --card-frame: transparent; --card-edge: #e8cbb4; --card-ink: #7c8898;
+  --c-low: #7c8898; --c-mid: #c9771f; --c-high: #7a2e20;
+  --num-font: 'Fredoka', 'Outfit', sans-serif; --num-glow: none; --emblem-opacity: 0;
+  --wild-face: linear-gradient(135deg, #ffd1e6, #cfe7ff); --back-face: linear-gradient(160deg, #fde0cc, #f9c9b0);
   --back-frame: transparent; --back-ink: #ffd36b;
-  --d-border-k: 0.04; --d-border-color: #fff;
-  --d-low-bg: linear-gradient(160deg, #e6edf5, #c9d6e4);
-  --d-mid-bg: repeating-linear-gradient(120deg, transparent 0 14px, rgba(220, 120, 30, 0.12) 14px 20px), linear-gradient(160deg, #fcd58a, #f6b85a);
-  --d-high-bg: linear-gradient(160deg, #f6a08e, #ec7a64);
-  --d-low-dark: #4a5564; --d-mid-dark: #8a4410; --d-high-dark: #7a2e20;
-  --d-pip-bg: repeating-linear-gradient(100deg, #98a4b3 0 4px, #6b7685 4px 6px);
-  --d-pip-fill: transparent; --d-pip-filter: drop-shadow(0 2px 0 rgba(255, 255, 255, 0.6));
-  --d-pip-size-k: 0.58; --d-pip-stroke-k: 0.02; --d-pip-weight: 700;
-  --d-corner-sym: none; --d-gloss: 0.4;
-  --d-art-display: flex; --d-art-k: 0.17; --d-art-align: flex-start; --d-art-justify: flex-end; --d-art-pad: 0.05;
-  --d-art-1: '🧶'; --d-art-2: '🐱'; --d-art-3: '🐾'; --d-art-4: '🐭'; --d-art-5: '🐱'; --d-art-6: '😺'; --d-art-7: '😸'; --d-art-8: '😻';
-  --d-art-9: '🐈'; --d-art-10: '🐾'; --d-art-11: '🐈‍⬛'; --d-art-12: '😼';
-  --d-art-b: '🐭    🧶\A\A\A\A🧶    🐾'; --d-artb-k: 0.13; --d-artb-opacity: 0.8;
-  --d-art-w: '🐭    🧶\A\A\A\A🐾    🐭'; --d-artw-k: 0.13; --d-artw-opacity: 0.85;
-  --d-wild-star: none; --d-wild-word: flex; --d-wild-label: none; --d-wild-frame: transparent;
-  --d-ww-color: transparent; --d-ww-bg: linear-gradient(90deg, #ff8fb1, #ffd36b, #8be38b, #8ad1ff, #c49bff); --d-ww-stroke: #5a3a7a;
-  --d-ww-shadow: none; --d-ww-filter: drop-shadow(0 2px 0 #fff); --d-ww-rot: -4deg; --d-ww-font: 'Fredoka', sans-serif; --d-ww-k: 0.26;
-  --d-as-bg: rgba(90, 58, 122, 0.8);
-  --d-wild-corner: #5a3a7a; --d-wild-corner-shadow: none; --d-wc-size: 0; --d-wc-text: 'WILD';
-  --d-back-frame-display: none; --d-back-mark-size: 0; --d-back-rot: -6deg;
-  --d-back-l1: 'WILD'; --d-back-l2: 'STACK'; --d-back-c1: #ffd36b; --d-back-c2: #8ad1ff; --d-back-stroke: #5a3a7a;
-  --d-back-font: 700 1em 'Fredoka', sans-serif; --d-back-k1: 0.26; --d-back-k2: 0.22;
+  --d-border-k: 0; --d-gloss: 0.3; --d-corner-sym: none; --d-wild-star: none; --d-wild-label: none;
+  --d-back-frame-display: none; --d-back-mark-size: 0; --d-as-bg: rgba(90, 58, 122, 0.85);
+  --d-img-1: url('/decks/cat/1.webp');
+  --d-img-2: url('/decks/cat/2.webp');
+  --d-img-3: url('/decks/cat/3.webp');
+  --d-img-4: url('/decks/cat/4.webp');
+  --d-img-5: url('/decks/cat/5.webp');
+  --d-img-6: url('/decks/cat/6.webp');
+  --d-img-7: url('/decks/cat/7.webp');
+  --d-img-8: url('/decks/cat/8.webp');
+  --d-img-9: url('/decks/cat/9.webp');
+  --d-img-10: url('/decks/cat/10.webp');
+  --d-img-11: url('/decks/cat/11.webp');
+  --d-img-12: url('/decks/cat/12.webp');
+  --d-img-w: url('/decks/cat/wild.webp');
+  --d-img-b: url('/decks/cat/back.webp');
 }
-/* Meme: big reaction-emoji pictures with chunky captioned numbers */
+/* Meme: picture cards from the Wildstack theme sheet, plus emoji cards where the sheet used other people's meme characters */
 [data-deck='meme'] {
   --card-face: #ffffff;
   --card-frame: transparent;
   --card-edge: #dcdcdc;
-  --card-ink: #ffffff;
-  --c-low: #ffffff; --c-mid: #ffffff; --c-high: #ffffff;
+  --card-ink: #111111;
+  --c-low: #111111; --c-mid: #111111; --c-high: #111111;
   --num-font: 'Anton', 'Impact', sans-serif;
   --num-glow: none;
   --emblem-opacity: 0;
@@ -658,23 +649,31 @@
     radial-gradient(ellipse at 50% 50%, #5a3ea8, #241850 50%, #0c0a1e 85%);
   --back-frame: transparent; --back-ink: #ffe14d;
   --d-border-k: 0.045; --d-border-color: #fff;
-  --d-low-bg: linear-gradient(170deg, #5aaeff, #1f6fe0);
-  --d-mid-bg: linear-gradient(170deg, #7ddc6e, #2f9a3a);
-  --d-high-bg: linear-gradient(170deg, #ff6a5c, #c81e1e);
+  --d-low-bg: #a6cff1;
+  --d-mid-bg: #a9d79b;
+  --d-high-bg: #f05b51;
   --d-low-dark: #000; --d-mid-dark: #000; --d-high-dark: #000;
-  --d-pip-size-k: 0.34; --d-pip-stroke-k: 0.035; --d-pip-weight: 400; --d-pip-align: flex-end; --d-pip-pad: 0.07;
+  --d-pip-size-k: 0.22; --d-pip-stroke-k: 0; --d-pip-weight: 400; --d-pip-align: flex-start; --d-pip-justify: flex-start;
+  --d-pip-padding: calc(var(--ch) * 0.045) 0 0 calc(var(--cw) * 0.1); --d-tl-display: none;
   --d-corner-sym: none; --d-gloss: 0.4;
-  --d-art-display: flex; --d-art-k: 0.5; --d-art-align: center; --d-art-pad: 0; --d-art-filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35));
-  --d-art-1: '🐕\A\A'; --d-art-2: '🐸\A\A'; --d-art-3: '🐶\A\A'; --d-art-4: '📈\A\A'; --d-art-5: '🤔\A\A'; --d-art-6: '🧠\A\A'; --d-art-7: '😐\A\A'; --d-art-8: '🙂\A\A';
-  --d-art-9: '😡\A\A'; --d-art-10: '😱\A\A'; --d-art-11: '💘\A\A'; --d-art-12: '😎\A\A';
-  --d-art-b: '🐸  🐕\A\A🐶\A\A🐕  🐸'; --d-artb-k: 0.2; --d-artb-filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.8));
+  --d-art-display: flex; --d-art-k: 0.56; --d-art-align: center; --d-art-pad: 0; --d-art-filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35));
+  --d-art-1: '🐕'; --d-art-2: '🐸'; --d-art-5: '🤔'; --d-art-7: '😏'; --d-art-12: '😎';
+  --d-art-b: '🐸  🐕\A\A\A\A🐕  🐸'; --d-artb-k: 0.2; --d-artb-filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.8));
   --d-art-w: '😂  🤣\A\A\A\A🤣  😂'; --d-artw-k: 0.15;
   --d-wild-star: none; --d-wild-word: flex; --d-wild-label: none; --d-wild-frame: transparent;
   --d-ww-color: #ffe14d; --d-ww-stroke: #000; --d-ww-shadow: 0 2px 0 #000; --d-ww-rot: 0deg; --d-ww-font: 'Anton', 'Impact', sans-serif; --d-ww-k: 0.28;
   --d-as-bg: rgba(0, 0, 0, 0.75);
   --d-wild-corner: #fff; --d-wild-corner-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 2px #000; --d-wc-size: 0; --d-wc-text: 'WILD';
   --d-back-frame-display: none; --d-back-mark-size: 0; --d-back-rot: 0deg;
-  --d-back-l1: none; --d-back-l2: none;
+  --d-back-l1: 'WILDSTACK'; --d-back-l2: none; --d-back-c1: #ffe14d; --d-back-stroke: #000;
+  --d-back-font: 400 1em 'Anton', 'Impact', sans-serif; --d-back-k1: 0.17;
+  --d-img-3: url('/decks/meme/3.webp');
+  --d-img-4: url('/decks/meme/4.webp');
+  --d-img-6: url('/decks/meme/6.webp');
+  --d-img-8: url('/decks/meme/8.webp');
+  --d-img-9: url('/decks/meme/9.webp');
+  --d-img-10: url('/decks/meme/10.webp');
+  --d-img-11: url('/decks/meme/11.webp');
 }
 
 
@@ -1091,8 +1090,8 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* Patterned numbers (stripes, spots, chrome): the pattern is clipped to the number's shape. */
 .card:not(.wild):not(.back) .pip {
   background: var(--d-pip-bg, none); -webkit-background-clip: text; background-clip: text;
-  filter: var(--d-pip-filter, none); align-items: var(--d-pip-align, center);
-  padding-bottom: calc(var(--ch) * var(--d-pip-pad, 0));
+  filter: var(--d-pip-filter, none); align-items: var(--d-pip-align, center); justify-content: var(--d-pip-justify, center);
+  padding: var(--d-pip-padding, 0 0 calc(var(--ch) * var(--d-pip-pad, 0)) 0);
 }
 .card.v-mid:not(.wild) .pip { background: var(--d-mid-pip, var(--d-pip-bg, none)); -webkit-background-clip: text; background-clip: text; }
 .card.v-high:not(.wild) .pip { background: var(--d-high-pip, var(--d-pip-bg, none)); -webkit-background-clip: text; background-clip: text; }
@@ -1129,6 +1128,25 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .card.wild .art::before { content: var(--d-art-w, none); }
 .card.back .art::before { content: var(--d-art-b, none); }
 .card.empty .art { display: none; }
+.card .corner.tl { display: var(--d-tl-display, flex); }
+/* Picture decks: a full card image covers the drawn card. Wild "AS 5" labels stay on top. */
+.card .face-img { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: none center / cover no-repeat; }
+.card[data-v='1'] .face-img { background-image: var(--d-img-1, none); }
+.card[data-v='2'] .face-img { background-image: var(--d-img-2, none); }
+.card[data-v='3'] .face-img { background-image: var(--d-img-3, none); }
+.card[data-v='4'] .face-img { background-image: var(--d-img-4, none); }
+.card[data-v='5'] .face-img { background-image: var(--d-img-5, none); }
+.card[data-v='6'] .face-img { background-image: var(--d-img-6, none); }
+.card[data-v='7'] .face-img { background-image: var(--d-img-7, none); }
+.card[data-v='8'] .face-img { background-image: var(--d-img-8, none); }
+.card[data-v='9'] .face-img { background-image: var(--d-img-9, none); }
+.card[data-v='10'] .face-img { background-image: var(--d-img-10, none); }
+.card[data-v='11'] .face-img { background-image: var(--d-img-11, none); }
+.card[data-v='12'] .face-img { background-image: var(--d-img-12, none); }
+.card.wild .face-img { background-image: var(--d-img-w, none); }
+.card.back .face-img { background-image: var(--d-img-b, none); }
+.card.wild .wild-label[data-as] { z-index: 2; }
+.opp .card .face-img { border-radius: inherit; }
 
 /* ============================ Card wear ============================
    "Well-loved" option (off by default). applyWear() in client.js adds .worn.wear-1 (lightly handled)
