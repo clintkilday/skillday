@@ -7,9 +7,9 @@ The game already includes everything Google asks for:
 | Requirement | Where |
 |---|---|
 | Installable web app (manifest, icons, service worker, offline page) | `public/manifest.webmanifest`, `public/sw.js`, `public/icons/` |
-| Digital Asset Links (proves you own the site, hides the address bar) | `https://<your-domain>/.well-known/assetlinks.json` (set with `ANDROID_PACKAGE` / `ANDROID_SHA256`) |
-| Privacy policy URL | `https://<your-domain>/privacy` |
-| In-app account deletion, plus a web page explaining it | Profile → **Delete account**, and `https://<your-domain>/delete-account` |
+| Digital Asset Links (proves you own the site, hides the address bar) | `https://wildstack.skillday.xyz/.well-known/assetlinks.json` (set with `ANDROID_PACKAGE` / `ANDROID_SHA256`) |
+| Privacy policy URL | `https://wildstack.skillday.xyz/privacy` |
+| In-app account deletion, plus a web page explaining it | Profile → **Delete account**, and `https://wildstack.skillday.xyz/delete-account` |
 | Report & block for user chat (UGC policy) | Chat ⋯ menu → **Mute** / **Report** (reports saved to `data/reports.jsonl`) |
 | No third-party tracking | Fonts are self-hosted; no ads or analytics |
 | Store graphics | `store-assets/`: 512×512 icon, 1024×500 feature graphic, five 1080×2160 phone screenshots |
@@ -26,11 +26,11 @@ echo 'CONTACT_EMAIL=you@example.com' | sudo tee -a .env
 curl -fsSL https://raw.githubusercontent.com/clintkilday/skillday/ccr-dc9d88c3-e827fn/wildstack/deploy/install.sh | sudo bash
 ```
 
-Check that `https://<your-domain>/privacy` shows your email.
+Check that `https://wildstack.skillday.xyz/privacy` shows your email.
 
 ## Step 2: Generate the Android package with PWABuilder
 
-1. Go to **https://www.pwabuilder.com**, enter `https://<your-domain>` and click **Start**. It should report that the manifest and service worker are found.
+1. Go to **https://www.pwabuilder.com**, enter `https://wildstack.skillday.xyz` and click **Start**. It should report that the manifest and service worker are found.
 2. Click **Package for stores → Android → Generate Package** and use these options:
    - **Package ID:** something you own and will never change, e.g. `com.yourname.wildstack` (lowercase, dots, no dashes)
    - **App name:** `Wildstack`, **Launcher name:** `Wildstack`
@@ -56,7 +56,7 @@ ENV
 sudo docker compose up -d
 ```
 
-Check that `https://<your-domain>/.well-known/assetlinks.json` shows your package and fingerprint.
+Check that `https://wildstack.skillday.xyz/.well-known/assetlinks.json` shows your package and fingerprint.
 
 > **You'll add a second fingerprint in Step 5.** Google re-signs your app with its own key (Play App Signing). Until that key's fingerprint is also listed, the Play Store version shows an address bar at the top.
 
@@ -68,13 +68,13 @@ Check that `https://<your-domain>/.well-known/assetlinks.json` shows your packag
 
    | Section | What to answer |
    |---|---|
-   | Privacy policy | `https://<your-domain>/privacy` |
+   | Privacy policy | `https://wildstack.skillday.xyz/privacy` |
    | App access | All functionality is available without special access (guests can play everything except buying shop items). Optionally give a test account. |
    | Ads | No ads |
    | Content rating | Category *Game*. Answer **Yes** to "users can interact / exchange messages", and No to violence, gambling with real money, etc. |
    | Target audience | **13+** (not directed at children) |
    | Data safety | See below |
-   | Account deletion | URL: `https://<your-domain>/delete-account` |
+   | Account deletion | URL: `https://wildstack.skillday.xyz/delete-account` |
    | Government / financial / health apps | No |
 
    **Data safety answers:**
