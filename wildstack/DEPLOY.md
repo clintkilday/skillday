@@ -85,6 +85,8 @@ Once this branch is merged into `main`, deploy from `main` instead:
 curl -fsSL https://raw.githubusercontent.com/clintkilday/skillday/main/wildstack/deploy/install.sh | sudo BRANCH=main bash
 ```
 
+**Check the update worked:** the version next to the Wildstack logo should match the newest entry in [CHANGELOG.md](CHANGELOG.md). Tap it to see the build code, which matches `git -C /opt/skillday log --oneline -1` on the VM. Or run `curl -s http://localhost:3000/version.json` on the VM.
+
 ## 6. Backups
 
 Accounts and avatar photos live in the Docker volume `wildstack_wildstack-data`. A Proxmox backup of the VM (vzdump) covers it. To make a separate copy:

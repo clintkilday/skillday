@@ -19,6 +19,11 @@ RUN mkdir -p /data && chown node:node /data
 USER node
 VOLUME ["/data"]
 
+# Short git commit of this build (passed in by deploy/install.sh); shown as the build code in the game.
+# Set last so it doesn't invalidate the cached dependency layers on every update.
+ARG GIT_COMMIT=""
+ENV APP_COMMIT=$GIT_COMMIT
+
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget -qO- http://127.0.0.1:3000/healthz || exit 1

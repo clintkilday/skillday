@@ -179,6 +179,12 @@ body > * { position: relative; z-index: 1; }
 }
 .logo { margin: 0; font-size: 1.55rem; font-weight: 800; letter-spacing: 0.3px; display: flex; align-items: center; gap: 8px; }
 .logo em { color: var(--accent); font-style: normal; }
+.app-version {
+  align-self: flex-start; margin-top: 4px; font: 700 0.68rem var(--ui-font); letter-spacing: 0.3px;
+  color: var(--muted); background: rgba(255, 255, 255, 0.1); border: 1px solid var(--glass-line);
+  padding: 2px 7px; border-radius: 999px; cursor: default; white-space: nowrap;
+}
+.app-version:empty { display: none; }
 .logo-mark { width: 26px; height: 32px; position: relative; display: inline-block; }
 .logo-mark i {
   position: absolute; inset: 0; border-radius: 5px; border: 2px solid #fff;

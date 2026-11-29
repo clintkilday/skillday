@@ -2,7 +2,10 @@
 #   docker compose up -d --build
 services:
   wildstack:
-    build: .
+    build:
+      context: .
+      args:
+        GIT_COMMIT: "${GIT_COMMIT:-}"
     image: wildstack:latest
     container_name: wildstack
     restart: unless-stopped

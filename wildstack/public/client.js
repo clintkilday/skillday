@@ -1652,6 +1652,17 @@
   new ResizeObserver(setHeaderVar).observe(document.querySelector('.topbar'));
   setHeaderVar();
 
+  // ---------- version badge next to the logo ----------
+  fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => {
+    const badge = $('appVersion');
+    badge.textContent = 'v' + v.version;
+    const detail = `Wildstack v${v.version}` + (v.commit ? ` · build ${v.commit}` : '');
+    badge.title = detail;
+    badge.setAttribute('aria-label', detail);
+    // Tap/click shows the build code too (handy for checking an update went live).
+    badge.onclick = () => toast(detail, 'info');
+  }).catch(() => {});
+
   // ---------- installable app (service worker) ----------
   // "Get the app": one-tap install where the browser offers it, otherwise the /download page.
   // Hidden when already running as an installed app (home-screen app or the Android APK).

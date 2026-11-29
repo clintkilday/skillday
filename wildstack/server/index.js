@@ -15,6 +15,11 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const ROOM_IDLE_MS = 1000 * 60 * 60 * 2; // drop rooms idle for 2 hours
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I confusion
+// Shown next to the logo: the release from package.json plus the git commit it was built from.
+const VERSION = {
+  version: require('../package.json').version,
+  commit: (process.env.APP_COMMIT || '').trim().slice(0, 12) || null,
+};
 const DEFAULT_AVATAR = { type: 'emoji', emoji: '🙂', bg: '#4d96ff' };
 // How long a computer player "thinks" before each card (ms). BOT_SPEED=0 in tests.
 const BOT_DELAY = Number(process.env.BOT_DELAY ?? 850);
@@ -642,6 +647,10 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/privacy' || url.pathname === '/privacy.html') return servePolicyPage(res, 'privacy.html');
   if (url.pathname === '/download' || url.pathname === '/download/') return serveDownloadPage(res);
   if (url.pathname === '/download/wildstack.apk') return serveApk(req, res);
+  if (url.pathname === '/version.json') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify(VERSION));
+  }
   if (url.pathname === '/app-info.json') {
     const info = apkInfo();
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -746,7 +755,7 @@ setInterval(() => {
 
 if (require.main === module) {
   const HOST = process.env.HOST || '0.0.0.0';
-  server.listen(PORT, HOST, () => console.log(`Wildstack running at http://${HOST}:${PORT} (data: ${store.dir})`));
+  server.listen(PORT, HOST, () => console.log(`Wildstack v${VERSION.version}${VERSION.commit ? ' (' + VERSION.commit + ')' : ''} running at http://${HOST}:${PORT} (data: ${store.dir})`));
 }
 
 module.exports = { server, wss, rooms, store };

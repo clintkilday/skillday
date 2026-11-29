@@ -306,6 +306,8 @@ test('Android/Play support: manifest, asset links, policy pages, account deletio
     for (const sc of mj.shortcuts) assert.match(sc.url, /^\/\?start=(solo|tutorial)$/);
     assert.strictEqual((await fetch(base + '/sw.js')).headers.get('cache-control'), 'no-cache');
     assert.strictEqual((await fetch(base + '/offline.html')).status, 200);
+    const ver = await (await fetch(base + '/version.json')).json();
+    assert.strictEqual(ver.version, require('../package.json').version);
     assert.strictEqual((await fetch(base + '/fonts/fonts.css')).status, 200);
 
     // Digital Asset Links: empty until configured, then reflects the env settings

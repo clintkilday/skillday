@@ -71,7 +71,7 @@ chmod 755 /usr/local/bin/wildstack-update
 
 # ---- Build & start ----
 say "Building and starting Wildstack"
-docker compose up -d --build --remove-orphans
+GIT_COMMIT="$(git -C "$INSTALL_DIR" rev-parse --short HEAD 2>/dev/null || true)" docker compose up -d --build --remove-orphans
 docker image prune -f >/dev/null 2>&1 || true
 
 say "Waiting for the game to come up"
@@ -80,7 +80,7 @@ HOST_PORT="${HOST_PORT:-3000}"
 for i in $(seq 1 30); do
   if curl -fsS "http://127.0.0.1:${HOST_PORT}/healthz" >/dev/null 2>&1; then
     IP="$(hostname -I | awk '{print $1}')"
-    say "Wildstack is running!"
+    say "Wildstack is running! $(curl -fsS "http://127.0.0.1:${HOST_PORT}/version.json" 2>/dev/null)"
     cat <<EOF
 
   Local test:  http://${IP}:${HOST_PORT}
