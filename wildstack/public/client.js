@@ -523,7 +523,7 @@
       let c;
       if (pile.count === 0) {
         c = cardEl(null);
-        c.textContent = 'start 1';
+        c.append(el('span', 'slot-num', '1'), el('span', 'slot-hint', 'start here'));
       } else {
         c = cardEl(pile.top, '', { as: pile.top === WILD ? pile.count : null });
         setThickness(c, pile.count);
@@ -720,7 +720,8 @@
 
   // ---------- avatars & accounts ----------
   const EMOJIS = ['🙂', '😎', '🤠', '🥳', '😺', '🐶', '🦊', '🐼', '🐸', '🐵', '🦁', '🐯', '🐨', '🐙', '🦄', '🐲',
-    '👽', '🤖', '👻', '🎃', '🍕', '🌮', '🍩', '⚽', '🏀', '🎸', '🚀', '⭐', '🌈', '🔥', '💎', '👑'];
+    '👽', '🤖', '👻', '🎃', '🍕', '🌮', '🍩', '⚽', '🏀', '🎸', '🚀', '⭐', '🌈', '🔥', '💎', '👑',
+    '🍞', '🥐', '🧀', '🐧', '🦉', '🐢', '🐝', '🌵'];
   const COLORS = ['#4d96ff', '#6bcb77', '#ffd93d', '#ff6b6b', '#b06bff', '#ff8fd1', '#2ec4b6', '#ff9f43', '#5f6caf', '#2d3436'];
   let profile = null; // signed-in profile, or null for guests
 

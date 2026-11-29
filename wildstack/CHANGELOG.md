@@ -2,6 +2,10 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 1.3.0
+- Clearer table: the build piles sit on a lighter, gold-rimmed panel with readable "next" labels and a "1 / start here" hint on empty piles; other players' areas use cool slate panels; your area has a warm tint and a "You" tag
+- New free avatars: 🍞 bread, 🥐 croissant, 🧀 cheese, 🐧 penguin, 🦉 owl, 🐢 turtle, 🐝 bee, 🌵 cactus
+
 ## 1.2.0
 - 🏆 Public leaderboard: most wins, win rate (5+ rounds) and best streak. Players can hide themselves in their profile.
 - 🛠 Admin dashboard at `/admin` for accounts listed in `ADMIN_USERNAMES`: registered players (joined, last seen, stats, points), who's online now, chat reports, CSV export, delete accounts
