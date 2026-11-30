@@ -2,6 +2,10 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 2.10.0
+- **New card artwork** for the **Scary** deck (ghostly white numbers on purple, a cleaner "1") and the **Cat** deck (new cat drawings), from the latest Wildstack theme sheets
+- **Meme** deck refreshed in the new textured blue/green/red style: picture cards for the puppy, surprised face, angry face, "O RLY?" owl and silhouettes, plus matching emoji cards for the rest
+
 ## 2.9.0
 - **Scary, Animal and Racing are now picture decks** using the card artwork from the Wildstack theme sheets: ghosts, slime and dripping blood; fur, giraffe, snakeskin and leopard prints with jungle and savanna scenes; tyre treads, speedometers, race tracks and flames. Bomb cards keep their themed drawn designs.
 

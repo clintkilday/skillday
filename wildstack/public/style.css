@@ -693,9 +693,9 @@
   --card-face: #ffffff;
   --card-frame: transparent;
   --card-edge: #dcdcdc;
-  --card-ink: #111111;
-  --c-low: #111111; --c-mid: #111111; --c-high: #111111;
-  --num-font: 'Anton', 'Impact', sans-serif;
+  --card-ink: #ffffff;
+  --c-low: #ffffff; --c-mid: #ffffff; --c-high: #ffffff;
+  --num-font: 'Fredoka', 'Outfit', sans-serif;
   --num-glow: none;
   --emblem-opacity: 0;
   --wild-face: repeating-conic-gradient(from 0deg at 50% 50%, #ff4d4d 0 15deg, #ffb84d 15deg 30deg, #fff04d 30deg 45deg, #5fe36a 45deg 60deg, #4dc3ff 60deg 75deg, #a46bff 75deg 90deg);
@@ -705,15 +705,15 @@
     radial-gradient(ellipse at 50% 50%, #5a3ea8, #241850 50%, #0c0a1e 85%);
   --back-frame: transparent; --back-ink: #ffe14d;
   --d-border-k: 0.045; --d-border-color: #fff;
-  --d-low-bg: #a6cff1;
-  --d-mid-bg: #a9d79b;
-  --d-high-bg: #f05b51;
-  --d-low-dark: #000; --d-mid-dark: #000; --d-high-dark: #000;
-  --d-pip-size-k: 0.22; --d-pip-stroke-k: 0; --d-pip-weight: 400; --d-pip-align: flex-start; --d-pip-justify: flex-start;
+  --d-low-bg: var(--noise), radial-gradient(ellipse at 50% 40%, #4a7cb0, #345f8f 85%);
+  --d-mid-bg: var(--noise), radial-gradient(ellipse at 50% 40%, #54a456, #3b8040 85%);
+  --d-high-bg: var(--noise), radial-gradient(ellipse at 50% 40%, #d1463d, #a92e27 85%);
+  --d-low-dark: #1a2e44; --d-mid-dark: #1b3a1d; --d-high-dark: #4a1210;
+  --d-pip-size-k: 0.24; --d-pip-stroke-k: 0.03; --d-pip-weight: 700; --d-pip-align: flex-start; --d-pip-justify: flex-start;
   --d-pip-padding: calc(var(--ch) * 0.045) 0 0 calc(var(--cw) * 0.1); --d-tl-display: none;
   --d-corner-sym: none; --d-gloss: 0.4;
   --d-art-display: flex; --d-art-k: 0.56; --d-art-align: center; --d-art-pad: 0; --d-art-filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35));
-  --d-art-1: '🐕'; --d-art-2: '🐸'; --d-art-5: '🤔'; --d-art-7: '😏'; --d-art-12: '😎';
+  --d-art-1: '👀'; --d-art-2: '😾'; --d-art-4: '📈'; --d-art-5: '🙌'; --d-art-6: '🧠'; --d-art-7: '😅'; --d-art-12: '😎';
   --d-art-b: '🐸  🐕\A\A\A\A🐕  🐸'; --d-artb-k: 0.2; --d-artb-filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.8));
   --d-art-w: '😂  🤣\A\A\A\A🤣  😂'; --d-artw-k: 0.15;
   --d-wild-star: none; --d-wild-word: flex; --d-wild-label: none; --d-wild-frame: transparent;
@@ -724,8 +724,6 @@
   --d-back-l1: 'WILDSTACK'; --d-back-l2: none; --d-back-c1: #ffe14d; --d-back-stroke: #000;
   --d-back-font: 400 1em 'Anton', 'Impact', sans-serif; --d-back-k1: 0.17;
   --d-img-3: url('/decks/meme/3.webp');
-  --d-img-4: url('/decks/meme/4.webp');
-  --d-img-6: url('/decks/meme/6.webp');
   --d-img-8: url('/decks/meme/8.webp');
   --d-img-9: url('/decks/meme/9.webp');
   --d-img-10: url('/decks/meme/10.webp');
@@ -2046,4 +2044,7 @@ body.zoom-on .hand .card.selected { transform: rotate(0deg) translateY(-34px) ro
 #showNameSelect { width: 100%; margin-top: 4px; }
 
 /* Picture decks: the artwork has its own white border */
-[data-deck='scary'], [data-deck='animal'], [data-deck='car'] { --d-border-k: 0; --d-gloss: 0.25; }
+[data-deck='scary'], [data-deck='animal'], [data-deck='car'], [data-deck='cat'] { --d-border-k: 0; --d-gloss: 0.25; }
+
+/* Meme corner numbers: white with a dark outline, like the picture cards */
+[data-deck='meme'] .card:not(.wild):not(.back) .corner.br { -webkit-text-stroke: calc(var(--cw) * 0.02) rgba(0, 0, 0, 0.55); paint-order: stroke fill; }
