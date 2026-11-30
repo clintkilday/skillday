@@ -2,6 +2,11 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 2.11.0
+- **Spectate:** anyone can join a table with the code or invite link while a round is being played. They watch the round (everyone's stockpile and discard piles, the build piles, the chat) and are asked to join in when it ends.
+- **Rejoin after leaving:** leaving mid-round no longer takes you out of the round. A computer player plays your cards and you get a **↩ Rejoin** button on the home screen (for up to 6 hours) to take your seat back. If you don't come back, your seat is freed when the next round starts. Rounds where a computer played for you still don't earn XP.
+- **Bigger GIFs:** the GIF picker shows 12 GIFs, two per row and much larger, so they're easy to see on phones. GIFs in the chat are bigger too.
+
 ## 2.10.0
 - **New card artwork** for the **Scary** deck (ghostly white numbers on purple, a cleaner "1") and the **Cat** deck (new cat drawings), from the latest Wildstack theme sheets
 - **Meme** deck refreshed in the new textured blue/green/red style: picture cards for the puppy, surprised face, angry face, "O RLY?" owl and silhouettes, plus matching emoji cards for the rest

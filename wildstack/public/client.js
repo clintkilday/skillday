@@ -57,6 +57,8 @@
       case 'joined':
         me = { playerId: msg.playerId, code: msg.code };
         store.set('ws-token-' + msg.code, msg.token);
+        store.del('ws-rejoin');
+        $('rejoinBox').classList.add('hidden');
         store.set('ws-last-room', msg.code);
         $('toast').classList.add('hidden');
         history.replaceState(null, '', '/join/' + msg.code);
@@ -73,7 +75,12 @@
         if (!me.playerId && me.code) goHome();
         break;
       case 'left':
-        goHome();
+        if (msg.seatKept) {
+          // Your seat is kept (a computer plays for you) so you can come back to this round.
+          store.set('ws-rejoin', JSON.stringify({ code: msg.code, at: Date.now() }));
+          goHome({ keepSeat: true });
+          toast('You left the table. A computer player is playing for you: tap Rejoin to come back.', 'info');
+        } else goHome();
         break;
       case 'chatHistory':
         chatMessages = msg.messages || [];
@@ -110,11 +117,12 @@
     }
   }
 
-  function goHome() {
+  function goHome(opts = {}) {
     stopCoach();
     clearInterval(nudgeTicker);
     stopTitleBlink();
-    if (me.code) store.del('ws-token-' + me.code);
+    if (me.code && !opts.keepSeat) store.del('ws-token-' + me.code);
+    spectateNoted = null;
     store.del('ws-last-room');
     me = { playerId: null, code: null };
     state = null;
@@ -131,6 +139,21 @@
     chatMessages = [];
     lastRoundKey = null;
     showScreen('home');
+    renderRejoin();
+  }
+
+  // ---------- rejoining a game you left ----------
+  let spectateNoted = null;
+  function rejoinInfo() {
+    try {
+      const r = JSON.parse(store.get('ws-rejoin') || 'null');
+      return r && r.code && Date.now() - r.at < 6 * 3600_000 ? r : null;
+    } catch { return null; }
+  }
+  function renderRejoin() {
+    const r = rejoinInfo();
+    $('rejoinBox').classList.toggle('hidden', !r || !!me.code);
+    if (r) $('rejoinText').textContent = `You left game ${r.code}.`;
   }
 
   // ---------- UI helpers ----------
@@ -637,6 +660,10 @@
     // Not dealt into this round (joined between rounds or sat it out): watch it instead.
     const spectating = !mine;
     $('table').classList.toggle('spectating', spectating);
+    if (spectating && !game.over && spectateNoted !== room.code + ':' + room.round) {
+      spectateNoted = room.code + ':' + room.round;
+      toast('👀 This round is already being played, so you\'re watching. You\'ll be asked to join the next round.', 'info');
+    }
     if (spectating) mine = { id: me.playerId, place: null, stockTop: null, stockCount: 0, discards: [] };
     const myPlace = mine.place;
     const meMember = room.members.find((m) => m.id === me.playerId);
@@ -2421,6 +2448,7 @@
     if (!code) return toast('Enter an invite code.');
     sendMsg({ type: 'join', code, name: playerName(), token: store.get('ws-token-' + code), avatar: guestAvatar() });
   };
+  renderRejoin();
   $('codeInput').addEventListener('keydown', (e) => e.key === 'Enter' && $('joinBtn').click());
   $('startBtn').onclick = () => sendMsg({ type: 'start' });
   $('passBtn').onclick = () => sendMsg({ type: 'pass' });
@@ -2431,7 +2459,24 @@
   $('startNowBtn').onclick = () => sendMsg({ type: 'nextRound' });
   $('toLobbyBtn').onclick = () => sendMsg({ type: 'lobby' });
   $('leaveBtn').onclick = () => {
-    if (confirm('Leave this game?')) sendMsg({ type: 'leave' });
+    const g = state && state.game;
+    const playing = state && state.room.status === 'playing' && g && !g.over && g.players.some((p) => p.id === me.playerId && !p.place);
+    const msg = playing
+      ? 'Leave this game? A computer player will play your cards until you come back. You can rejoin from the home screen.'
+      : 'Leave this game?';
+    if (confirm(msg)) sendMsg({ type: 'leave' });
+  };
+  $('rejoinBtn').onclick = () => {
+    const r = rejoinInfo();
+    store.del('ws-rejoin');
+    $('rejoinBox').classList.add('hidden');
+    if (r) rejoin(r.code);
+  };
+  $('rejoinDismiss').onclick = () => {
+    const r = rejoinInfo();
+    store.del('ws-rejoin');
+    if (r) store.del('ws-token-' + r.code);
+    $('rejoinBox').classList.add('hidden');
   };
   // ---------- inviting friends ----------
   const inviteLink = () => `${location.origin}/join/${me.code}`;

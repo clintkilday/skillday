@@ -1945,13 +1945,13 @@ body.drag-on .card.draggable { touch-action: none; cursor: grab; }
 .emoji-opt:hover, .emoji-opt:focus-visible { background: rgba(255, 255, 255, 0.12); }
 .gif-picker { display: flex; flex-direction: column; gap: 6px; }
 .gif-picker input { width: 100%; }
-.gif-results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-height: 210px; overflow: auto; }
+.gif-results { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; max-height: min(340px, 45vh); overflow: auto; }
 .gif-opt { border: 0; padding: 0; background: rgba(255, 255, 255, 0.06); border-radius: 8px; overflow: hidden; cursor: pointer; }
-.gif-opt img { display: block; width: 100%; height: 72px; object-fit: cover; }
+.gif-opt img { display: block; width: 100%; height: 130px; object-fit: cover; }
 .gif-note { grid-column: 1 / -1; margin: 6px 0; font-size: 0.85rem; text-align: center; }
 .giphy-credit { font-size: 0.68rem; color: var(--muted); text-align: right; letter-spacing: 0.3px; }
-.chat-gif { display: block; max-width: 180px; width: 100%; border-radius: 10px; margin-top: 4px; background: rgba(0, 0, 0, 0.2); }
-.speech-gif { display: block; max-width: 110px; border-radius: 8px; margin-top: 2px; }
+.chat-gif { display: block; max-width: 240px; width: 100%; border-radius: 10px; margin-top: 4px; background: rgba(0, 0, 0, 0.2); }
+.speech-gif { display: block; max-width: 140px; border-radius: 8px; margin-top: 2px; }
 
 /* Zoom cards (opt-in): the selected card, and the card under the mouse, get bigger. */
 body.zoom-on .card.selected { transform: translateY(-20px) rotateX(6deg) scale(1.28); z-index: 6; }
@@ -2048,3 +2048,18 @@ body.zoom-on .hand .card.selected { transform: rotate(0deg) translateY(-34px) ro
 
 /* Meme corner numbers: white with a dark outline, like the picture cards */
 [data-deck='meme'] .card:not(.wild):not(.back) .corner.br { -webkit-text-stroke: calc(var(--cw) * 0.02) rgba(0, 0, 0, 0.55); paint-order: stroke fill; }
+
+/* Rejoin a game you left */
+.rejoin-box { display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 12px; border-radius: 12px;
+  background: rgba(255, 191, 71, 0.14); border: 1px solid rgba(255, 191, 71, 0.45); }
+.rejoin-box.hidden { display: none; }
+.rejoin-box span { flex: 1; font-weight: 600; }
+.rejoin-box .btn { width: auto; flex: none; }
+
+/* GIF picker inside the chat panel: big tiles that scroll, with the message box always visible */
+.chat-list { min-height: 56px; }
+.chat-form, .chat-signin, .chat-head { flex: none; }
+.gif-picker { flex: 0 1 auto; min-height: 0; overflow: hidden; }
+.gif-picker input, .giphy-credit { flex: none; }
+.gif-results { flex: 1 1 auto; min-height: 0; grid-auto-rows: 130px; }
+.gif-opt img { height: 100%; }

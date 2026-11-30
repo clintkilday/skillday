@@ -6,7 +6,7 @@
 
 const API = 'https://api.giphy.com/v1/gifs';
 const RATINGS = ['g', 'pg', 'pg-13'];
-const LIMIT = 24;
+const LIMIT = 12; // fewer, bigger GIFs are easier to see (especially on phones)
 
 function createGifs({ apiKey = process.env.GIPHY_API_KEY, rating = process.env.GIF_RATING, fetchImpl = globalThis.fetch } = {}) {
   const key = String(apiKey || '').trim();
@@ -42,7 +42,7 @@ function createGifs({ apiKey = process.env.GIPHY_API_KEY, rating = process.env.G
       if (g.rating && !RATINGS.slice(0, RATINGS.indexOf(rate) + 1).includes(g.rating)) continue;
       const im = g.images || {};
       const full = im.fixed_width || im.fixed_height || im.downsized;
-      const small = im.fixed_width_small || full;
+      const small = full || im.fixed_width_small; // previews are shown large enough to need the 200px version
       const url = full && (full.webp || full.url);
       const preview = small && (small.webp || small.url);
       if (!okUrl(url) || !okUrl(preview)) continue;

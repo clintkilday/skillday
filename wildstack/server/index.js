@@ -106,7 +106,7 @@ function broadcastRoom(room) {
           nudgeLimit: NUDGE_LIMIT,
         } : null,
         members: room.members.map((x) => ({
-          id: x.id, name: x.name, connected: x.connected, avatar: x.avatar, registered: !!x.accountId,
+          id: x.id, name: x.name, connected: x.connected, avatar: x.avatar, registered: !!x.accountId, left: !!x.left,
           autoplay: !!x.autoplay,
           isBot: !!x.isBot, level: x.level || null,
         })),
@@ -130,14 +130,13 @@ function joinRoom(ws, room, name, token, avatar) {
     if (member.ws && member.ws !== ws) member.ws.close(4000, 'Replaced by new connection');
     member.ws = ws;
     member.connected = true;
+    member.left = false;
     if (member.autoplay) stopAutoplay(room, member); // they're back: hand control back
     if (ws.userId) member.accountId = ws.userId;
     member.avatar = member.accountId ? avatarFor(ws, avatar) : cleanAvatar(avatar) || member.avatar;
   } else {
-    // New players can join in the lobby, or between rounds (they'll be asked to play the next round).
-    if (room.status === 'playing') {
-      return send(ws, { type: 'error', error: 'A round is in progress. Try again when it ends.' });
-    }
+    // New players can join in the lobby or between rounds (they'll be asked to play the next round).
+    // Mid-round they watch as spectators and are asked to join when the round ends.
     if (room.members.length >= game.MAX_PLAYERS) return send(ws, { type: 'error', error: 'That game is full.' });
     member = {
       id: crypto.randomUUID(),
@@ -163,6 +162,12 @@ function startRound(room, members) {
   if (!members.some((m) => !m.isBot)) return 'At least one person needs to play.';
   const problem = game.checkSettings(room.settings, members.length);
   if (problem) return problem;
+  // Players who left during the last round (and didn't come back) give up their seat now.
+  const gone = room.members.filter((m) => m.left && !members.includes(m));
+  if (gone.length) {
+    room.members = room.members.filter((m) => !gone.includes(m));
+    for (const m of gone) delete room.wins[m.id];
+  }
   room.game = game.createGame(members.map((m) => ({ id: m.id, name: m.name })), { settings: room.settings });
   for (const m of room.members) { m.autoplayUsed = false; if (m.autoplay && members.includes(m)) m.autoplay = false; }
   room.turnPlayer = null;
@@ -177,6 +182,7 @@ function checkRoundOver(room) {
   if (room.status === 'playing' && room.game && room.game.over) {
     room.status = 'finished';
     room.rematch = {};
+
     // Computer players are always up for another round.
     for (const m of room.members) if (m.isBot) room.rematch[m.id] = true;
     const wasTutorial = room.tutorial;
@@ -337,7 +343,9 @@ function startAutoplay(room, member, reason) {
   if (room.game) {
     game.addLog(room.game, reason === 'offline'
       ? `${member.name} went offline, so a computer player is taking their turns.`
-      : `${member.name} didn't respond, so a computer player is taking their turns.`);
+      : reason === 'left'
+        ? `${member.name} left the table. A computer player is taking their turns until they rejoin.`
+        : `${member.name} didn't respond, so a computer player is taking their turns.`);
   }
   send(member.ws, { type: 'autoplay', on: true });
   broadcastRoom(room);
@@ -406,8 +414,8 @@ function leaveRoom(room, memberId) {
     checkRoundOver(room);
   }
   if (room.hostId === memberId) room.hostId = humans(room)[0] ? humans(room)[0].id : null;
-  // A table of only computer players has no one to play for.
-  if (humans(room).length === 0) return deleteRoom(room);
+  // A table with nobody left (only computer players, or seats kept for people who left) closes.
+  if (humans(room).filter((m) => !m.left).length === 0) return deleteRoom(room);
   maybeStartNextRound(room);
   broadcastRoom(room);
 }
@@ -643,6 +651,25 @@ function handle(ws, msg) {
     }
     case 'leave': {
       if (!me) return;
+      // Leaving mid-round keeps your seat: a computer player takes over until you rejoin (or the
+      // round ends). Only when nobody else is left at the table does the game close.
+      const inRound = ctxRoom.status === 'playing' && ctxRoom.game && !ctxRoom.game.over &&
+        ctxRoom.game.players.some((p) => p.id === me.id) && !ctxRoom.game.places.some((x) => x.id === me.id);
+      const othersHere = ctxRoom.members.some((m) => m !== me && !m.isBot && !m.left);
+      if (inRound && othersHere) {
+        me.left = true;
+        me.connected = false;
+        me.ws = null;
+        if (ctxRoom.hostId === me.id) {
+          const next = ctxRoom.members.find((m) => !m.isBot && !m.left);
+          if (next) ctxRoom.hostId = next.id;
+        }
+        ws.ctx = null;
+        send(ws, { type: 'left', seatKept: true, code: ctxRoom.code });
+        if (me.autoplay) broadcastRoom(ctxRoom);
+        else startAutoplay(ctxRoom, me, 'left');
+        return;
+      }
       leaveRoom(ctxRoom, me.id);
       ws.ctx = null;
       return send(ws, { type: 'left' });
