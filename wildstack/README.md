@@ -44,10 +44,12 @@ The next round starts automatically, with the same rules, once everyone still co
 | Discard piles per player | 4 | 1–6 |
 | Keep playing after a winner | off | on / off |
 | 💣 Bomb cards | off | on / off |
+| Number of bombs | 2 | 1–10 (when bombs are on) |
+| Reuse bombs | on | on: used bombs are shuffled back into the draw pile; off: each bomb is used once and removed from play |
 
 With **Keep playing after a winner** off, the game ends as soon as one player empties their stockpile. With it on, that player takes 1st place and drops out of the turn order, and everyone else keeps playing for 2nd, 3rd and so on. When only one player is left, they take last place and the game ends with a standings screen.
 
-With **💣 Bomb cards** on, two bombs are shuffled into the deck. Play a bomb (from your hand, stockpile or a discard pile) onto any build pile that has cards on it: the whole pile, and the bomb, are shuffled back into the draw pile, and your turn carries on. Bombs can't go on empty piles, and you can discard them like any other card. A bomb on top of your stockpile counts as a stockpile play. Computer players use bombs too: to stop the next player when they're close to winning, or to restart a pile so they can reach their own stockpile card.
+With **💣 Bomb cards** on, the chosen number of bombs (2 by default) are shuffled into the deck. Play a bomb (from your hand, stockpile or a discard pile) onto any build pile that has cards on it: the whole pile is shuffled back into the draw pile (and so is the bomb, unless **Reuse bombs** is off, in which case it's removed from play), and your turn carries on. Bombs can't go on empty piles, and you can discard them like any other card. A bomb on top of your stockpile counts as a stockpile play. Computer players use bombs too: to stop the next player when they're close to winning, or to restart a pile so they can reach their own stockpile card.
 
 If nobody can play at all (with very few wilds, the cards everyone needs can end up buried in stockpiles), the discard piles are reshuffled into a new draw pile. If that happens four times in a row without a single card going onto a build pile, the game ends and the player with the fewest stockpile cards left wins (the rest are ranked the same way).
 

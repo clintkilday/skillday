@@ -85,7 +85,7 @@
         <li>On your turn you draw up to 5 cards. Play from your hand, your stockpile's top card, or the top of your discard piles.</li>
         <li>Empty your hand mid-turn and you draw 5 more.</li>
         <li>End your turn by putting one hand card on one of your 4 <b>discard piles</b>.</li>
-        <li>Optional <b>💣 bombs</b> (the host can switch them on): play one on a build pile to blow it up. Its cards go back into the draw pile.</li>
+        <li>Optional <b>💣 bombs</b> (the host chooses how many, and whether they can be reused): play one on a build pile to blow it up. Its cards go back into the draw pile.</li>
       </ul>
       <p class="muted">Click a card to pick it up, then click where it goes. Press Esc to cancel.</p>
       <p class="muted small-print"><a href="/privacy" target="_blank" rel="noopener">Privacy policy</a></p>
@@ -149,9 +149,20 @@
           </label>
         </div>
         <div class="field">
-          <span>💣 Bomb cards <small>Adds 2 bombs. Play one on a build pile to blow it up: its cards go back into the draw pile</small></span>
-          <label class="switch" title="Add two bomb cards to the deck">
+          <span>💣 Bomb cards <small>Play a bomb on a build pile to blow it up: its cards go back into the draw pile</small></span>
+          <label class="switch" title="Add bomb cards to the deck">
             <input id="setBombs" type="checkbox" role="switch" aria-label="Bomb cards" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="field bomb-opt hidden">
+          <span>Number of bombs <small>in the deck</small></span>
+          <span class="stepper"><button data-step="bombCount:-1">−</button><input id="setBombCount" data-key="bombCount" type="number" inputmode="numeric" /><button data-step="bombCount:1">+</button></span>
+        </div>
+        <div class="field bomb-opt hidden">
+          <span>Reuse bombs <small>On: a used bomb is shuffled back into the draw pile. Off: each bomb can only be used once</small></span>
+          <label class="switch" title="Shuffle used bombs back into the draw pile">
+            <input id="setBombReuse" type="checkbox" role="switch" aria-label="Reuse bombs" />
             <span class="slider"></span>
           </label>
         </div>

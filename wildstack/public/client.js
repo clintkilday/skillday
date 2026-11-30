@@ -569,7 +569,7 @@
   }
 
   // ---------- game setup (host-editable rules) ----------
-  const SETUP_INPUTS = { wilds: 'setWilds', copies: 'setCopies', handSize: 'setHand', stockSize: 'setStock', discardPiles: 'setDiscards' };
+  const SETUP_INPUTS = { wilds: 'setWilds', copies: 'setCopies', handSize: 'setHand', stockSize: 'setStock', discardPiles: 'setDiscards', bombCount: 'setBombCount' };
   const PRESETS = {
     standard: { wilds: 18, copies: 12, handSize: 5, stockSize: 0, discardPiles: 4 },
     quick: { wilds: 18, copies: 12, handSize: 5, stockSize: 10, discardPiles: 4 },
@@ -604,18 +604,23 @@
     $('setPlayOn').disabled = !isHost;
     $('setBombs').checked = !!st.bombs;
     $('setBombs').disabled = !isHost;
+    $('setBombReuse').checked = st.bombReuse !== false;
+    $('setBombReuse').disabled = !isHost;
+    document.querySelectorAll('.bomb-opt').forEach((x) => x.classList.toggle('hidden', !st.bombs));
     const players = room.members.length;
     const stock = st.stockSize || (Math.max(2, players) <= 4 ? 30 : 20);
-    const total = 12 * st.copies + st.wilds + (st.bombs ? 2 : 0);
+    const bombs = st.bombs ? st.bombCount || 2 : 0;
+    const total = 12 * st.copies + st.wilds + bombs;
     const sum = $('deckSummary');
     sum.classList.toggle('bad', !!problem);
     sum.textContent = problem ||
-      `Deck: ${total} cards (${12 * st.copies} numbered + ${st.wilds} wild${st.bombs ? ' + 2 bombs' : ''}). ` +
+      `Deck: ${total} cards (${12 * st.copies} numbered + ${st.wilds} wild${bombs ? ` + ${bombs} bomb${bombs === 1 ? '' : 's'}` : ''}). ` +
       `Each player gets a ${stock}-card stockpile${st.stockSize ? '' : ' (auto)'}, ` +
       `draws up to ${st.handSize} cards per turn, and has ${st.discardPiles} discard pile${st.discardPiles === 1 ? '' : 's'}. ` +
       (st.playOn
         ? 'After someone wins, the rest keep playing for 2nd, 3rd and so on.'
-        : 'The game ends as soon as the first player wins.');
+        : 'The game ends as soon as the first player wins.') +
+      (bombs ? (st.bombReuse !== false ? ' Used bombs are shuffled back into the draw pile.' : ' Each bomb can only be used once.') : '');
   }
 
   function sendSettings(patch) {
@@ -2388,6 +2393,7 @@
   }
   $('setPlayOn').addEventListener('change', (e) => sendSettings({ playOn: e.target.checked }));
   $('setBombs').addEventListener('change', (e) => sendSettings({ bombs: e.target.checked }));
+  $('setBombReuse').addEventListener('change', (e) => sendSettings({ bombReuse: e.target.checked }));
   document.querySelectorAll('[data-step]').forEach((b) => {
     b.addEventListener('click', (e) => {
       e.preventDefault();

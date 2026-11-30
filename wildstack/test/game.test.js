@@ -157,7 +157,7 @@ test('emptying hand mid-turn refills to the configured hand size', () => {
 
 test('settings are clamped and validated', () => {
   const s = g.normalizeSettings({ wilds: -5, copies: 999, handSize: 'x', stockSize: 2, discardPiles: 9 });
-  assert.deepStrictEqual(s, { wilds: 0, copies: 24, handSize: 5, stockSize: 5, discardPiles: 6, playOn: false, bombs: false });
+  assert.deepStrictEqual(s, { wilds: 0, copies: 24, handSize: 5, stockSize: 5, discardPiles: 6, bombCount: 2, playOn: false, bombs: false, bombReuse: true });
   const tooSmall = g.normalizeSettings({ copies: 4, wilds: 0, stockSize: 50 });
   assert.match(g.checkSettings(tooSmall, 2), /Not enough|need at least/);
   assert.throws(() => g.createGame(players, { settings: tooSmall }));
@@ -305,4 +305,33 @@ test('true deadlock: after repeated no-progress reshuffles, the game ends on few
   assert.deepStrictEqual(game.places.map((x) => x.id), ['b', 'c', 'a'], 'ranked by stockpile cards left');
   assert.strictEqual(game.winner, 'b');
   assert.ok(game.log.some((l) => /No one can play any more/.test(l)));
+});
+
+test('bomb options: how many, and one-use bombs are removed from play', () => {
+  const s = g.normalizeSettings({ bombs: true, bombCount: 7, bombReuse: false });
+  assert.strictEqual(s.bombCount, 7);
+  assert.strictEqual(s.bombReuse, false);
+  assert.strictEqual(g.normalizeSettings({ bombCount: 0 }).bombCount, 1, 'at least one');
+  assert.strictEqual(g.normalizeSettings({ bombCount: 50 }).bombCount, 10, 'at most ten');
+  const all = (game) => [...game.draw, ...game.completed, ...game.build.flat(), ...game.players.flatMap((p) => [...p.stock, ...p.hand, ...p.discards.flat()])];
+  const game = g.createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], { settings: { bombs: true, bombCount: 3, bombReuse: false } });
+  assert.strictEqual(all(game).filter((c) => c === g.BOMB).length, 3);
+  assert.strictEqual(g.deckSize(game.settings), 12 * 12 + 18 + 3);
+  const p = game.players[game.turn];
+  const i = p.hand.findIndex((c) => c !== g.BOMB);
+  p.hand[i] = g.BOMB; // a 4th bomb for this test, swapped in for a number card
+  game.build[1] = [1, 2, 3];
+  const before = all(game).length;
+  assert.ok(g.applyMove(game, p.id, { type: 'hand', index: i }, { type: 'build', index: 1 }).ok);
+  assert.strictEqual(all(game).length, before - 1, 'the bomb left the game; the pile went back into the draw pile');
+  assert.match(game.log.at(-1), /used up/);
+  assert.strictEqual(g.viewFor(game, p.id).bombsUsed, 1);
+  // Reusable bombs (the default) go back into the draw pile.
+  const g2 = g.createGame([{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], { settings: { bombs: true } });
+  const q = g2.players[g2.turn];
+  q.hand[0] = g.BOMB;
+  g2.build[0] = [1];
+  const n2 = all(g2).length;
+  g.applyMove(g2, q.id, { type: 'hand', index: 0 }, { type: 'build', index: 0 });
+  assert.strictEqual(all(g2).length, n2, 'nothing leaves the game');
 });

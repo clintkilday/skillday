@@ -2,6 +2,9 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 2.12.0
+- **Bomb options** in the game setup (shown when 💣 Bomb cards is on): **Number of bombs** (1–10, default 2) and **Reuse bombs**. With reuse on (the default), a used bomb is shuffled back into the draw pile. With it off, each bomb can only be used once and is removed from play (the game log says when the last one is gone).
+
 ## 2.11.0
 - **Spectate:** anyone can join a table with the code or invite link while a round is being played. They watch the round (everyone's stockpile and discard piles, the build piles, the chat) and are asked to join in when it ends.
 - **Rejoin after leaving:** leaving mid-round no longer takes you out of the round. A computer player plays your cards and you get a **↩ Rejoin** button on the home screen (for up to 6 hours) to take your seat back. If you don't come back, your seat is freed when the next round starts. Rounds where a computer played for you still don't earn XP.

@@ -16,7 +16,6 @@
 
 const WILD = 'W';
 const BOMB = 'B'; // optional: blows up a build pile, sending its cards back into the draw pile
-const BOMB_COUNT = 2;
 const BUILD_PILES = 4;
 const MAX_VALUE = 12;
 const MIN_PLAYERS = 2;
@@ -24,14 +23,16 @@ const MAX_PLAYERS = 6;
 
 // Host-configurable settings. stockSize 0 means "auto" (30 for 2-4 players, 20 for 5-6).
 // playOn: when true, the game continues after the first player finishes, to decide 2nd, 3rd, ... places.
-// bombs: when true, two bomb cards are shuffled into the deck.
-const DEFAULT_SETTINGS = Object.freeze({ wilds: 18, copies: 12, handSize: 5, stockSize: 0, discardPiles: 4, playOn: false, bombs: false });
+// bombs: when true, bombCount bomb cards are shuffled into the deck.
+// bombReuse: true = a used bomb is shuffled back into the draw pile; false = it's removed from play.
+const DEFAULT_SETTINGS = Object.freeze({ wilds: 18, copies: 12, handSize: 5, stockSize: 0, discardPiles: 4, playOn: false, bombs: false, bombCount: 2, bombReuse: true });
 const SETTING_LIMITS = Object.freeze({
   wilds: [0, 60],
   copies: [4, 24],
   handSize: [3, 10],
   stockSize: [0, 50],
   discardPiles: [1, 6],
+  bombCount: [1, 10],
 });
 
 /** Coerce arbitrary input into valid, clamped integer settings. */
@@ -45,11 +46,12 @@ function normalizeSettings(input = {}) {
   if (out.stockSize > 0 && out.stockSize < 5) out.stockSize = 5;
   out.playOn = input.playOn === undefined ? DEFAULT_SETTINGS.playOn : input.playOn === true || input.playOn === 'true';
   out.bombs = input.bombs === undefined ? DEFAULT_SETTINGS.bombs : input.bombs === true || input.bombs === 'true';
+  out.bombReuse = input.bombReuse === undefined ? DEFAULT_SETTINGS.bombReuse : !(input.bombReuse === false || input.bombReuse === 'false');
   return out;
 }
 
 function deckSize(settings) {
-  return MAX_VALUE * settings.copies + settings.wilds + (settings.bombs ? BOMB_COUNT : 0);
+  return MAX_VALUE * settings.copies + settings.wilds + (settings.bombs ? settings.bombCount ?? DEFAULT_SETTINGS.bombCount : 0);
 }
 
 /** Return an error message if these settings can't deal a game for playerCount, else null. */
@@ -67,7 +69,7 @@ function buildDeck(settings = DEFAULT_SETTINGS) {
   const deck = [];
   for (let v = 1; v <= MAX_VALUE; v++) for (let i = 0; i < settings.copies; i++) deck.push(v);
   for (let i = 0; i < settings.wilds; i++) deck.push(WILD);
-  if (settings.bombs) for (let i = 0; i < BOMB_COUNT; i++) deck.push(BOMB);
+  if (settings.bombs) for (let i = 0; i < (settings.bombCount ?? DEFAULT_SETTINGS.bombCount); i++) deck.push(BOMB);
   return deck;
 }
 
@@ -125,7 +127,7 @@ function createGame(players, opts = {}) {
     game,
     `Game started: ${deckSize(settings)}-card deck, ${settings.wilds} wilds, ` +
       `${stockSize}-card stockpiles, hands of ${settings.handSize}, ${settings.discardPiles} discard piles` +
-      (settings.bombs ? `, ${BOMB_COUNT} bombs` : '') +
+      (settings.bombs ? `, ${settings.bombCount} bomb${settings.bombCount === 1 ? '' : 's'} (${settings.bombReuse ? 'reshuffled after use' : 'one use each'})` : '') +
       (settings.playOn ? ', playing on for every place.' : ', first to finish wins.'),
   );
   startTurn(game);
@@ -280,9 +282,12 @@ function applyMove(game, playerId, source, target) {
     }
     removeSourceCard(p, source);
     if (card === BOMB) {
-      // Boom: the pile and the bomb are shuffled back into the draw pile.
+      // Boom: the pile is shuffled back into the draw pile, and so is the bomb unless the table
+      // plays with one-use bombs (then it's out of the game for good).
       const blown = pile.splice(0);
-      game.draw.push(...blown, BOMB);
+      game.draw.push(...blown);
+      if (game.settings.bombReuse) game.draw.push(BOMB);
+      else game.bombsUsed = (game.bombsUsed || 0) + 1;
       shuffle(game.draw, game.rng);
       game.passStreak = 0;
       p.cardsPlayed += 1;
@@ -290,7 +295,8 @@ function applyMove(game, playerId, source, target) {
       game.bombSeq = (game.bombSeq || 0) + 1;
       game.bombsThisTurn = (game.bombsThisTurn || 0) + 1;
       game.lastBomb = { seq: game.bombSeq, pile: target.index, cards: blown.length, by: p.id };
-      addLog(game, `💥 ${p.name} bombed build pile ${target.index + 1}${source.type === 'stock' ? ' from their stockpile' : ''}! ${blown.length} card${blown.length === 1 ? '' : 's'} went back into the draw pile.`);
+      addLog(game, `💥 ${p.name} bombed build pile ${target.index + 1}${source.type === 'stock' ? ' from their stockpile' : ''}! ${blown.length} card${blown.length === 1 ? '' : 's'} went back into the draw pile.` +
+        (game.settings.bombReuse ? '' : ` That bomb is used up${game.bombsUsed >= game.settings.bombCount ? ': no bombs left' : ''}.`));
       if (p.stock.length === 0) {
         finishPlayer(game, p);
         return { ok: true };
@@ -435,6 +441,7 @@ function viewFor(game, playerId) {
     places: game.places.map((x, i) => ({ ...x, place: i + 1 })),
     settings: game.settings,
     lastBomb: game.lastBomb || null,
+    bombsUsed: game.bombsUsed || 0,
     log: game.log.slice(-15),
     logTotal: game.logTotal || 0,
   };
