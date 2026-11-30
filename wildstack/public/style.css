@@ -477,6 +477,21 @@
 /* ---- Unlockable themed decks (from the Wildstack theme sheets) ---- */
 /* Scary: ghostly purple 1-4, slimy green 5-8, dripping blood-red 9-12, haunted-house back */
 [data-deck='scary'] {
+  /* picture deck: card artwork from the Wildstack theme sheet (the drawn design underneath is a fallback) */
+  --d-img-1: url('/decks/scary/1.webp');
+  --d-img-2: url('/decks/scary/2.webp');
+  --d-img-3: url('/decks/scary/3.webp');
+  --d-img-4: url('/decks/scary/4.webp');
+  --d-img-5: url('/decks/scary/5.webp');
+  --d-img-6: url('/decks/scary/6.webp');
+  --d-img-7: url('/decks/scary/7.webp');
+  --d-img-8: url('/decks/scary/8.webp');
+  --d-img-9: url('/decks/scary/9.webp');
+  --d-img-10: url('/decks/scary/10.webp');
+  --d-img-11: url('/decks/scary/11.webp');
+  --d-img-12: url('/decks/scary/12.webp');
+  --d-img-w: url('/decks/scary/wild.webp');
+  --d-img-b: url('/decks/scary/back.webp');
   --card-face: #1a1023;
   --card-frame: transparent;
   --card-edge: #120a19;
@@ -518,6 +533,21 @@
 }
 /* Animal: tiger-striped numbers on leather, scaly numbers in the jungle, leopard spots on gold */
 [data-deck='animal'] {
+  /* picture deck: card artwork from the Wildstack theme sheet (the drawn design underneath is a fallback) */
+  --d-img-1: url('/decks/animal/1.webp');
+  --d-img-2: url('/decks/animal/2.webp');
+  --d-img-3: url('/decks/animal/3.webp');
+  --d-img-4: url('/decks/animal/4.webp');
+  --d-img-5: url('/decks/animal/5.webp');
+  --d-img-6: url('/decks/animal/6.webp');
+  --d-img-7: url('/decks/animal/7.webp');
+  --d-img-8: url('/decks/animal/8.webp');
+  --d-img-9: url('/decks/animal/9.webp');
+  --d-img-10: url('/decks/animal/10.webp');
+  --d-img-11: url('/decks/animal/11.webp');
+  --d-img-12: url('/decks/animal/12.webp');
+  --d-img-w: url('/decks/animal/wild.webp');
+  --d-img-b: url('/decks/animal/back.webp');
   --d-high-pip: radial-gradient(circle, #2b1a08 0 24%, transparent 27%) 0 0 / 8px 8px, radial-gradient(circle, #2b1a08 0 18%, transparent 21%) 4px 4px / 8px 8px, #f0b33a;
   --d-mid-pip: radial-gradient(circle at 50% 0, #9be05a 0 45%, #2e5d1b 47% 55%, transparent 57%) 0 0 / 6px 6px, #5aa032;
   --card-face: #e9b23a;
@@ -572,6 +602,21 @@
 /* Mid and high groups get their own number patterns (scales, leopard spots). */
 /* Racing: brushed steel and chrome, green carbon fibre, red speed stripes */
 [data-deck='car'] {
+  /* picture deck: card artwork from the Wildstack theme sheet (the drawn design underneath is a fallback) */
+  --d-img-1: url('/decks/car/1.webp');
+  --d-img-2: url('/decks/car/2.webp');
+  --d-img-3: url('/decks/car/3.webp');
+  --d-img-4: url('/decks/car/4.webp');
+  --d-img-5: url('/decks/car/5.webp');
+  --d-img-6: url('/decks/car/6.webp');
+  --d-img-7: url('/decks/car/7.webp');
+  --d-img-8: url('/decks/car/8.webp');
+  --d-img-9: url('/decks/car/9.webp');
+  --d-img-10: url('/decks/car/10.webp');
+  --d-img-11: url('/decks/car/11.webp');
+  --d-img-12: url('/decks/car/12.webp');
+  --d-img-w: url('/decks/car/wild.webp');
+  --d-img-b: url('/decks/car/back.webp');
   --d-high-pip: linear-gradient(180deg, #3a3a3a, #0a0a0a 55%, #2a2a2a);
   --d-mid-pip: linear-gradient(180deg, #a4ffb4, #35e06a 45%, #0b8a2c 55%, #48f07a);
   --card-face: #3a4249;
@@ -1999,3 +2044,6 @@ body.zoom-on .hand .card.selected { transform: rotate(0deg) translateY(-34px) ro
 
 .field-help { display: block; font-weight: 400; margin-top: 4px; line-height: 1.35; }
 #showNameSelect { width: 100%; margin-top: 4px; }
+
+/* Picture decks: the artwork has its own white border */
+[data-deck='scary'], [data-deck='animal'], [data-deck='car'] { --d-border-k: 0; --d-gloss: 0.25; }

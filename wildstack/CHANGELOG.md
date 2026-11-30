@@ -2,6 +2,9 @@
 
 The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
 
+## 2.9.0
+- **Scary, Animal and Racing are now picture decks** using the card artwork from the Wildstack theme sheets: ghosts, slime and dripping blood; fur, giraffe, snakeskin and leopard prints with jungle and savanna scenes; tyre treads, speedometers, race tracks and flames. Bomb cards keep their themed drawn designs.
+
 ## 2.8.0
 - **First names:** an optional *First name* field when creating an account (and in your profile), so the site admin knows who's who. The admin dashboard's player table now shows **Username** and **First name** columns (both searchable, and in the CSV download).
 - **Name other players see** (in your profile): *My username* (default) or *My first name (if everyone is signed in)*. Your first name is only shown at tables where every other person has an account; if anyone is a guest, everyone sees your username.
