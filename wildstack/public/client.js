@@ -182,6 +182,7 @@
 
   function showScreen(name) {
     for (const s of ['home', 'lobby', 'table']) $(s).classList.toggle('hidden', s !== name);
+    document.body.dataset.screen = name;
   }
 
   let toastTimer;
@@ -451,6 +452,7 @@
     { id: 'car', name: 'Racing' },
     { id: 'scary', name: 'Scary' },
     { id: 'meme', name: 'Meme' },
+    { id: 'festive', name: 'Festive' },
   ];
   const TABLES = [
     { id: 'emerald', name: 'Emerald felt' },
@@ -1708,9 +1710,38 @@
   let catalog = null; // from /api/shop
   fetch('/api/shop').then((r) => r.json()).then((c) => {
     catalog = c;
+    applySeason();
     enforceOwnership();
     renderAccountChrome();
   }).catch(() => {});
+
+  // ---------- seasonal decorations (snow on the main menu, Santa hat, fairy lights) ----------
+  function festiveOn() { return !!(catalog && catalog.progress && catalog.progress.activeEvents.includes('festive')); }
+  function applySeason() {
+    const on = festiveOn();
+    $('festiveRow').classList.toggle('hidden', !on);
+    $('festiveToggle').checked = store.get('ws-festive') !== 'off';
+    const deco = on && store.get('ws-festive') !== 'off';
+    document.body.classList.toggle('festive', deco);
+    let snow = document.querySelector('.snow');
+    if (deco && !snow) {
+      snow = el('div', 'snow');
+      snow.setAttribute('aria-hidden', 'true');
+      const flakes = window.innerWidth < 600 ? 28 : 48;
+      for (let i = 0; i < flakes; i++) {
+        const f = el('i', null, Math.random() < 0.3 ? '❄' : '');
+        const size = 3 + Math.random() * 6;
+        f.style.cssText = `left:${(Math.random() * 100).toFixed(1)}%;--s:${size.toFixed(1)}px;--d:${(7 + Math.random() * 9).toFixed(1)}s;` +
+          `--delay:${(-Math.random() * 16).toFixed(1)}s;--x:${(Math.random() * 60 - 30).toFixed(0)}px;--o:${(0.45 + Math.random() * 0.5).toFixed(2)}`;
+        snow.appendChild(f);
+      }
+      document.body.appendChild(snow);
+    } else if (!deco && snow) snow.remove();
+  }
+  $('festiveToggle').addEventListener('change', (e) => {
+    store.set('ws-festive', e.target.checked ? 'on' : 'off');
+    applySeason();
+  });
 
   /** Can the current player use this cosmetic? (free, or bought by a signed-in player) */
   function owns(kind, value) {

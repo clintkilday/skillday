@@ -110,6 +110,10 @@ Signed-in players also get:
 
 Days and weeks follow `GAME_TIMEZONE` in `.env` (default `Australia/Sydney`). Rounds a computer player had to finish for you don't count.
 
+## Festive season
+
+From 1 December to 6 January (game time zone), Wildstack dresses up: snow falls on the main menu (not during play) and settles along the bottom, the logo wears a Santa hat, and fairy lights twinkle along the top bar. Players can switch this off with **🎄 Festive decorations** in Settings, which only appears during the season; motion is reduced for players who ask their device for less motion. Finishing a round during the season unlocks four items for good: the **Festive deck** (snowy cards in red, green and gold, a Christmas tree wild, gift-wrapped backs and a bauble bomb), the **Festive table** (with holly), the **Santa hat** avatar ring and the **Snowfall ring**.
+
 ## Friends
 
 Signed-in players can add friends from **👥 Friends** (in the top bar, or the ☰ menu on phones). Send a request by username, or tap **➕** next to someone in your Recent players. They get a live notification and a red badge, and can accept or decline under **Requests**. If you both ask each other, you become friends straight away. Friends appear at the top of the home screen (online first) and of the waiting room's invite list, and you can invite them to your table even if you've never played together. Remove a friend with **✕** on the Friends tab. Anyone can stop new requests with **Friend requests** in their profile. Up to 100 friends each.

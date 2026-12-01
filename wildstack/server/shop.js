@@ -72,6 +72,8 @@ const ITEMS = [
   { id: 'table-haunted', kind: 'table', value: 'haunted', name: 'Haunted table', event: 'halloween' },
   { id: 'frame-snow', kind: 'frame', value: 'snow', name: 'Snowfall ring', event: 'festive' },
   { id: 'table-festive', kind: 'table', value: 'festive', name: 'Festive table', event: 'festive' },
+  { id: 'deck-festive', kind: 'deck', value: 'festive', name: 'Festive deck', event: 'festive' },
+  { id: 'frame-santa', kind: 'frame', value: 'santa', name: 'Santa hat', event: 'festive' },
 ];
 const BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 // What items used to cost in the old points shop (to convert old points balances into XP).

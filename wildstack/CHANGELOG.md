@@ -2,6 +2,11 @@
 
 The version shows next to the Wildstack logo. Tap it to see what's new (and the exact build code). After an update, players see the new entries in a **What's new** popup. Each `- ` line under a `## x.y.z` heading becomes one bullet in that popup, so write them for players.
 
+## 2.18.0
+
+- ❄️ **It's snowing!** For the festive season, snow falls on the main menu, the logo wears a Santa hat and fairy lights twinkle along the top. You can turn the decorations off in Settings.
+- 🎄 **New festive unlocks.** Finish a round before Jan 6 to keep the new **Festive deck** (with a Christmas tree wild and gift-wrapped backs) and the **Santa hat** avatar ring, as well as the Festive table (now with holly) and Snowfall ring.
+
 ## 2.17.0
 
 - 👥 **Friends.** Add friends by username, or tap ➕ next to someone in your Recent players. Accept or decline requests from the new Friends screen (a red badge shows when one's waiting).

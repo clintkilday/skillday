@@ -81,7 +81,7 @@ const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
 const EVENTS = [
   { id: 'valentines', icon: '💘', name: "Valentine's", from: '02-07', to: '02-21', items: ['frame-hearts'] },
   { id: 'halloween', icon: '🎃', name: 'Halloween', from: '10-15', to: '11-05', items: ['frame-pumpkin', 'table-haunted'] },
-  { id: 'festive', icon: '🎄', name: 'Festive season', from: '12-01', to: '01-06', items: ['frame-snow', 'table-festive'] },
+  { id: 'festive', icon: '🎄', name: 'Festive season', from: '12-01', to: '01-06', items: ['frame-snow', 'table-festive', 'deck-festive', 'frame-santa'] },
 ];
 function activeEvents(day = dayKey()) {
   const md = day.slice(5);

@@ -2258,3 +2258,112 @@ body.zoom-on .hand .card.selected { transform: rotate(0deg) translateY(-34px) ro
 @keyframes bannerIn { from { transform: translate(-50%, -120%); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
 .menu-btn { position: relative; }
 .menu-btn.has-alert::after { content: ''; position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5); }
+
+/* ================= Festive season ================= */
+:root {
+  --svg-santa-hat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80'%3E%3Cpath d='M12 60 C16 30 36 8 62 8 C80 8 92 20 92 36 C86 28 76 26 70 30 C72 42 76 50 84 58 Z' fill='%23d62828'/%3E%3Cpath d='M28 42 C36 28 48 18 62 16' stroke='%23ff7b7b' stroke-width='5' stroke-linecap='round' fill='none' opacity='.55'/%3E%3Ccircle cx='90' cy='42' r='9' fill='%23fff'/%3E%3Crect x='4' y='54' width='88' height='19' rx='9.5' fill='%23fff'/%3E%3Crect x='4' y='54' width='88' height='19' rx='9.5' fill='none' stroke='%23d9e6f2' stroke-width='2'/%3E%3C/svg%3E");
+  --svg-holly: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 70'%3E%3Cpath d='M50 38 C40 22 22 18 6 24 C12 28 10 34 16 36 C12 42 18 46 22 44 C22 50 30 52 32 48 C36 52 44 48 50 38Z' fill='%23236b3a'/%3E%3Cpath d='M50 38 C60 22 78 18 94 24 C88 28 90 34 84 36 C88 42 82 46 78 44 C78 50 70 52 68 48 C64 52 56 48 50 38Z' fill='%232e8a4a'/%3E%3Cpath d='M50 38 C38 32 24 28 12 26 M50 38 C62 32 76 28 88 26' stroke='%23164a28' stroke-width='1.5' fill='none'/%3E%3Ccircle cx='44' cy='42' r='7' fill='%23d62828'/%3E%3Ccircle cx='56' cy='42' r='7' fill='%23c1121f'/%3E%3Ccircle cx='50' cy='51' r='7' fill='%23e03131'/%3E%3Ccircle cx='42' cy='40' r='2' fill='%23fff' opacity='.7'/%3E%3Ccircle cx='54' cy='40' r='2' fill='%23fff' opacity='.7'/%3E%3Ccircle cx='48' cy='49' r='2' fill='%23fff' opacity='.7'/%3E%3C/svg%3E");
+  --svg-tree: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 86'%3E%3Crect x='25' y='70' width='10' height='12' rx='2' fill='%237a4a22'/%3E%3Cpath d='M30 12 L50 40 H40 L56 60 H44 L58 74 H2 L16 60 H4 L20 40 H10Z' fill='%231f7a3a'/%3E%3Cpath d='M30 12 L50 40 H40 L56 60 H44 L58 74 H30Z' fill='%23176330'/%3E%3Cpath d='M14 44 Q30 52 46 42 M10 64 Q30 72 50 62' stroke='%23f1c84b' stroke-width='2' fill='none'/%3E%3Ccircle cx='22' cy='50' r='3' fill='%23e03131'/%3E%3Ccircle cx='38' cy='36' r='2.6' fill='%234dabf7'/%3E%3Ccircle cx='40' cy='56' r='3' fill='%23f1c84b'/%3E%3Ccircle cx='18' cy='68' r='3' fill='%234dabf7'/%3E%3Ccircle cx='32' cy='66' r='3' fill='%23e03131'/%3E%3Ccircle cx='46' cy='70' r='2.6' fill='%23fff'/%3E%3Cpath d='M30 2 l2.9 6 6.6 .9 -4.8 4.6 1.2 6.5 -5.9-3.1 -5.9 3.1 1.2-6.5 -4.8-4.6 6.6-.9z' fill='%23ffd43b'/%3E%3C/svg%3E");
+  --svg-bow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60'%3E%3Cpath d='M50 30 C36 6 10 4 12 22 C14 38 38 36 50 30Z' fill='%23f1c84b'/%3E%3Cpath d='M50 30 C64 6 90 4 88 22 C86 38 62 36 50 30Z' fill='%23f1c84b'/%3E%3Cpath d='M50 30 C38 18 22 14 18 22' stroke='%23c99a1e' stroke-width='3' fill='none'/%3E%3Cpath d='M50 30 C62 18 78 14 82 22' stroke='%23c99a1e' stroke-width='3' fill='none'/%3E%3Cpath d='M46 32 L34 56 L42 52 L46 58Z M54 32 L66 56 L58 52 L54 58Z' fill='%23e0b32e'/%3E%3Crect x='42' y='22' width='16' height='16' rx='5' fill='%23ffd75e' stroke='%23c99a1e' stroke-width='2'/%3E%3C/svg%3E");
+  --svg-flake: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg stroke='%23cfe3f5' stroke-width='1.6' stroke-linecap='round' fill='none'%3E%3Cpath d='M20 4v32M6 12l28 16M6 28l28-16M20 9l-3-3M20 9l3-3M20 31l-3 3M20 31l3 3'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Snow on the main menu (only while the festive season is on and decorations are switched on). */
+.snow { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; display: none; }
+body.festive[data-screen='home'] .snow { display: block; }
+.snow i {
+  position: absolute; top: -20px; width: var(--s); height: var(--s); border-radius: 50%;
+  background: #fff; opacity: var(--o); box-shadow: 0 0 4px rgba(255, 255, 255, 0.6);
+  font-style: normal; color: #fff; font-size: calc(var(--s) * 2.2); line-height: var(--s); text-align: center;
+  animation: snowfall var(--d) linear var(--delay) infinite;
+}
+.snow i:not(:empty) { background: none; box-shadow: none; text-shadow: 0 0 4px rgba(190, 225, 255, 0.9); }
+@keyframes snowfall {
+  0% { transform: translate3d(0, -20px, 0) rotate(0deg); }
+  50% { transform: translate3d(var(--x), 50vh, 0) rotate(180deg); }
+  100% { transform: translate3d(0, 105vh, 0) rotate(360deg); }
+}
+/* A little settled snow along the bottom of the main menu. */
+body.festive[data-screen='home']::after {
+  content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 26px; pointer-events: none; z-index: 3;
+  background:
+    radial-gradient(ellipse 60px 18px at 10% 100%, #fff 98%, transparent) ,
+    radial-gradient(ellipse 90px 22px at 35% 100%, #f2f8ff 98%, transparent),
+    radial-gradient(ellipse 70px 16px at 62% 100%, #fff 98%, transparent),
+    radial-gradient(ellipse 100px 24px at 88% 100%, #eef6ff 98%, transparent);
+  opacity: 0.9; filter: drop-shadow(0 -2px 4px rgba(180, 215, 255, 0.4));
+}
+
+/* Santa hat on the logo, and fairy lights along the top bar. */
+body.festive .logo-mark::before {
+  content: ''; position: absolute; z-index: 2; left: -9px; top: -15px; width: 34px; height: 27px;
+  background: var(--svg-santa-hat) center / contain no-repeat; transform: rotate(-16deg);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+}
+body.festive .topbar::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -7px; height: 12px; pointer-events: none;
+  background:
+    radial-gradient(circle at 12px 8px, #ff5c5c 0 3.5px, transparent 4.5px) 0 0 / 96px 12px,
+    radial-gradient(circle at 36px 9px, #ffd43b 0 3.5px, transparent 4.5px) 0 0 / 96px 12px,
+    radial-gradient(circle at 60px 8px, #51cf66 0 3.5px, transparent 4.5px) 0 0 / 96px 12px,
+    radial-gradient(circle at 84px 9px, #4dabf7 0 3.5px, transparent 4.5px) 0 0 / 96px 12px,
+    radial-gradient(ellipse 14px 5px at 12px 0, transparent 4px, rgba(30, 30, 30, 0.7) 4.5px 5.5px, transparent 6px) 0 0 / 24px 12px;
+  filter: drop-shadow(0 0 3px rgba(255, 255, 200, 0.6));
+  animation: twinkle 1.6s steps(2) infinite;
+}
+@keyframes twinkle { 50% { filter: drop-shadow(0 0 6px rgba(255, 255, 200, 0.95)) brightness(1.25); } }
+@media (prefers-reduced-motion: reduce) {
+  .snow i { animation: none; top: calc(var(--o) * 90vh); }
+  body.festive .topbar::after { animation: none; }
+}
+
+/* Santa hat avatar ring (festive event). */
+.avatar.frame-santa { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #d62828, 0 0 14px rgba(214, 40, 40, 0.6); overflow: visible; }
+.avatar.frame-santa::after {
+  content: ''; position: absolute; left: -22%; top: -42%; width: 82%; height: 66%;
+  background: var(--svg-santa-hat) center / contain no-repeat; transform: rotate(-18deg);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+}
+
+/* Festive table: holly in the corners. */
+[data-table='festive'] {
+  --table-bg:
+    var(--svg-holly) left -6px top 64px / 110px no-repeat,
+    var(--svg-holly) right -6px bottom 6px / 110px no-repeat,
+    radial-gradient(circle, rgba(255, 255, 255, 0.55) 0 1.2px, transparent 1.8px) 0 0 / 37px 41px,
+    radial-gradient(circle, rgba(255, 255, 255, 0.35) 0 1px, transparent 1.5px) 13px 19px / 23px 29px,
+    var(--noise),
+    radial-gradient(ellipse at 50% 30%, #a3262b 0%, #741418 55%, #330608 100%);
+}
+
+/* Festive deck: snowy cards in red, green and gold; a Christmas tree wild; gift-wrapped backs; a bauble bomb. */
+[data-deck='festive'] {
+  --card-face:
+    var(--svg-flake) 8% 88% / 22% no-repeat,
+    var(--svg-flake) 92% 12% / 18% no-repeat,
+    linear-gradient(165deg, #ffffff 0%, #f3f8fd 60%, #e4eef8 100%);
+  --card-frame: rgba(214, 40, 40, 0.55);
+  --card-edge: #d4e2ef;
+  --card-ink: #7a1a1a;
+  --c-low: #c8102e; --c-mid: #1f7a3a; --c-high: #b7860b;
+  --num-font: 'Playfair Display', Georgia, serif;
+  --num-glow: none; --emblem-opacity: 0.16;
+  --wild-face:
+    var(--svg-tree) 50% 34% / 66% no-repeat,
+    radial-gradient(circle, rgba(255, 255, 255, 0.8) 0 1.2px, transparent 1.8px) 0 0 / 15px 17px,
+    radial-gradient(circle, rgba(255, 255, 255, 0.5) 0 1px, transparent 1.5px) 7px 9px / 11px 13px,
+    radial-gradient(ellipse at 50% 35%, #2b4d8f 0%, #172a55 70%, #0d1734 100%);
+  --back-face:
+    var(--svg-bow) 50% 46% / 62% no-repeat,
+    linear-gradient(90deg, transparent 0 44%, #f1c84b 44% 56%, transparent 56%),
+    linear-gradient(0deg, transparent 0 44%, #f1c84b 44% 56%, transparent 56%),
+    radial-gradient(circle, rgba(255, 255, 255, 0.35) 0 2px, transparent 2.5px) 0 0 / 14px 14px,
+    linear-gradient(160deg, #d62828, #9b1020);
+  --back-frame: #f1c84b; --back-ink: transparent;
+  --d-bomb-face:
+    radial-gradient(circle, rgba(255, 255, 255, 0.8) 0 1.2px, transparent 1.8px) 0 0 / 14px 16px,
+    radial-gradient(ellipse at 50% 42%, #2e8a4a, #123d22 80%);
+  --d-bomb-body: #d62828; --d-bomb-cap: #f1c84b; --d-bomb-stroke: #f1c84b; --d-bomb-shine: rgba(255, 255, 255, 0.55);
+  --d-bomb-fuse: #f1c84b; --d-bomb-spark: #fff4b0; --d-bomb-word: #fff; --d-bomb-word-stroke: #9b1020;
+}
+[data-deck='festive'] .card.wild .pip { opacity: 0; }
