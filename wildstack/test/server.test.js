@@ -227,8 +227,10 @@ test("what's new: changelog entries newer than the version you last saw", async 
   assert.strictEqual(latest[0].version, version, 'the changelog has an entry for this version');
   assert.ok(latest[0].items.length > 0);
   assert.deepStrictEqual(whatsNew(version), [], 'nothing new if you are up to date');
-  const since = whatsNew('2.15.0').map((e) => e.version);
-  assert.ok(since.includes('2.16.0') && !since.includes('2.15.0'));
+  // Entries after a given version: whatever the three latest releases are right now.
+  const recent = latest.map((e) => e.version);
+  const since = whatsNew(recent[2]).map((e) => e.version);
+  assert.deepStrictEqual(since, recent.slice(0, 2));
   assert.ok(whatsNew('not-a-version').length <= 3);
   await new Promise((r) => server.listen(0, r));
   try {

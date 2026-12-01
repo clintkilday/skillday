@@ -87,16 +87,16 @@ const OLD_PRICES = {
 
 // ---- XP and levels ----
 const XP = {
-  finish: 20, // for playing a round to the end
-  win: { human: 80, hard: 80, normal: 50, easy: 30 },
+  finish: 30, // for playing a round to the end
+  win: { human: 120, hard: 120, normal: 75, easy: 45 },
   secondPlace: 0.4, // fraction of the win award for 2nd (play-on mode)
-  tutorial: 50, // once, for finishing the tutorial game
+  tutorial: 75, // once, for finishing the tutorial game
 };
 const MAX_LEVEL = 99;
 
-/** Total XP needed to reach `level` (level 1 = 0, 2 = 100, 3 = 250, 4 = 450, 5 = 700 ...). */
+/** Total XP needed to reach `level` (level 1 = 0, 2 = 60, 3 = 150, 4 = 270, 5 = 420 ... 15 = 3570). */
 function xpForLevel(level) {
-  return level <= 1 ? 0 : 25 * (level - 1) * (level + 2);
+  return level <= 1 ? 0 : 15 * (level - 1) * (level + 2);
 }
 function levelFor(xp) {
   let l = 1;

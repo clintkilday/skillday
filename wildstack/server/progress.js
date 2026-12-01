@@ -92,9 +92,9 @@ function activeEvents(day = dayKey()) {
 // During the festive season every finished round earns a wrapped present. The tier is rolled when the
 // round ends; the XP is only added when the player unwraps it (or, if they never do, at their next round).
 const PRESENT_TIERS = [
-  { id: 'small', name: 'Small present', chance: 0.6, min: 15, max: 25 },
-  { id: 'medium', name: 'Big present', chance: 0.3, min: 40, max: 60 },
-  { id: 'golden', name: 'Golden present', chance: 0.1, min: 100, max: 150 },
+  { id: 'small', name: 'Small present', chance: 0.6, min: 20, max: 35 },
+  { id: 'medium', name: 'Big present', chance: 0.3, min: 60, max: 90 },
+  { id: 'golden', name: 'Golden present', chance: 0.1, min: 150, max: 220 },
 ];
 function rollPresent(rand = Math.random) {
   let r = rand();

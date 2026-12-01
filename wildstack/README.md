@@ -115,7 +115,7 @@ Days and weeks follow `GAME_TIMEZONE` in `.env` (default `Australia/Sydney`). Ro
 
 From 1 December to 6 January (game time zone), Wildstack dresses up: snow falls on the main menu (not during play) and settles along the bottom, the logo wears a Santa hat, and fairy lights twinkle along the top bar. Players can switch this off with **🎄 Festive decorations** in Settings, which only appears during the season; motion is reduced for players who ask their device for less motion. Finishing a round during the season unlocks four items for good: the **Festive deck** (Scandi Christmas picture cards: stars, reindeer, felt ornaments, gingerbread, Dala horses, gnomes and more, with a folk-pattern wild, a Nordic knit back and a bauble bomb), the **Festive table** (with holly), the **Santa hat** avatar ring and the **Snowfall ring**.
 
-**Presents:** during the festive season, signed-in players get a wrapped present after every round they finish (not the tutorial, and not rounds a computer player finished for them). Tap it to unwrap it for bonus XP. The server picks the tier at random when the round ends: a red **Small present** (60%, 15–25 XP), a green **Big present** (30%, 40–60 XP) or a glowing **Golden present** (10%, 100–150 XP). The XP is added when the present is opened. An unopened present waits on the home screen, and if it's still wrapped when the next round ends, its XP is added automatically so it's never lost.
+**Presents:** during the festive season, signed-in players get a wrapped present after every round they finish (not the tutorial, and not rounds a computer player finished for them). Tap it to unwrap it for bonus XP. The server picks the tier at random when the round ends: a red **Small present** (60%, 20–35 XP), a green **Big present** (30%, 60–90 XP) or a glowing **Golden present** (10%, 150–220 XP). The XP is added when the present is opened. An unopened present waits on the home screen, and if it's still wrapped when the next round ends, its XP is added automatically so it's never lost.
 
 ## Friends
 
@@ -133,13 +133,13 @@ There's nothing to buy. Signed-in players earn XP at the end of every round they
 
 | | XP |
 |---|---|
-| Finishing a round | 20 |
-| Winning against at least one person | +80 |
-| Winning against only computer players | +30 (Easy), +50 (Normal), +80 (Hard), based on the toughest opponent |
+| Finishing a round | 30 |
+| Winning against at least one person | +120 |
+| Winning against only computer players | +45 (Easy), +75 (Normal), +120 (Hard), based on the toughest opponent |
 | 2nd place (keep playing after a winner, 3+ players) | +40% of the win award |
-| Finishing the tutorial game (once) | +50 |
+| Finishing the tutorial game (once) | +75 |
 
-Levels need 100, 250, 450, 700, 1000… total XP (each level takes a little longer). Rounds where a computer player had to take over your seat earn no XP.
+Levels need 60, 150, 270, 420, 600… total XP (each level takes a little longer; level 15, where the last level unlocks are, is 3,570 XP, about 50 rounds). Rounds where a computer player had to take over your seat earn no XP.
 
 | Level | Unlocks |
 |---|---|

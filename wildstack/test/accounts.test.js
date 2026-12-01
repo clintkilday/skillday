@@ -74,12 +74,12 @@ test('avatar validation: free items for everyone, others only when unlocked', ()
 test('XP rules and levels', () => {
   const { xpFor, XP, levelFor, xpForLevel } = require('../server/shop');
   const human = { isBot: false };
-  assert.strictEqual(xpFor({ place: 1, opponents: [human] }), XP.finish + 80);
+  assert.strictEqual(xpFor({ place: 1, opponents: [human] }), XP.finish + 120);
   assert.strictEqual(xpFor({ place: null, opponents: [human] }), XP.finish);
-  assert.strictEqual(xpFor({ place: 1, opponents: [{ isBot: true, level: 'easy' }] }), XP.finish + 30);
-  assert.strictEqual(xpFor({ place: 1, opponents: [{ isBot: true, level: 'easy' }, { isBot: true, level: 'hard' }] }), XP.finish + 80);
-  assert.strictEqual(xpFor({ place: 2, opponents: [human, human] }), XP.finish + 32);
-  assert.deepStrictEqual([0, 99, 100, 249, 250, 700].map(levelFor), [1, 1, 2, 2, 3, 5]);
+  assert.strictEqual(xpFor({ place: 1, opponents: [{ isBot: true, level: 'easy' }] }), XP.finish + 45);
+  assert.strictEqual(xpFor({ place: 1, opponents: [{ isBot: true, level: 'easy' }, { isBot: true, level: 'hard' }] }), XP.finish + 120);
+  assert.strictEqual(xpFor({ place: 2, opponents: [human, human] }), XP.finish + 48);
+  assert.deepStrictEqual([0, 59, 60, 149, 150, 420, 3570].map(levelFor), [1, 1, 2, 2, 3, 5, 15]);
   for (let l = 2; l < 40; l++) assert.ok(xpForLevel(l) > xpForLevel(l - 1));
 });
 
@@ -217,8 +217,8 @@ test('HTTP API + WebSocket: sign up, profile, photo, avatar at the table, stats 
     a.send({ type: 'move', source: { type: 'stock' }, target: { type: 'build', index: 1 } });
     await a.next((m) => m.type === 'state' && m.room.status === 'finished');
     const reward = await a.next((m) => m.type === 'reward');
-    assert.strictEqual(reward.baseXp, 20 + 80, 'won against a human: finish + win XP');
-    assert.ok(reward.bonuses.some((b) => /First win of the day/.test(b.label) && b.xp === 80), 'first win of the day doubles the win XP');
+    assert.strictEqual(reward.baseXp, require('../server/shop').XP.finish + require('../server/shop').XP.win.human, 'won against a human: finish + win XP');
+    assert.ok(reward.bonuses.some((b) => /First win of the day/.test(b.label) && b.xp === require('../server/shop').XP.win.human), 'first win of the day doubles the win XP');
     assert.ok(reward.achievements.some((a) => a.id === 'first_win') && reward.achievements.some((a) => a.id === 'people'), 'achievements earned');
     assert.strictEqual(reward.profile.xp, reward.xp, 'all of it is saved');
     assert.ok(reward.profile.progress.daily.firstWinDone);
