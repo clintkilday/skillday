@@ -517,7 +517,9 @@ function handle(ws, msg) {
       if (!me) return err('You are not in a game.');
       if (!me.accountId || !store.getUser(me.accountId)) return err('Sign in to invite people.');
       const target = store.getUser(String(msg.userId || ''));
-      if (!target || !store.playedWith(me.accountId, target.id)) return err('You can only invite people you have played with.');
+      if (!target || !(store.playedWith(me.accountId, target.id) || store.areFriends(me.accountId, target.id))) {
+        return err('You can only invite your friends or people you have played with.');
+      }
       if (target.allowInvites === false) return err(`${target.username} isn't taking game invites. Send them the invite link instead.`);
       if (ctxRoom.members.some((m) => m.accountId === target.id && !m.left)) return err(`${target.username} is already at this table.`);
       const now = Date.now();
@@ -801,6 +803,11 @@ function presence() {
   return out;
 }
 
+/** Send a message to every open connection of a signed-in user (friend requests etc.). */
+function notifyUser(userId, msg) {
+  for (const c of wss.clients) if (c.userId === userId && c.readyState === WebSocket.OPEN) send(c, msg);
+}
+
 /** When a profile changes (avatar/name via the API), refresh it at any table that player sits at. */
 function onProfileChange(user) {
   for (const room of rooms.values()) {
@@ -960,7 +967,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (url.pathname.startsWith('/api/')) {
-    handleApi(req, res, store, { onProfileChange, onAccountDeleted, onlineInfo, presence }).catch((e) => {
+    handleApi(req, res, store, { onProfileChange, onAccountDeleted, onlineInfo, presence, notifyUser }).catch((e) => {
       console.error(e);
       if (!res.headersSent) res.writeHead(500);
       res.end();

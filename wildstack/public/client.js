@@ -69,6 +69,7 @@
         state = msg;
         if (msg.room && msg.room.serverNow) clockOffset = msg.room.serverNow - Date.now();
         render();
+        if (pendingGameInvite) setTimeout(flushPendingInvite, 1500);
         break;
       case 'error':
         toast(msg.error);
@@ -102,6 +103,12 @@
         break;
       case 'gameInvite':
         showGameInvite(msg);
+        break;
+      case 'friendUpdate':
+        toast(msg.text, 'info');
+        if (msg.request) sfx('chat');
+        api('/api/me').then((r) => setProfile(r.profile)).catch(() => {});
+        fetchRecent(true);
         break;
       case 'inviteSent':
         toast(`📨 Invite sent to ${msg.name}.`, 'info');
@@ -150,7 +157,7 @@
     lastRoundKey = null;
     showScreen('home');
     renderRejoin();
-    setTimeout(() => fetchRecent(), 0);
+    setTimeout(() => { fetchRecent(); flushPendingInvite(); }, 0);
     if (typeof maybeShowWhatsNew === 'function') setTimeout(maybeShowWhatsNew, 400);
   }
 
@@ -1239,6 +1246,11 @@
     $('homeAvatar').replaceChildren(avatarEl(a));
     $('signedInNote').classList.toggle('hidden', !profile);
     $('menuAdminLink').classList.toggle('hidden', !(profile && profile.isAdmin));
+    $('friendsBtn').classList.toggle('hidden', !profile);
+    const reqs = profile ? profile.friendRequests || 0 : 0;
+    $('friendsBadge').textContent = reqs;
+    $('friendsBadge').classList.toggle('hidden', !reqs);
+    $('menuBtn').classList.toggle('has-alert', !!reqs);
     // Runs after start-up finishes (the catalog these use is set up further down this file).
     setTimeout(() => { renderProgressBox(); renderAchievements(); fetchRecent(true); }, 0);
     if (profile) $('signedInNote').textContent = `Signed in as ${profile.username}. Your stats and XP are saved after each round.`;
@@ -1266,6 +1278,7 @@
       renderAchievements();
       $('lbToggle').checked = profile.showOnLeaderboard !== false;
       $('invitesToggle').checked = profile.allowInvites !== false;
+      $('friendReqToggle').checked = profile.allowFriendRequests !== false;
       $('adminLink').classList.toggle('hidden', !profile.isAdmin);
       if (document.activeElement !== $('profileFirst')) $('profileFirst').value = profile.firstName || '';
       $('showNameSelect').value = profile.showName === 'first' ? 'first' : 'username';
@@ -2216,16 +2229,20 @@
 
   // ---------- recent players & game invites ----------
   let recentPlayers = [];
+  let friendsData = { friends: [], incoming: [], outgoing: [] };
   const pendingInvites = [];
   let recentLoaded = 0;
   async function fetchRecent(force) {
     if (!profile) { recentPlayers = []; return renderRecent(); }
     if (!force && Date.now() - recentLoaded < 15_000) return renderRecent();
     try {
-      recentPlayers = (await api('/api/recent')).players || [];
+      const [r, f] = await Promise.all([api('/api/recent'), api('/api/friends')]);
+      recentPlayers = r.players || [];
+      friendsData = f;
       recentLoaded = Date.now();
-    } catch { /* keep the last list */ }
+    } catch { /* keep the last lists */ }
     renderRecent();
+    if (!$('friendsDlg').classList.contains('hidden')) renderFriends();
   }
   function ago(iso) {
     const mins = Math.round((Date.now() - new Date(iso)) / 60000);
@@ -2256,27 +2273,47 @@
       btn.onclick = openInvite;
     }
     li.append(avatarEl(p.avatar), who);
+    if (p.friend) who.firstChild.append(' ⭐');
+    else if (where !== 'friends' && !friendsData.outgoing.some((o) => o.id === p.id)) {
+      const add = el('button', 'btn small ghost add-friend', '➕');
+      add.title = `Add ${p.name} as a friend`;
+      add.setAttribute('aria-label', add.title);
+      add.onclick = () => sendFriendRequest(p.name);
+      li.appendChild(add);
+    }
     if (btn) li.appendChild(btn);
     return li;
   }
   function renderRecent() {
-    const sorted = [...recentPlayers].sort((a, b) => (b.online - a.online) || (new Date(b.lastPlayed) - new Date(a.lastPlayed)));
+    const friendIds = new Set(friendsData.friends.map((f) => f.id));
+    const friends = [...friendsData.friends].map((f) => ({ ...f, friend: true }))
+      .sort((a, b) => (b.online - a.online) || (b.inGame - a.inGame) || a.name.localeCompare(b.name));
+    const sorted = [...recentPlayers].filter((p) => !friendIds.has(p.id))
+      .sort((a, b) => (b.online - a.online) || (new Date(b.lastPlayed) - new Date(a.lastPlayed)));
     // Home: when you're not at a table.
     const home = $('recentHome');
-    const showHome = profile && !me.code && sorted.length;
+    const showHome = profile && !me.code && (sorted.length || friends.length);
     home.classList.toggle('hidden', !showHome);
     if (showHome) {
-      home.replaceChildren(el('h3', null, '👥 Recent players'), Object.assign(el('ul', 'recent-list'), {}));
-      sorted.slice(0, 6).forEach((p) => home.lastChild.appendChild(recentRow(p, 'home')));
+      home.innerHTML = '';
+      if (friends.length) {
+        const online = friends.filter((f) => f.online).length;
+        home.append(el('h3', null, `⭐ Friends · ${online} online`), el('ul', 'recent-list'));
+        friends.slice(0, 8).forEach((p) => home.lastChild.appendChild(recentRow(p, 'home')));
+      }
+      if (sorted.length) {
+        home.append(el('h3', null, '👥 Recent players'), el('ul', 'recent-list'));
+        sorted.slice(0, 6).forEach((p) => home.lastChild.appendChild(recentRow(p, 'home')));
+      }
     }
     // Waiting room / between rounds: invite people who aren't already here.
     const lobby = $('recentLobby');
     const here = new Set(state ? state.room.members.map((m) => m.name) : []);
-    const list = sorted.filter((p) => !here.has(p.name));
+    const list = [...friends, ...sorted].filter((p) => !here.has(p.name));
     const showLobby = profile && me.code && state && state.room.status !== 'playing' && list.length;
     lobby.classList.toggle('hidden', !showLobby);
     if (showLobby) {
-      lobby.replaceChildren(el('h3', null, '👥 Invite recent players'), el('ul', 'recent-list'));
+      lobby.replaceChildren(el('h3', null, '👥 Invite friends & recent players'), el('ul', 'recent-list'));
       list.slice(0, 8).forEach((p) => lobby.lastChild.appendChild(recentRow(p, 'lobby')));
     }
   }
@@ -2286,8 +2323,25 @@
   }, 20_000);
 
   let inviteFor = null;
+  let pendingGameInvite = null; // an invite that arrived mid-round, shown once the round ends
+  /** True while you're playing a round (not watching, not finished). */
+  function inRound() {
+    return !!(state && state.room && state.room.status === 'playing' && state.game && !state.game.over &&
+      state.game.players.some((p) => p.id === me.playerId && !p.place));
+  }
   function showGameInvite(msg) {
     if (me.code === msg.code) return; // already at that table
+    msg.at = msg.at || Date.now();
+    if (inRound() && !msg.force) {
+      // Don't interrupt the game: a small banner, and the full invite once the round ends.
+      pendingGameInvite = msg;
+      $('inviteBannerText').textContent = `📨 ${msg.from.name} invited you to play`;
+      $('inviteBanner').classList.remove('hidden');
+      sfx('chat');
+      return;
+    }
+    $('inviteBanner').classList.add('hidden');
+    pendingGameInvite = null;
     inviteFor = msg.code;
     $('gameInviteAvatar').replaceChildren(avatarEl(msg.from.avatar));
     $('gameInviteTitle').textContent = `${msg.from.name} invited you to play!`;
@@ -2300,6 +2354,15 @@
     if (navigator.vibrate) navigator.vibrate([60, 60, 60]);
   }
   $('gameInviteNo').onclick = () => { $('gameInviteDlg').classList.add('hidden'); inviteFor = null; };
+  $('inviteBannerView').onclick = () => { if (pendingGameInvite) showGameInvite({ ...pendingGameInvite, force: true }); };
+  $('inviteBannerClose').onclick = () => { $('inviteBanner').classList.add('hidden'); pendingGameInvite = null; };
+  /** After a round ends (or you leave it), show an invite that arrived mid-round (if it's under 10 minutes old). */
+  function flushPendingInvite() {
+    if (!pendingGameInvite || inRound()) return;
+    const msg = pendingGameInvite;
+    if (Date.now() - msg.at > 10 * 60_000) { pendingGameInvite = null; $('inviteBanner').classList.add('hidden'); return; }
+    showGameInvite({ ...msg, force: true });
+  }
   $('gameInviteYes').onclick = () => {
     $('gameInviteDlg').classList.add('hidden');
     const code = inviteFor;
@@ -2308,6 +2371,129 @@
     if (me.code) sendMsg({ type: 'leave' });
     sendMsg({ type: 'join', code, name: playerName(), token: store.get('ws-token-' + code), avatar: guestAvatar() });
   };
+  // ---------- friends ----------
+  let friendsTab = 'friends';
+  async function sendFriendRequest(username) {
+    try {
+      const r = await api('/api/friends/request', { username });
+      setProfile(r.profile);
+      toast(r.accepted ? `🤝 You and ${r.name} are now friends!` : `👋 Friend request sent to ${r.name}.`, 'info');
+      fetchRecent(true);
+    } catch (e) { toast(e.message); }
+  }
+  async function friendAction(path, body, msg) {
+    try {
+      const r = await api(path, body);
+      if (r.profile) setProfile(r.profile);
+      if (msg) toast(msg, 'info');
+      fetchRecent(true);
+    } catch (e) { toast(e.message); }
+  }
+  function openFriends(tab) {
+    if (!profile) { openAccount(); return toast('Sign in to add friends.', 'info'); }
+    friendsTab = tab || (profile.friendRequests ? 'requests' : 'friends');
+    renderFriends();
+    $('friendsDlg').classList.remove('hidden');
+    fetchRecent(true);
+  }
+  const closeFriends = () => $('friendsDlg').classList.add('hidden');
+  function renderFriends() {
+    document.querySelectorAll('[data-ftab]').forEach((t) => t.classList.toggle('active', t.dataset.ftab === friendsTab));
+    const n = friendsData.incoming.length;
+    $('friendsReqCount').textContent = n;
+    $('friendsReqCount').classList.toggle('hidden', !n);
+    const body = $('friendsBody');
+    body.innerHTML = '';
+    if (friendsTab === 'friends') {
+      if (!friendsData.friends.length) {
+        body.appendChild(el('p', 'muted', 'No friends yet. Add people by username, or tap ➕ next to someone in your Recent players.'));
+        return;
+      }
+      const ul = el('ul', 'recent-list');
+      const list = [...friendsData.friends].map((f) => ({ ...f, friend: true })).sort((a, b) => (b.online - a.online) || a.name.localeCompare(b.name));
+      for (const f of list) {
+        const li = el('li', 'recent-row');
+        const who = el('div', 'recent-who');
+        who.append(el('b', null, f.name + (f.badge ? ' ' + f.badge : '')), el('small', null, (f.online ? (f.inGame ? '🎮 In a game' : '🟢 Online') : '⚪ Offline') + ` · Lv ${f.level}`));
+        li.append(avatarEl(f.avatar), who);
+        if (f.online && f.invitable) {
+          const inv = el('button', 'btn small primary', 'Invite');
+          inv.onclick = () => {
+            closeFriends();
+            if (me.code) return sendMsg({ type: 'inviteUser', userId: f.id });
+            if (!requireName()) return;
+            pendingInvites.push(f.id);
+            sendMsg({ type: 'create', name: playerName(), avatar: guestAvatar() });
+          };
+          li.appendChild(inv);
+        }
+        const rm = el('button', 'btn small ghost', '✕');
+        rm.title = `Remove ${f.name} from your friends`;
+        rm.setAttribute('aria-label', rm.title);
+        rm.onclick = () => { if (confirm(`Remove ${f.name} from your friends?`)) friendAction('/api/friends/remove', { userId: f.id }, `${f.name} removed from your friends.`); };
+        li.appendChild(rm);
+        ul.appendChild(li);
+      }
+      body.appendChild(ul);
+    } else if (friendsTab === 'requests') {
+      if (!friendsData.incoming.length && !friendsData.outgoing.length) body.appendChild(el('p', 'muted', 'No friend requests right now.'));
+      if (friendsData.incoming.length) {
+        body.appendChild(el('h3', null, 'Waiting for you'));
+        const ul = el('ul', 'recent-list');
+        for (const r of friendsData.incoming) {
+          const li = el('li', 'recent-row');
+          const who = el('div', 'recent-who');
+          who.append(el('b', null, r.name), el('small', null, `Lv ${r.level} · wants to be friends`));
+          const yes = el('button', 'btn small primary', 'Accept');
+          yes.onclick = () => friendAction('/api/friends/respond', { userId: r.id, accept: true }, `🤝 You and ${r.name} are now friends!`);
+          const no = el('button', 'btn small', 'Decline');
+          no.onclick = () => friendAction('/api/friends/respond', { userId: r.id, accept: false });
+          li.append(avatarEl(r.avatar), who, no, yes);
+          ul.appendChild(li);
+        }
+        body.appendChild(ul);
+      }
+      if (friendsData.outgoing.length) {
+        body.appendChild(el('h3', null, 'Sent'));
+        const ul = el('ul', 'recent-list');
+        for (const r of friendsData.outgoing) {
+          const li = el('li', 'recent-row');
+          const who = el('div', 'recent-who');
+          who.append(el('b', null, r.name), el('small', null, 'Waiting for them to accept'));
+          const cancel = el('button', 'btn small ghost', 'Cancel');
+          cancel.onclick = () => friendAction('/api/friends/remove', { userId: r.id }, 'Request cancelled.');
+          li.append(avatarEl(r.avatar), who, cancel);
+          ul.appendChild(li);
+        }
+        body.appendChild(ul);
+      }
+    } else {
+      const form = el('form', 'friend-add');
+      const input = el('input');
+      input.placeholder = 'Their username';
+      input.maxLength = 20;
+      input.autocomplete = 'off';
+      input.setAttribute('aria-label', 'Username');
+      const go = el('button', 'btn primary', 'Send request');
+      go.type = 'submit';
+      form.append(input, go);
+      form.onsubmit = (e) => { e.preventDefault(); if (input.value.trim()) { sendFriendRequest(input.value.trim()); input.value = ''; } };
+      body.append(el('p', 'muted', "Add a friend by their Wildstack username (the name they sign in with). They'll get a request to accept."), form);
+      setTimeout(() => input.focus(), 50);
+    }
+  }
+  $('friendsBtn').onclick = () => openFriends();
+  $('friendsClose').onclick = closeFriends;
+  $('friendsDlg').addEventListener('click', (e) => e.target.id === 'friendsDlg' && closeFriends());
+  document.querySelectorAll('[data-ftab]').forEach((t) => { t.onclick = () => { friendsTab = t.dataset.ftab; renderFriends(); }; });
+  $('friendReqToggle').addEventListener('change', async (e) => {
+    try {
+      const { profile: p } = await api('/api/profile', { allowFriendRequests: e.target.checked });
+      setProfile(p);
+      toast(e.target.checked ? 'Other players can send you friend requests.' : "You won't get new friend requests. You can still send them.", 'info');
+    } catch (err) { e.target.checked = !e.target.checked; toast(err.message); }
+  });
+
   $('invitesToggle').addEventListener('change', async (e) => {
     try {
       const { profile: p } = await api('/api/profile', { allowInvites: e.target.checked });
@@ -2879,6 +3065,7 @@
   $('inviteClose').onclick = closeInvite;
   $('inviteDlg').addEventListener('click', (e) => e.target.id === 'inviteDlg' && closeInvite());
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('friendsDlg').classList.contains('hidden')) return closeFriends();
     if (e.key === 'Escape' && !$('whatsNewDlg').classList.contains('hidden')) return closeWhatsNew();
     if (e.key === 'Escape' && !$('inviteDlg').classList.contains('hidden')) return closeInvite();
     if (e.key === 'Escape' && !$('renameDlg').classList.contains('hidden')) return closeRename();

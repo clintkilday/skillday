@@ -157,6 +157,7 @@ async function handleApi(req, res, store, hooks = {}) {
         if (body.showName !== undefined) patch.showName = String(body.showName);
         if (body.showcase !== undefined) patch.showcase = body.showcase ? String(body.showcase) : null;
         if (body.allowInvites !== undefined) patch.allowInvites = !!body.allowInvites;
+        if (body.allowFriendRequests !== undefined) patch.allowFriendRequests = !!body.allowFriendRequests;
         if (body.avatar !== undefined) {
           const a = cleanAvatar(body.avatar, shop.ownedIds(user));
           if (!a) return json(res, 400, { error: 'That avatar is not valid (or not unlocked yet).' });
@@ -195,6 +196,40 @@ async function handleApi(req, res, store, hooks = {}) {
         hooks.onAccountDeleted?.(user.id);
         return json(res, 200, { ok: true });
       }
+      case 'GET /api/friends': {
+        // Your friends (online first in the UI), plus requests waiting for you and ones you've sent.
+        const presence = hooks.presence ? hooks.presence() : new Map();
+        const card = (u) => {
+          const p = presence.get(u.id);
+          return { id: u.id, name: u.username, avatar: u.avatar, badge: progress.badgeFor(u), level: shop.progress(u).level,
+            online: !!p, inGame: !!(p && p.playing), invitable: u.allowInvites !== false };
+        };
+        const friends = (user.friends || []).map((id) => store.getUser(id)).filter(Boolean).map(card);
+        const incoming = (user.friendRequestsIn || []).map((r) => store.getUser(r.from)).filter(Boolean)
+          .map((u) => ({ id: u.id, name: u.username, avatar: u.avatar, level: shop.progress(u).level }));
+        const outgoing = store.outgoingRequests(user.id).map((u) => ({ id: u.id, name: u.username, avatar: u.avatar }));
+        return json(res, 200, { friends, incoming, outgoing });
+      }
+      case 'POST /api/friends/request': {
+        if (rateLimited('friend:' + user.id, 20)) return json(res, 429, { error: 'Too many friend requests. Wait a minute and try again.' });
+        const { username } = await readJson(req);
+        const r = store.sendFriendRequest(user.id, username);
+        hooks.notifyUser?.(r.user.id, r.accepted
+          ? { type: 'friendUpdate', text: `🤝 You and ${user.username} are now friends!` }
+          : { type: 'friendUpdate', text: `👋 ${user.username} sent you a friend request.`, request: true });
+        return json(res, 200, { accepted: r.accepted, name: r.user.username, profile: profileOut(store.getUser(user.id)) });
+      }
+      case 'POST /api/friends/respond': {
+        const { userId, accept } = await readJson(req);
+        const r = store.respondFriend(user.id, String(userId || ''), !!accept);
+        if (r.accepted) hooks.notifyUser?.(String(userId), { type: 'friendUpdate', text: `🤝 ${user.username} accepted your friend request!` });
+        return json(res, 200, { accepted: r.accepted, profile: profileOut(store.getUser(user.id)) });
+      }
+      case 'POST /api/friends/remove': {
+        const { userId } = await readJson(req);
+        store.removeFriend(user.id, String(userId || ''));
+        return json(res, 200, { ok: true, profile: profileOut(store.getUser(user.id)) });
+      }
       case 'GET /api/recent': {
         // People you've finished a round with (signed-in players only), with who's online now.
         const presence = hooks.presence ? hooks.presence() : new Map();
@@ -205,7 +240,7 @@ async function handleApi(req, res, store, hooks = {}) {
           return {
             id: u.id, name: u.username, avatar: u.avatar, badge: progress.badgeFor(u), level: shop.progress(u).level,
             lastPlayed: r.at, rounds: r.rounds, online: !!p, inGame: !!(p && p.playing),
-            invitable: u.allowInvites !== false,
+            invitable: u.allowInvites !== false, friend: store.areFriends(user.id, u.id),
           };
         }).filter(Boolean);
         return json(res, 200, { players });

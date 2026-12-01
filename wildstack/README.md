@@ -110,9 +110,15 @@ Signed-in players also get:
 
 Days and weeks follow `GAME_TIMEZONE` in `.env` (default `Australia/Sydney`). Rounds a computer player had to finish for you don't count.
 
+## Friends
+
+Signed-in players can add friends from **👥 Friends** (in the top bar, or the ☰ menu on phones). Send a request by username, or tap **➕** next to someone in your Recent players. They get a live notification and a red badge, and can accept or decline under **Requests**. If you both ask each other, you become friends straight away. Friends appear at the top of the home screen (online first) and of the waiting room's invite list, and you can invite them to your table even if you've never played together. Remove a friend with **✕** on the Friends tab. Anyone can stop new requests with **Friend requests** in their profile. Up to 100 friends each.
+
+**Invites during a game:** if you're in the middle of a round, an invite shows as a small banner at the top instead of a pop-up, so play carries on. Tap **View** to see it, or **✕** to ignore it. If you leave it, the full invite pops up when the round ends (invites older than 10 minutes are dropped).
+
 ## Recent players and invites
 
-Signed-in players who finish a round together appear in each other's **👥 Recent players** list (on the home screen, and in the waiting room as **Invite recent players**). It shows who's online or in a game. Tap **Invite** and, if they're online, they get a pop-up to join your table with one tap (from the home screen this starts a new table for you first). If they're offline, **Send link** opens the usual invite options. You can only invite people you've finished a round with, at most 8 invites a minute, and anyone can turn invites off in their profile (**Game invites**). Guests aren't listed.
+Signed-in players who finish a round together appear in each other's **👥 Recent players** list (on the home screen, and in the waiting room as **Invite recent players**). It shows who's online or in a game. Tap **Invite** and, if they're online, they get a pop-up to join your table with one tap (from the home screen this starts a new table for you first). If they're offline, **Send link** opens the usual invite options. You can only invite friends or people you've finished a round with, at most 8 invites a minute, and anyone can turn invites off in their profile (**Game invites**). Guests aren't listed.
 
 ## Levels and unlocks
 

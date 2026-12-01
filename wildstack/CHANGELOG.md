@@ -2,6 +2,13 @@
 
 The version shows next to the Wildstack logo. Tap it to see what's new (and the exact build code). After an update, players see the new entries in a **What's new** popup. Each `- ` line under a `## x.y.z` heading becomes one bullet in that popup, so write them for players.
 
+## 2.17.0
+
+- 👥 **Friends.** Add friends by username, or tap ➕ next to someone in your Recent players. Accept or decline requests from the new Friends screen (a red badge shows when one's waiting).
+- ⭐ **See who's online.** Your friends show at the top of the home screen and the waiting room, online first, with a one-tap Invite. You can invite friends even if you've never played together.
+- 📨 **Invites no longer interrupt your game.** If someone invites you mid-round, a small banner appears at the top instead. Tap View to see it, or it pops up when the round ends.
+- 🔒 Don't want requests? Turn off **Friend requests** in your profile.
+
 ## 2.16.0
 - 👥 **Recent players:** the people you've played with now show on your home screen and in the waiting room, with who's online right now. Tap **Invite** and they get a pop-up to join your table straight away (or send them the link if they're offline).
 - Don't want invites? Switch off **Game invites** in your profile.

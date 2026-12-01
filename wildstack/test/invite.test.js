@@ -97,7 +97,7 @@ test('recent players: remembered after a round together; invite them back with a
 
   // Can't invite strangers; respects "no invites"; offline players need the link.
   a.send({ type: 'inviteUser', userId: users.cal.id });
-  assert.match((await a.next((m) => m.type === 'error')).error, /played with/);
+  assert.match((await a.next((m) => m.type === 'error')).error, /friends or people you have played with/);
   store.updateProfile(users.bob.id, { allowInvites: false });
   a.send({ type: 'inviteUser', userId: users.bob.id });
   assert.match((await a.next((m) => m.type === 'error')).error, /isn't taking game invites/);
@@ -108,4 +108,65 @@ test('recent players: remembered after a round together; invite them back with a
   assert.match((await a.next((m) => m.type === 'error')).error, /isn't online/);
   assert.strictEqual((await get('/api/recent', users.amy.token)).players[0].online, false);
   [a, c].forEach((x) => x.ws.close());
+});
+
+test('friends: request, auto-accept, decline, remove, and inviting a friend you have never played with', async () => {
+  const port = server.address().port;
+  const base = `http://localhost:${port}`;
+  const users = {};
+  for (const n of ['dee', 'eli', 'fay']) {
+    const u = store.register(n, 'secret123');
+    users[n] = { id: u.id, token: store.createSession(u.id) };
+  }
+  const call = async (p, t, body) => {
+    const r = await fetch(base + p, body
+      ? { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+      : { headers: { Authorization: 'Bearer ' + t } });
+    return { status: r.status, ...(await r.json()) };
+  };
+  const d = client(port); const e = client(port);
+  await Promise.all([d.open(), e.open()]);
+  for (const [x, n] of [[d, 'dee'], [e, 'eli']]) {
+    x.send({ type: 'auth', session: users[n].token });
+    await x.next((m) => m.type === 'auth' && m.ok);
+  }
+
+  // Dee asks Eli; Eli is told live and sees it waiting.
+  const sent = await call('/api/friends/request', users.dee.token, { username: 'ELI' });
+  assert.strictEqual(sent.accepted, false);
+  assert.match((await e.next((m) => m.type === 'friendUpdate')).text, /dee sent you a friend request/);
+  let fe = await call('/api/friends', users.eli.token);
+  assert.deepStrictEqual(fe.incoming.map((r) => r.name), ['dee']);
+  assert.strictEqual((await call('/api/me', users.eli.token)).profile.friendRequests, 1);
+  assert.deepStrictEqual((await call('/api/friends', users.dee.token)).outgoing.map((r) => r.name), ['eli']);
+  assert.match((await call('/api/friends/request', users.dee.token, { username: 'eli' })).error, /already sent/);
+
+  // Eli asking back accepts it.
+  const back = await call('/api/friends/request', users.eli.token, { username: 'dee' });
+  assert.strictEqual(back.accepted, true);
+  assert.ok(store.areFriends(users.dee.id, users.eli.id) && store.areFriends(users.eli.id, users.dee.id));
+  fe = await call('/api/friends', users.eli.token);
+  assert.deepStrictEqual(fe.friends.map((f) => [f.name, f.online]), [['dee', true]]);
+  assert.strictEqual(fe.incoming.length, 0);
+
+  // Friends can invite each other without having played together.
+  assert.ok(!store.playedWith(users.dee.id, users.eli.id));
+  d.send({ type: 'create', name: 'Dee' });
+  const jd = await d.next((m) => m.type === 'joined');
+  d.send({ type: 'inviteUser', userId: users.eli.id });
+  assert.strictEqual((await e.next((m) => m.type === 'gameInvite')).code, jd.code);
+
+  // Fay: declined, then blocked by the setting.
+  await call('/api/friends/request', users.fay.token, { username: 'dee' });
+  await call('/api/friends/respond', users.dee.token, { userId: users.fay.id, accept: false });
+  assert.ok(!store.areFriends(users.dee.id, users.fay.id));
+  assert.strictEqual((await call('/api/friends', users.dee.token)).incoming.length, 0);
+  await call('/api/profile', users.dee.token, { allowFriendRequests: false });
+  assert.match((await call('/api/friends/request', users.fay.token, { username: 'dee' })).error, /isn't taking friend requests/);
+  assert.match((await call('/api/friends/request', users.fay.token, { username: 'nobody' })).error, /No player has that username/);
+
+  // Removing works both ways.
+  await call('/api/friends/remove', users.eli.token, { userId: users.dee.id });
+  assert.ok(!store.areFriends(users.dee.id, users.eli.id) && !store.areFriends(users.eli.id, users.dee.id));
+  [d, e].forEach((x) => x.ws.close());
 });

@@ -160,7 +160,7 @@ class Store {
     return n;
   }
 
-  updateProfile(userId, { displayName, avatar, showOnLeaderboard, firstName, showName, showcase, allowInvites }) {
+  updateProfile(userId, { displayName, avatar, showOnLeaderboard, firstName, showName, showcase, allowInvites, allowFriendRequests }) {
     const user = this.getUser(userId);
     if (!user) throw new Error('No such user.');
     if (displayName !== undefined) user.displayName = displayName;
@@ -173,6 +173,7 @@ class Store {
     if (avatar !== undefined) user.avatar = avatar;
     if (showOnLeaderboard !== undefined) user.showOnLeaderboard = !!showOnLeaderboard;
     if (allowInvites !== undefined) user.allowInvites = !!allowInvites;
+    if (allowFriendRequests !== undefined) user.allowFriendRequests = !!allowFriendRequests;
     this.save();
     return user;
   }
@@ -355,6 +356,67 @@ class Store {
     return !!(u && (u.recent || []).some((r) => r.id === b));
   }
 
+  // ---------- friends ----------
+  areFriends(a, b) {
+    const u = this.getUser(a);
+    return !!(u && (u.friends || []).includes(b) && this.getUser(b));
+  }
+
+  /** Send a friend request by username. If they'd already asked you, you become friends. */
+  sendFriendRequest(fromId, username) {
+    const from = this.getUser(fromId);
+    const to = this.findByUsername(String(username || '').trim());
+    if (!from) throw new Error('Please sign in again.');
+    if (!to) throw new Error('No player has that username. Check the spelling.');
+    if (to.id === from.id) throw new Error("You can't add yourself.");
+    if (this.areFriends(from.id, to.id)) throw new Error(`You and ${to.username} are already friends.`);
+    if ((from.friends || []).length >= 100) throw new Error('You have 100 friends, which is the most you can have.');
+    // They already asked you: accept straight away.
+    if ((from.friendRequestsIn || []).some((r) => r.from === to.id)) return { user: to, ...this.respondFriend(from.id, to.id, true) };
+    if (to.allowFriendRequests === false) throw new Error(`${to.username} isn't taking friend requests.`);
+    to.friendRequestsIn ||= [];
+    if (to.friendRequestsIn.some((r) => r.from === from.id)) throw new Error(`You've already sent ${to.username} a request.`);
+    if (to.friendRequestsIn.length >= 50) throw new Error(`${to.username} has too many requests waiting. Try again later.`);
+    to.friendRequestsIn.push({ from: from.id, at: new Date().toISOString() });
+    this.save();
+    return { user: to, accepted: false };
+  }
+
+  /** Accept or decline a friend request from `fromId`. */
+  respondFriend(userId, fromId, accept) {
+    const u = this.getUser(userId);
+    const other = this.getUser(fromId);
+    if (!u) throw new Error('Please sign in again.');
+    const had = (u.friendRequestsIn || []).some((r) => r.from === fromId);
+    u.friendRequestsIn = (u.friendRequestsIn || []).filter((r) => r.from !== fromId);
+    if (other) other.friendRequestsIn = (other.friendRequestsIn || []).filter((r) => r.from !== userId);
+    if (accept) {
+      if (!had || !other) throw new Error('That friend request is no longer there.');
+      u.friends = [...new Set([...(u.friends || []), fromId])];
+      other.friends = [...new Set([...(other.friends || []), userId])];
+    }
+    this.save();
+    return { accepted: !!accept };
+  }
+
+  /** Remove a friend, or cancel a request you sent them. */
+  removeFriend(userId, otherId) {
+    const u = this.getUser(userId);
+    const other = this.getUser(otherId);
+    if (!u) throw new Error('Please sign in again.');
+    u.friends = (u.friends || []).filter((id) => id !== otherId);
+    if (other) {
+      other.friends = (other.friends || []).filter((id) => id !== userId);
+      other.friendRequestsIn = (other.friendRequestsIn || []).filter((r) => r.from !== userId);
+    }
+    this.save();
+  }
+
+  /** Outgoing requests: people who have a pending request from this user. */
+  outgoingRequests(userId) {
+    return Object.values(this.data.users).filter((o) => (o.friendRequestsIn || []).some((r) => r.from === userId));
+  }
+
   /** Mark the tutorial as finished; returns true the first time only. */
   completeTutorial(userId) {
     const user = this.getUser(userId);
@@ -401,6 +463,8 @@ function publicProfile(user) {
     progress: progress.progressFor(user),
     showOnLeaderboard: user.showOnLeaderboard !== false,
     allowInvites: user.allowInvites !== false,
+    allowFriendRequests: user.allowFriendRequests !== false,
+    friendRequests: (user.friendRequestsIn || []).length,
   };
 }
 

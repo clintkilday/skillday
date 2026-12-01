@@ -30,6 +30,7 @@
       <button id="pointsChip" class="btn small points-chip" title="Your level: see what you unlock next">⭐ <span id="pointsValue">Lv 1</span><span class="narrow-only"> · Unlocks</span></button>
       <button id="accountBtn" class="btn small account-btn" title="Your profile and avatar"><span id="accountAvatar"></span><span id="accountLabel">Sign in</span></button>
       <button id="styleBtn" class="btn small" title="Gameplay options, deck, table and music">⚙️ Settings</button>
+      <button id="friendsBtn" class="btn small friends-btn hidden" title="Friends">👥 <span class="narrow-only">Friends</span><span id="friendsBadge" class="count-badge hidden"></span></button>
       <a id="menuAdminLink" class="btn small menu-admin hidden" href="/admin">🛠 Admin dashboard</a>
     </div>
   </header>
@@ -322,6 +323,27 @@
     </div>
   </div>
 
+  <div id="inviteBanner" class="invite-banner hidden" role="status">
+    <span id="inviteBannerText"></span>
+    <button id="inviteBannerView" class="btn small primary">View</button>
+    <button id="inviteBannerClose" class="btn small ghost" aria-label="Dismiss">✕</button>
+  </div>
+
+  <div id="friendsDlg" class="overlay hidden">
+    <div class="panel friends" role="dialog" aria-labelledby="friendsTitle">
+      <div class="settings-head">
+        <h2 id="friendsTitle">👥 Friends</h2>
+        <button id="friendsClose" class="btn small">Done</button>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-ftab="friends">Friends</button>
+        <button class="tab" data-ftab="requests">Requests <span id="friendsReqCount" class="count-badge hidden"></span></button>
+        <button class="tab" data-ftab="add">Add</button>
+      </div>
+      <div id="friendsBody"></div>
+    </div>
+  </div>
+
   <div id="gameInviteDlg" class="overlay hidden">
     <div class="panel game-invite" role="alertdialog" aria-labelledby="gameInviteTitle">
       <div id="gameInviteAvatar" class="game-invite-avatar"></div>
@@ -402,6 +424,9 @@
         </label>
         <label class="field lb-toggle"><span>Game invites <small>Let people you've played with invite you to their table</small></span>
           <span class="switch"><input id="invitesToggle" type="checkbox" role="switch" aria-label="Allow game invites" /><span class="slider"></span></span>
+        </label>
+        <label class="field lb-toggle"><span>Friend requests <small>Let other players send you friend requests</small></span>
+          <span class="switch"><input id="friendReqToggle" type="checkbox" role="switch" aria-label="Allow friend requests" /><span class="slider"></span></span>
         </label>
         <a id="adminLink" class="btn hidden" href="/admin">🛠 Admin dashboard</a>
         <h3>Stats</h3>

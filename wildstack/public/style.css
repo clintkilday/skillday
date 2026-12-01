@@ -2154,9 +2154,10 @@ body.zoom-on .hand .card.selected { transform: rotate(0deg) translateY(-34px) ro
   #topActions #accountBtn { order: 1; }
   #topActions #styleBtn { order: 2; }
   #topActions #pointsChip { order: 3; }
-  #topActions .menu-admin:not(.hidden) { order: 4; display: inline-flex; align-items: center; }
-  #topActions #roomInfo { order: 5; border-top: 1px solid var(--glass-line); border-bottom: 0; padding-top: 8px; padding-bottom: 0; }
-  #topActions #soundBtn { order: 6; border-top: 0; }
+  #topActions #friendsBtn { order: 4; }
+  #topActions .menu-admin:not(.hidden) { order: 5; display: inline-flex; align-items: center; }
+  #topActions #roomInfo { order: 6; border-top: 1px solid var(--glass-line); border-bottom: 0; padding-top: 8px; padding-bottom: 0; }
+  #topActions #soundBtn { order: 7; border-top: 0; }
   #topActions #accountBtn { font-weight: 700; }
 }
 
@@ -2236,3 +2237,24 @@ body.zoom-on .hand .card.selected { transform: rotate(0deg) translateY(-34px) ro
 .game-invite-avatar .avatar { --size: 64px; }
 .game-invite-actions { justify-content: center; margin-top: 12px; }
 .game-invite-actions .btn { flex: 1; }
+
+/* ---------- friends ---------- */
+.friends-btn { position: relative; }
+.count-badge { display: inline-block; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: #e5484d; color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; vertical-align: middle; }
+.count-badge.hidden { display: none; }
+.panel.friends .tabs { display: flex; gap: 6px; margin: 8px 0 12px; }
+.panel.friends .tab { flex: 1; padding: 8px; border-radius: 10px; border: 1px solid var(--glass-line); background: rgba(0, 0, 0, 0.2); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.panel.friends .tab.active { background: rgba(255, 255, 255, 0.16); }
+#friendsBody { max-height: 55vh; overflow-y: auto; }
+#friendsBody h3 { margin: 12px 0 6px; font-size: 14px; }
+.friend-add { display: flex; gap: 8px; }
+.friend-add input { flex: 1; min-width: 0; }
+.friend-add .btn { width: auto; }
+.add-friend { padding: 4px 8px; }
+.invite-banner { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); padding: 8px 10px 8px 14px; border-radius: 14px; background: rgba(20, 24, 40, 0.94); border: 1px solid var(--glass-line); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); animation: bannerIn 0.3s ease-out; }
+.invite-banner.hidden { display: none; }
+.invite-banner span { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.invite-banner .btn { width: auto; flex: none; }
+@keyframes bannerIn { from { transform: translate(-50%, -120%); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+.menu-btn { position: relative; }
+.menu-btn.has-alert::after { content: ''; position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5); }
