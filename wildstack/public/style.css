@@ -2263,9 +2263,6 @@ body.zoom-on .hand .card.selected { transform: rotate(0deg) translateY(-34px) ro
 :root {
   --svg-santa-hat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80'%3E%3Cpath d='M12 60 C16 30 36 8 62 8 C80 8 92 20 92 36 C86 28 76 26 70 30 C72 42 76 50 84 58 Z' fill='%23d62828'/%3E%3Cpath d='M28 42 C36 28 48 18 62 16' stroke='%23ff7b7b' stroke-width='5' stroke-linecap='round' fill='none' opacity='.55'/%3E%3Ccircle cx='90' cy='42' r='9' fill='%23fff'/%3E%3Crect x='4' y='54' width='88' height='19' rx='9.5' fill='%23fff'/%3E%3Crect x='4' y='54' width='88' height='19' rx='9.5' fill='none' stroke='%23d9e6f2' stroke-width='2'/%3E%3C/svg%3E");
   --svg-holly: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 70'%3E%3Cpath d='M50 38 C40 22 22 18 6 24 C12 28 10 34 16 36 C12 42 18 46 22 44 C22 50 30 52 32 48 C36 52 44 48 50 38Z' fill='%23236b3a'/%3E%3Cpath d='M50 38 C60 22 78 18 94 24 C88 28 90 34 84 36 C88 42 82 46 78 44 C78 50 70 52 68 48 C64 52 56 48 50 38Z' fill='%232e8a4a'/%3E%3Cpath d='M50 38 C38 32 24 28 12 26 M50 38 C62 32 76 28 88 26' stroke='%23164a28' stroke-width='1.5' fill='none'/%3E%3Ccircle cx='44' cy='42' r='7' fill='%23d62828'/%3E%3Ccircle cx='56' cy='42' r='7' fill='%23c1121f'/%3E%3Ccircle cx='50' cy='51' r='7' fill='%23e03131'/%3E%3Ccircle cx='42' cy='40' r='2' fill='%23fff' opacity='.7'/%3E%3Ccircle cx='54' cy='40' r='2' fill='%23fff' opacity='.7'/%3E%3Ccircle cx='48' cy='49' r='2' fill='%23fff' opacity='.7'/%3E%3C/svg%3E");
-  --svg-tree: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 86'%3E%3Crect x='25' y='70' width='10' height='12' rx='2' fill='%237a4a22'/%3E%3Cpath d='M30 12 L50 40 H40 L56 60 H44 L58 74 H2 L16 60 H4 L20 40 H10Z' fill='%231f7a3a'/%3E%3Cpath d='M30 12 L50 40 H40 L56 60 H44 L58 74 H30Z' fill='%23176330'/%3E%3Cpath d='M14 44 Q30 52 46 42 M10 64 Q30 72 50 62' stroke='%23f1c84b' stroke-width='2' fill='none'/%3E%3Ccircle cx='22' cy='50' r='3' fill='%23e03131'/%3E%3Ccircle cx='38' cy='36' r='2.6' fill='%234dabf7'/%3E%3Ccircle cx='40' cy='56' r='3' fill='%23f1c84b'/%3E%3Ccircle cx='18' cy='68' r='3' fill='%234dabf7'/%3E%3Ccircle cx='32' cy='66' r='3' fill='%23e03131'/%3E%3Ccircle cx='46' cy='70' r='2.6' fill='%23fff'/%3E%3Cpath d='M30 2 l2.9 6 6.6 .9 -4.8 4.6 1.2 6.5 -5.9-3.1 -5.9 3.1 1.2-6.5 -4.8-4.6 6.6-.9z' fill='%23ffd43b'/%3E%3C/svg%3E");
-  --svg-bow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60'%3E%3Cpath d='M50 30 C36 6 10 4 12 22 C14 38 38 36 50 30Z' fill='%23f1c84b'/%3E%3Cpath d='M50 30 C64 6 90 4 88 22 C86 38 62 36 50 30Z' fill='%23f1c84b'/%3E%3Cpath d='M50 30 C38 18 22 14 18 22' stroke='%23c99a1e' stroke-width='3' fill='none'/%3E%3Cpath d='M50 30 C62 18 78 14 82 22' stroke='%23c99a1e' stroke-width='3' fill='none'/%3E%3Cpath d='M46 32 L34 56 L42 52 L46 58Z M54 32 L66 56 L58 52 L54 58Z' fill='%23e0b32e'/%3E%3Crect x='42' y='22' width='16' height='16' rx='5' fill='%23ffd75e' stroke='%23c99a1e' stroke-width='2'/%3E%3C/svg%3E");
-  --svg-flake: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg stroke='%23cfe3f5' stroke-width='1.6' stroke-linecap='round' fill='none'%3E%3Cpath d='M20 4v32M6 12l28 16M6 28l28-16M20 9l-3-3M20 9l3-3M20 31l-3 3M20 31l3 3'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 /* Snow on the main menu (only while the festive season is on and decorations are switched on). */
@@ -2336,34 +2333,43 @@ body.festive .topbar::after {
     radial-gradient(ellipse at 50% 30%, #a3262b 0%, #741418 55%, #330608 100%);
 }
 
-/* Festive deck: snowy cards in red, green and gold; a Christmas tree wild; gift-wrapped backs; a bauble bomb. */
+/* Festive deck: the Scandi Christmas picture cards (from the player's own sheet), with a bauble bomb to match. */
 [data-deck='festive'] {
-  --card-face:
-    var(--svg-flake) 8% 88% / 22% no-repeat,
-    var(--svg-flake) 92% 12% / 18% no-repeat,
-    linear-gradient(165deg, #ffffff 0%, #f3f8fd 60%, #e4eef8 100%);
-  --card-frame: rgba(214, 40, 40, 0.55);
-  --card-edge: #d4e2ef;
-  --card-ink: #7a1a1a;
-  --c-low: #c8102e; --c-mid: #1f7a3a; --c-high: #b7860b;
-  --num-font: 'Playfair Display', Georgia, serif;
-  --num-glow: none; --emblem-opacity: 0.16;
-  --wild-face:
-    var(--svg-tree) 50% 34% / 66% no-repeat,
-    radial-gradient(circle, rgba(255, 255, 255, 0.8) 0 1.2px, transparent 1.8px) 0 0 / 15px 17px,
-    radial-gradient(circle, rgba(255, 255, 255, 0.5) 0 1px, transparent 1.5px) 7px 9px / 11px 13px,
-    radial-gradient(ellipse at 50% 35%, #2b4d8f 0%, #172a55 70%, #0d1734 100%);
-  --back-face:
-    var(--svg-bow) 50% 46% / 62% no-repeat,
-    linear-gradient(90deg, transparent 0 44%, #f1c84b 44% 56%, transparent 56%),
-    linear-gradient(0deg, transparent 0 44%, #f1c84b 44% 56%, transparent 56%),
-    radial-gradient(circle, rgba(255, 255, 255, 0.35) 0 2px, transparent 2.5px) 0 0 / 14px 14px,
-    linear-gradient(160deg, #d62828, #9b1020);
-  --back-frame: #f1c84b; --back-ink: transparent;
+  --card-face: #f1ebdf; --card-frame: transparent; --card-edge: #ddd3c2; --card-ink: #8a3b2a;
+  --c-low: #b8463a; --c-mid: #3f6b4a; --c-high: #5f7f97;
+  --num-font: 'Playfair Display', Georgia, serif; --num-glow: none; --emblem-opacity: 0;
+  --wild-face: url('/decks/festive/wild.webp') center / cover no-repeat, #c9d6df; --back-face: url('/decks/festive/back.webp') center / cover no-repeat, #c0453a;
+  --back-frame: transparent; --back-ink: #f1ebdf;
+  --d-border-k: 0; --d-gloss: 0.25; --d-corner-sym: none; --d-wild-star: none; --d-wild-label: none;
+  --d-back-frame-display: none; --d-back-mark-size: 0; --d-as-bg: rgba(138, 59, 42, 0.88);
+  --d-img-1: url('/decks/festive/1.webp');
+  --d-img-2: url('/decks/festive/2.webp');
+  --d-img-3: url('/decks/festive/3.webp');
+  --d-img-4: url('/decks/festive/4.webp');
+  --d-img-5: url('/decks/festive/5.webp');
+  --d-img-6: url('/decks/festive/6.webp');
+  --d-img-7: url('/decks/festive/7.webp');
+  --d-img-8: url('/decks/festive/8.webp');
+  --d-img-9: url('/decks/festive/9.webp');
+  --d-img-10: url('/decks/festive/10.webp');
+  --d-img-11: url('/decks/festive/11.webp');
+  --d-img-12: url('/decks/festive/12.webp');
+  --d-img-w: url('/decks/festive/wild.webp');
+  --d-img-b: url('/decks/festive/back.webp');
   --d-bomb-face:
-    radial-gradient(circle, rgba(255, 255, 255, 0.8) 0 1.2px, transparent 1.8px) 0 0 / 14px 16px,
-    radial-gradient(ellipse at 50% 42%, #2e8a4a, #123d22 80%);
-  --d-bomb-body: #d62828; --d-bomb-cap: #f1c84b; --d-bomb-stroke: #f1c84b; --d-bomb-shine: rgba(255, 255, 255, 0.55);
-  --d-bomb-fuse: #f1c84b; --d-bomb-spark: #fff4b0; --d-bomb-word: #fff; --d-bomb-word-stroke: #9b1020;
+    radial-gradient(circle, rgba(255, 255, 255, 0.55) 0 1.2px, transparent 1.8px) 0 0 / 14px 16px,
+    linear-gradient(160deg, #46775a, #2f5640);
+  --d-bomb-body: #c0453a; --d-bomb-cap: #e9dcc3; --d-bomb-stroke: #f1ebdf; --d-bomb-shine: rgba(255, 255, 255, 0.5);
+  --d-bomb-fuse: #c9b48f; --d-bomb-spark: #fff4d6; --d-bomb-word: #f1ebdf; --d-bomb-word-stroke: #8a3b2a; --d-bomb-border: #fff;
 }
-[data-deck='festive'] .card.wild .pip { opacity: 0; }
+/* Cards 1-4 on the sheet only have a small number at the top, so add one in the bottom corner to match 5-12. */
+[data-deck='festive'] .card:is([data-v='1'], [data-v='2'], [data-v='3'], [data-v='4']) .face-img::after {
+  position: absolute; right: 7%; bottom: 3%;
+  font: 700 calc(var(--cw, 70px) * 0.26) / 1 'Playfair Display', Georgia, serif;
+  color: #f6efe2; -webkit-text-stroke: calc(var(--cw, 70px) * 0.012) #8a3b2a; paint-order: stroke fill;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+[data-deck='festive'] .card[data-v='1'] .face-img::after { content: '1'; }
+[data-deck='festive'] .card[data-v='2'] .face-img::after { content: '2'; }
+[data-deck='festive'] .card[data-v='3'] .face-img::after { content: '3'; }
+[data-deck='festive'] .card[data-v='4'] .face-img::after { content: '4'; }
