@@ -362,6 +362,7 @@
       c.setAttribute('aria-label', `Card ${value}`);
     }
     c.appendChild(el('span', 'face-img')); // picture decks: the card's artwork sits on top (see --d-img-*)
+    if (typeof value === 'number') c.appendChild(el('span', 'cb-mark', EMBLEM[group(value)])); // colour-blind mode: group shape
     if (opts.seed) applyWear(c, opts.seed);
     return c;
   }
@@ -1880,6 +1881,15 @@
     document.body.classList.toggle('zoom-on', e.target.checked);
   });
   document.body.classList.toggle('zoom-on', zoomOn());
+  // Colour-blind friendly shapes and large cards (both off unless chosen).
+  for (const [id, key, cls] of [['cbToggle', 'ws-cb', 'cb-on'], ['largeToggle', 'ws-large', 'large-cards']]) {
+    $(id).checked = store.get(key) === 'on';
+    document.body.classList.toggle(cls, $(id).checked);
+    $(id).addEventListener('change', (e) => {
+      store.set(key, e.target.checked ? 'on' : 'off');
+      document.body.classList.toggle(cls, e.target.checked);
+    });
+  }
   $('dragToggle').addEventListener('change', (e) => {
     store.set('ws-drag', e.target.checked ? 'on' : 'off');
     document.body.classList.toggle('drag-on', e.target.checked);

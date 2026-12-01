@@ -2,6 +2,11 @@
 
 The version shows next to the Wildstack logo. Tap it to see what's new (and the exact build code). After an update, players see the new entries in a **What's new** popup. Each `- ` line under a `## x.y.z` heading becomes one bullet in that popup, so write them for players.
 
+## 2.25.0
+
+- 🎨 **Colour-blind friendly cards.** Turn it on in Settings to show a shape on every card for its colour group (◆ 1–4, ● 5–8, ▲ 9–12), in every deck.
+- 🔎 **Large cards.** A new setting makes cards and numbers bigger and easier to read, especially on small phones.
+
 ## 2.24.0
 
 - 😀 **Quick reactions.** Tap the smiley above the chat button during a game to send a 👏, 😂, 😱, 🔥 and more. It floats up from your avatar on everyone's screen. Much quicker than typing mid-turn!

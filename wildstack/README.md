@@ -93,6 +93,8 @@ Open **⚙️ Settings** (in the header, or the ☰ menu on phones). Quick play 
 - **⚡ Quick play:** tapping a card that fits a build pile plays it straight away. Wilds still ask which pile when more than one would work, and cards that don't fit are simply picked up so you can discard them.
 - **✋ Drag and drop:** drag a card onto a glowing pile instead of tapping card then pile. Works with a mouse or a finger; tapping still works too.
 - **🔍 Zoom cards:** the selected card (and, with a mouse, the card you point at) gets bigger so it's easier to read.
+- **🎨 Colour-blind friendly** (off): every numbered card, in every deck including the picture decks, gets a high-contrast shape badge for its colour group (◆ 1–4, ● 5–8, ▲ 9–12), and numbers get a darker outline, so nothing depends on telling colours apart.
+- **🔎 Large cards** (off): bigger cards and numbers everywhere at the table, sized so a phone still fits the draw pile and all four build piles on one row.
 
 ## What's new popup
 

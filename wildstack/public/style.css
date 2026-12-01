@@ -2481,3 +2481,26 @@ body.festive .topbar::after {
   .reaction-float { animation: reactFade 2s ease forwards; }
   @keyframes reactFade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 }
+
+/* ---------- accessibility: colour-blind shapes and large cards ---------- */
+.card .cb-mark { display: none; }
+body.cb-on .card .cb-mark {
+  display: flex; align-items: center; justify-content: center; position: absolute; z-index: 6; pointer-events: none;
+  top: 5%; right: 6%; width: calc(var(--cw) * 0.3); height: calc(var(--cw) * 0.3); border-radius: 50%;
+  background: #fff; color: #111; box-shadow: 0 0 0 calc(var(--cw) * 0.02) rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.4);
+  font: 900 calc(var(--cw) * 0.19) / 1 system-ui, sans-serif;
+}
+body.cb-on .card.v-low .cb-mark { font-size: calc(var(--cw) * 0.2); }
+body.cb-on .card.v-high .cb-mark { padding-bottom: calc(var(--cw) * 0.02); }
+/* Stronger numbers in colour-blind mode, so they don't rely on colour contrast. */
+body.cb-on .card[class*='v-'] .pip { paint-order: stroke fill; -webkit-text-stroke: calc(var(--cw) * 0.025) rgba(0, 0, 0, 0.55); }
+body.large-cards { --cw: 88px; --ch: 125px; --radius: 12px; }
+body.large-cards .opp { --cw: 52px; --ch: 74px; --radius: 7px; }
+@media (max-width: 600px) {
+  body.large-cards { --cw: 62px; --ch: 88px; --radius: 9px; }
+  body.large-cards .opp { --cw: 48px; --ch: 68px; }
+  body.large-cards .hand .card { margin: 0 -6px; }
+  body.large-cards #buildPiles.row.gap, body.large-cards #myDiscards.row.gap { gap: 6px; }
+}
+/* Cards with a count badge in the top-right (stockpiles): put the shape in the other corner. */
+body.cb-on .card:has(> .badge) .cb-mark { right: auto; left: 6%; }
