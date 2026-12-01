@@ -13,6 +13,7 @@ const bot = require('./bot');
 const { rigTutorial } = require('./tutorial');
 const shop = require('./shop');
 const progress = require('./progress');
+const { createHealth } = require('./health');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -61,6 +62,7 @@ const NUDGE_LIMIT = Number(process.env.NUDGE_LIMIT ?? 3); // nudges before a tak
 const NUDGE_GRACE_MS = Number(process.env.NUDGE_GRACE_MS ?? 20_000); // time to respond after the last nudge
 const OFFLINE_GRACE_MS = Number(process.env.OFFLINE_GRACE_MS ?? 30_000); // offline on their turn this long -> takeover
 const store = new Store(process.env.DATA_DIR || path.join(__dirname, '..', 'data'));
+const health = createHealth(store);
 // Self-hosted Android app: drop a signed APK at DATA_DIR/downloads/wildstack.apk (see ANDROID.md).
 const DOWNLOAD_DIR = path.join(store.dir, 'downloads');
 const APK_PATH = path.join(DOWNLOAD_DIR, 'wildstack.apk');
@@ -992,8 +994,11 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (url.pathname.startsWith('/api/')) {
-    handleApi(req, res, store, { onProfileChange, onAccountDeleted, onlineInfo, presence, notifyUser }).catch((e) => {
-      console.error(e);
+    handleApi(req, res, store, {
+      onProfileChange, onAccountDeleted, onlineInfo, presence, notifyUser,
+      onError: health.recordError, health: health.status,
+    }).catch((e) => {
+      health.recordError('api', e);
       if (!res.headersSent) res.writeHead(500);
       res.end();
     });
@@ -1075,7 +1080,7 @@ wss.on('connection', (ws) => {
     try {
       handle(ws, msg || {});
     } catch (e) {
-      console.error(e);
+      health.recordError('game ' + String(msg && msg.type).slice(0, 20), e);
       send(ws, { type: 'error', error: 'Server error.' });
     }
   });
@@ -1117,8 +1122,9 @@ setInterval(() => {
 }, 30_000).unref();
 
 if (require.main === module) {
+  health.start();
   const HOST = process.env.HOST || '0.0.0.0';
   server.listen(PORT, HOST, () => console.log(`Wildstack v${VERSION.version}${VERSION.commit ? ' (' + VERSION.commit + ')' : ''} running at http://${HOST}:${PORT} (data: ${store.dir})`));
 }
 
-module.exports = { server, wss, rooms, store, broadcastRoom, gifs, whatsNew, cmpVersion };
+module.exports = { server, wss, rooms, store, broadcastRoom, gifs, whatsNew, cmpVersion, health };

@@ -27,6 +27,10 @@ services:
       # GIFs in chat (optional): a free GIPHY API key, and the strictest rating to allow (g, pg or pg-13).
       GIPHY_API_KEY: "${GIPHY_API_KEY:-}"
       GIF_RATING: "${GIF_RATING:-g}"
+      # Optional: post an alert here when the server hits an error (Discord/Slack webhook or ntfy.sh topic URL).
+      ALERT_WEBHOOK_URL: "${ALERT_WEBHOOK_URL:-}"
+      # How many daily copies of the account data to keep in /data/backups.
+      BACKUP_KEEP: "${BACKUP_KEEP:-14}"
       # Time zone for daily challenges, "first win of the day" and weekly leaderboards (IANA name).
       GAME_TIMEZONE: "${GAME_TIMEZONE:-Australia/Sydney}"
     volumes:

@@ -76,6 +76,8 @@ The container trusts the `X-Forwarded-For` header from the proxy (`TRUST_PROXY=1
 | `ADMIN_USERNAMES` | Accounts that can open the admin dashboard at `/admin`, e.g. `ADMIN_USERNAMES=clint` (comma-separated) |
 | `GIPHY_API_KEY` | Turns on the **GIF** button in chat. Get a free key: sign up at developers.giphy.com → Create an App → API → copy the key. Leave empty to hide GIFs. |
 | `GIF_RATING` | Strictest GIF rating allowed: `g` (default, family friendly), `pg` or `pg-13` |
+| `ALERT_WEBHOOK_URL` | Where to send alerts about server errors and restarts (Discord or Slack webhook, or an ntfy topic URL). See Backups, health checks and alerts below. |
+| `BACKUP_KEEP` | How many daily copies of the account data the game keeps in the data volume (default 14) |
 | `GAME_TIMEZONE` | When a new day (daily challenge, first win of the day) and a new week (weekly leaderboard, starting Monday) begin. An IANA time zone name, e.g. `Australia/Sydney` (the default), `Australia/Perth`, `Europe/London`. |
 
 After editing `.env`, run `sudo docker compose up -d` in that folder.
@@ -91,21 +93,30 @@ curl -fsSL https://raw.githubusercontent.com/clintkilday/skillday/main/wildstack
 
 **Check the update worked:** the version next to the Wildstack logo should match the newest entry in [CHANGELOG.md](CHANGELOG.md). Tap it to see the build code, which matches `git -C /opt/skillday log --oneline -1` on the VM. Or run `curl -s http://localhost:3000/version.json` on the VM.
 
-## 6. Backups
+## 6. Backups, health checks and alerts
 
-Accounts and avatar photos live in the Docker volume `wildstack_wildstack-data`. A Proxmox backup of the VM (vzdump) covers it. To make a separate copy:
+The installer sets all of this up (run `sudo wildstack-update` once to get it on an existing VM).
+
+**Backups.** Accounts and avatar photos live in the Docker volume `wildstack_wildstack-data`. There are three layers:
+- **Nightly copy on the VM:** at 3:17am `wildstack-backup` saves the whole data folder to `/var/backups/wildstack/` and keeps the newest 14. It also runs before every `wildstack-update`, labelled `pre-update`. Log: `/var/log/wildstack-backup.log`.
+- **Daily copy inside the game:** the server keeps a gzipped copy of the account file in `backups/` in the data volume (newest 14, or `BACKUP_KEEP`). The admin dashboard shows when the last one was made.
+- **Proxmox:** a backup of the VM (vzdump) covers everything, and protects against losing the VM's disk, which the other two don't.
 
 ```bash
-cd /opt/skillday/wildstack
-# back up
-sudo docker run --rm -v wildstack_wildstack-data:/data -v "$PWD":/backup alpine \
-  tar czf /backup/wildstack-data-$(date +%F).tar.gz -C /data .
-# restore (stop the game first)
-sudo docker compose stop
-sudo docker run --rm -v wildstack_wildstack-data:/data -v "$PWD":/backup alpine \
-  sh -c 'rm -rf /data/* && tar xzf /backup/wildstack-data-YYYY-MM-DD.tar.gz -C /data'
-sudo docker compose start
+sudo wildstack-backup                 # make a backup now
+sudo wildstack-restore                # list backups
+sudo wildstack-restore /var/backups/wildstack/wildstack-2026-12-01_0317.tar.gz
 ```
+A restore asks you to type `yes`, saves the current data first (labelled `before-restore`), then restarts the game.
+
+**Health check.** Every 5 minutes `wildstack-watchdog` checks the game is answering. After two failed checks in a row it restarts the game. It stays quiet while an update is running.
+
+**Alerts (optional).** Add `ALERT_WEBHOOK_URL` to `.env` and run `sudo docker compose up -d`. You'll get a message when the server hits an error (at most one every 10 minutes), and when the watchdog has to restart it (and again when it's back). It accepts:
+- a **Discord** channel webhook (Channel settings → Integrations → Webhooks → New → Copy URL),
+- a **Slack** incoming webhook, or
+- an **ntfy** topic such as `https://ntfy.sh/wildstack-<something-random>`, for free phone notifications through the ntfy app.
+
+The admin dashboard's **🩺 Server health** panel shows uptime, the last backup, and errors from the last 24 hours.
 
 ## Useful commands
 

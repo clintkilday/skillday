@@ -43,7 +43,12 @@
     .toolbar input { width: 220px; margin: 0; padding: 7px 10px; }
     .msg { padding: 24px; text-align: center; }
     .muted-cell { color: var(--muted); }
-  </style>
+      #health p { margin: 6px 0; }
+    #health .warn { color: #ffb347; }
+    #health .errors { list-style: none; padding: 0; margin: 8px 0 0; }
+    #health .errors li { padding: 8px 10px; margin-bottom: 6px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+    #health pre { margin: 4px 0 0; white-space: pre-wrap; word-break: break-word; font-size: 0.8rem; opacity: 0.85; }
+</style>
 </head>
 <body data-deck="classic" data-table="emerald">
   <main class="admin">
@@ -70,6 +75,11 @@
         </h2>
         <div class="tbl-wrap"><table id="users"><thead></thead><tbody></tbody></table></div>
         <p class="muted small-print">Guests aren't saved, so only players with an account appear here. "Last seen" updates when someone signs in or plays.</p>
+      </section>
+
+      <section class="panel">
+        <h2>🩺 Server health</h2>
+        <div id="health"></div>
       </section>
 
       <section class="panel">
@@ -228,6 +238,34 @@
       }
     }
 
+    function renderHealth() {
+      const box = $('health');
+      box.innerHTML = '';
+      const h = data.health;
+      if (!h) { box.appendChild(el('p', 'muted', 'Not available.')); return; }
+      const up = h.uptimeSeconds;
+      const upText = up > 86400 ? `${Math.floor(up / 86400)} days` : up > 3600 ? `${Math.floor(up / 3600)} hours` : `${Math.max(1, Math.floor(up / 60))} minutes`;
+      const b = h.backups;
+      const stale = !b.lastAt || Date.now() - Date.parse(b.lastAt) > 36 * 3600e3;
+      box.append(
+        el('p', null, `Running for ${upText}.`),
+        el('p', stale ? 'warn' : null, b.lastAt
+          ? `${stale ? '⚠️' : '✅'} Last data backup: ${new Date(b.lastAt).toLocaleString()} (${b.count} kept, newest ${b.keep}; in ${b.folder}).`
+          : '⚠️ No data backup yet.'),
+        el('p', h.errors24h ? 'warn' : null, h.errors24h ? `⚠️ ${h.errors24h} server error${h.errors24h === 1 ? '' : 's'} in the last 24 hours.` : '✅ No server errors in the last 24 hours.'),
+        el('p', 'muted', h.alerts ? '🔔 Error alerts are switched on.' : '🔕 Error alerts are off. Set ALERT_WEBHOOK_URL in .env to get them (Discord, Slack or ntfy).'),
+      );
+      if (h.recentErrors.length) {
+        const ul = el('ul', 'errors');
+        for (const e of h.recentErrors) {
+          const li = el('li');
+          li.append(el('small', null, `${new Date(e.at).toLocaleString()} · ${e.where}`), el('pre', null, e.message));
+          ul.appendChild(li);
+        }
+        box.appendChild(ul);
+      }
+    }
+
     function renderCards() {
       const o = data.online || {};
       const items = [
@@ -252,7 +290,7 @@
       }
       $('gate').classList.add('hidden');
       $('dash').classList.remove('hidden');
-      renderCards(); renderOnline(); renderUsers(); renderReports();
+      renderCards(); renderOnline(); renderUsers(); renderReports(); renderHealth();
       $('updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
     }
 

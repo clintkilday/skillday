@@ -86,7 +86,8 @@ function readJson(req) {
     req.on('end', () => {
       if (!chunks.length) return resolve({});
       try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+        const v = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        resolve(v && typeof v === 'object' ? v : {}); // e.g. a body of `null` is treated as empty
       } catch {
         reject(Object.assign(new Error('Bad JSON.'), { status: 400 }));
       }
@@ -287,6 +288,7 @@ async function handleApi(req, res, store, hooks = {}) {
           users,
           online: hooks.onlineInfo ? hooks.onlineInfo() : null,
           reports: store.readReports(),
+          health: hooks.health ? hooks.health() : null,
           totals: {
             accounts: users.length,
             roundsPlayed: users.reduce((n, u) => n + (u.stats?.gamesPlayed || 0), 0),
@@ -316,6 +318,11 @@ async function handleApi(req, res, store, hooks = {}) {
         return json(res, 404, { error: 'Not found.' });
     }
   } catch (e) {
+    // Bugs (not the friendly errors we throw on purpose) are logged and reported as server errors.
+    if (e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError || (e instanceof SyntaxError && !e.status)) {
+      hooks.onError?.('api ' + route, e);
+      return json(res, 500, { error: 'Something went wrong on our side. Please try again.' });
+    }
     const status = e.status || 400;
     return json(res, status, { error: e.message || 'Something went wrong.' });
   }
