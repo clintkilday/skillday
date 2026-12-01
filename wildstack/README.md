@@ -119,6 +119,12 @@ From 1 December to 6 January (game time zone), Wildstack dresses up: snow falls 
 
 **Presents:** during the festive season, signed-in players get a wrapped present after every round they finish (not the tutorial, and not rounds a computer player finished for them). Tap it to unwrap it for bonus XP. The server picks the tier at random when the round ends: a red **Small present** (60%, 20–35 XP), a green **Big present** (30%, 60–90 XP) or a glowing **Golden present** (10%, 150–220 XP). The XP is added when the present is opened. An unopened present waits on the home screen, and if it's still wrapped when the next round ends, its XP is added automatically so it's never lost.
 
+## Safety: name filter and blocking
+
+**Names.** Usernames, first names and the names people use at a table (guests included) are checked against a list of offensive words. The check sees through common disguises (`sh1t`, `F.U.C.K`, `biiitch`), but short words only count on their own so ordinary names like Scunthorpe, Dickens or Cassandra are fine. Add extra words with `BLOCKED_NAME_WORDS` in `.env` (comma-separated).
+
+**Blocking.** Signed-in players can block another signed-in player from the chat message menu (⋯ → ⛔ Block) or the Friends screen (⛔). Blocking ends any friendship and pending requests, and from then on, in both directions: no chat messages or reactions are delivered, game invites and friend requests are refused (the other person just sees "isn't taking invites/requests"), they disappear from Recent players, and Find a game never seats them at the same table. Blocked players are listed in the profile with **Unblock**. Guests can't be blocked, but anyone can mute them in chat.
+
 ## Quick match
 
 **🌍 Find a game** on the home screen seats you at a public table that's waiting for players (the fullest one first), or opens a new public table if there isn't one. The button shows how many people are waiting. Public tables start by themselves 30 seconds after a second person sits down, so strangers aren't stuck waiting for someone to press Start; the host can start sooner, or add computer players and start straight away. Hosts can make any table public or private with the **🌍 Public table** switch in the waiting room. Games in progress aren't joined by Find a game. Chat is still for signed-in players only.

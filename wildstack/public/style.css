@@ -2530,3 +2530,5 @@ body.cb-on .card:has(> .badge) .cb-mark { right: auto; left: 6%; }
   background: rgba(77, 150, 255, 0.14); border: 1px solid rgba(77, 150, 255, 0.45); }
 .public-bar.hidden { display: none; }
 .public-bar span { color: var(--muted); }
+
+#blockedList .grow { flex: 1; }

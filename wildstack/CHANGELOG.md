@@ -2,6 +2,11 @@
 
 The version shows next to the Wildstack logo. Tap it to see what's new (and the exact build code). After an update, players see the new entries in a **What's new** popup. Each `- ` line under a `## x.y.z` heading becomes one bullet in that popup, so write them for players.
 
+## 2.28.0
+
+- ⛔ **Block players.** Block someone from the chat menu or your Friends list: they can't message, react to, invite or friend you, and you won't be matched with them. Manage blocked players in your profile.
+- 🧼 Offensive names are no longer allowed for usernames or at the table.
+
 ## 2.27.0
 
 - 🌍 **Find a game.** No friends online? Tap Find a game to join a table with other players looking for a game, or open one for them to find. Public tables start by themselves 30 seconds after a second player joins.

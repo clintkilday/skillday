@@ -1,4 +1,5 @@
 'use strict';
+const { isOffensiveName, NAME_MESSAGE } = require('./names');
 // Tiny persistent store for player accounts: a JSON file plus an avatars folder.
 // Only stores a username, a salted scrypt password hash, a display name, an avatar
 // and game stats. No email or other personal data.
@@ -86,6 +87,8 @@ class Store {
     if (!USERNAME_RE.test(username)) {
       throw new Error('Usernames are 3–20 characters: letters, numbers, - and _.');
     }
+    if (isOffensiveName(username)) throw new Error("That username isn't allowed. Please choose a different one.");
+    if (firstName && isOffensiveName(firstName)) throw new Error(NAME_MESSAGE);
     if (password.length < MIN_PASSWORD) throw new Error(`Passwords need at least ${MIN_PASSWORD} characters.`);
     if (password.length > MAX_PASSWORD) throw new Error('That password is too long.');
     if (this.findByUsername(username)) throw new Error('That username is taken.');
@@ -163,6 +166,8 @@ class Store {
   updateProfile(userId, { displayName, avatar, showOnLeaderboard, firstName, showName, showcase, allowInvites, allowFriendRequests, allowSpectate, pushPrefs }) {
     const user = this.getUser(userId);
     if (!user) throw new Error('No such user.');
+    if (displayName !== undefined && displayName && isOffensiveName(displayName)) throw new Error(NAME_MESSAGE);
+    if (firstName !== undefined && firstName && isOffensiveName(firstName)) throw new Error(NAME_MESSAGE);
     if (displayName !== undefined) user.displayName = displayName;
     if (firstName !== undefined) user.firstName = Store.cleanFirstName(firstName);
     if (showName !== undefined) user.showName = showName === 'first' ? 'first' : 'username';
@@ -362,6 +367,36 @@ class Store {
   }
 
   // ---------- friends ----------
+  /** Block a player: they can't invite you, friend you, chat to you or be matched with you. Ends any friendship. */
+  block(userId, otherId) {
+    const u = this.getUser(userId);
+    const other = this.getUser(otherId);
+    if (!u || !other) throw new Error('That player no longer exists.');
+    if (u.id === other.id) throw new Error("You can't block yourself.");
+    u.blocked = [...new Set([...(u.blocked || []), other.id])].slice(-200);
+    u.friends = (u.friends || []).filter((id) => id !== other.id);
+    other.friends = (other.friends || []).filter((id) => id !== u.id);
+    u.friendRequestsIn = (u.friendRequestsIn || []).filter((r) => r.from !== other.id);
+    other.friendRequestsIn = (other.friendRequestsIn || []).filter((r) => r.from !== u.id);
+    this.save();
+    return other;
+  }
+
+  unblock(userId, otherId) {
+    const u = this.getUser(userId);
+    if (!u) throw new Error('Please sign in again.');
+    u.blocked = (u.blocked || []).filter((id) => id !== otherId);
+    this.save();
+  }
+
+  /** True if either player has blocked the other. */
+  blockedEither(a, b) {
+    if (!a || !b) return false;
+    const ua = this.getUser(a);
+    const ub = this.getUser(b);
+    return !!((ua && (ua.blocked || []).includes(b)) || (ub && (ub.blocked || []).includes(a)));
+  }
+
   areFriends(a, b) {
     const u = this.getUser(a);
     return !!(u && (u.friends || []).includes(b) && this.getUser(b));
@@ -377,8 +412,8 @@ class Store {
     if (this.areFriends(from.id, to.id)) throw new Error(`You and ${to.username} are already friends.`);
     if ((from.friends || []).length >= 100) throw new Error('You have 100 friends, which is the most you can have.');
     // They already asked you: accept straight away.
-    if ((from.friendRequestsIn || []).some((r) => r.from === to.id)) return { user: to, ...this.respondFriend(from.id, to.id, true) };
-    if (to.allowFriendRequests === false) throw new Error(`${to.username} isn't taking friend requests.`);
+    if ((from.friendRequestsIn || []).some((r) => r.from === to.id) && !this.blockedEither(from.id, to.id)) return { user: to, ...this.respondFriend(from.id, to.id, true) };
+    if (to.allowFriendRequests === false || this.blockedEither(from.id, to.id)) throw new Error(`${to.username} isn't taking friend requests.`);
     to.friendRequestsIn ||= [];
     if (to.friendRequestsIn.some((r) => r.from === from.id)) throw new Error(`You've already sent ${to.username} a request.`);
     if (to.friendRequestsIn.length >= 50) throw new Error(`${to.username} has too many requests waiting. Try again later.`);

@@ -79,6 +79,7 @@ The container trusts the `X-Forwarded-For` header from the proxy (`TRUST_PROXY=1
 | `PUSH_SUBJECT` | Contact address that push notification services see, e.g. `mailto:you@example.com`. Defaults to `CONTACT_EMAIL`, then to the site's own `https://` address. |
 | `ALERT_WEBHOOK_URL` | Where to send alerts about server errors and restarts (Discord or Slack webhook, or an ntfy topic URL). See Backups, health checks and alerts below. |
 | `BACKUP_KEEP` | How many daily copies of the account data the game keeps in the data volume (default 14) |
+| `BLOCKED_NAME_WORDS` | Extra words to refuse in player names, comma-separated (on top of the built-in list) |
 | `GAME_TIMEZONE` | When a new day (daily challenge, first win of the day) and a new week (weekly leaderboard, starting Monday) begin. An IANA time zone name, e.g. `Australia/Sydney` (the default), `Australia/Perth`, `Europe/London`. |
 
 After editing `.env`, run `sudo docker compose up -d` in that folder.

@@ -279,12 +279,27 @@ async function handleApi(req, res, store, hooks = {}) {
           .catch(() => 0);
         return json(res, 200, { sent: n });
       }
+      // ---------- blocking ----------
+      case 'GET /api/blocked': {
+        const players = (user.blocked || []).map((id) => store.getUser(id)).filter(Boolean).map((u) => ({ id: u.id, name: u.username, avatar: u.avatar }));
+        return json(res, 200, { players });
+      }
+      case 'POST /api/block': {
+        const { userId } = await readJson(req);
+        const other = store.block(user.id, String(userId || ''));
+        return json(res, 200, { ok: true, name: other.username, profile: profileOut(store.getUser(user.id)) });
+      }
+      case 'POST /api/unblock': {
+        const { userId } = await readJson(req);
+        store.unblock(user.id, String(userId || ''));
+        return json(res, 200, { ok: true, profile: profileOut(store.getUser(user.id)) });
+      }
       case 'GET /api/recent': {
         // People you've finished a round with (signed-in players only), with who's online now.
         const presence = hooks.presence ? hooks.presence() : new Map();
         const players = (user.recent || []).map((r) => {
           const u = store.getUser(r.id);
-          if (!u) return null;
+          if (!u || store.blockedEither(user.id, u.id)) return null;
           const p = presence.get(u.id);
           return {
             id: u.id, name: u.username, avatar: u.avatar, badge: progress.badgeFor(u), level: shop.progress(u).level,

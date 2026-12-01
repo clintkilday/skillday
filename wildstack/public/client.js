@@ -102,6 +102,11 @@
       case 'reaction':
         showReaction(msg);
         break;
+      case 'blocked':
+        muteMember(msg.memberId, msg.name);
+        toast(`⛔ You blocked ${msg.name}.`, 'info');
+        fetchRecent(true);
+        break;
       case 'nudged':
         onNudged(msg);
         break;
@@ -1307,7 +1312,7 @@
     $('friendsBadge').classList.toggle('hidden', !reqs);
     $('menuBtn').classList.toggle('has-alert', !!reqs);
     // Runs after start-up finishes (the catalog these use is set up further down this file).
-    setTimeout(() => { renderProgressBox(); renderAchievements(); fetchRecent(true); renderPushPrompt(); renderPush(); }, 0);
+    setTimeout(() => { renderProgressBox(); renderAchievements(); fetchRecent(true); renderPushPrompt(); renderPush(); renderBlocked(); }, 0);
     if (profile) $('signedInNote').textContent = `Signed in as ${profile.username}. Your stats and XP are saved after each round.`;
     if (typeof renderPoints === 'function') renderPoints();
   }
@@ -2079,6 +2084,16 @@
             menu.remove();
           };
           menu.append(mute, report);
+          const sender = state && state.room.members.find((x) => x.id === m.from);
+          if (profile && sender && sender.registered) {
+            const block = el('button', null, `⛔ Block ${m.name}`);
+            block.onclick = () => {
+              if (!confirm(`Block ${m.name}? You won't see their messages or reactions, they can't invite you, friend you or be matched with you, and any friendship ends. You can unblock them in your profile.`)) return;
+              sendMsg({ type: 'block', memberId: m.from });
+              menu.remove();
+            };
+            menu.append(block);
+          }
           bubble.appendChild(menu);
         };
         bubble.appendChild(more);
@@ -2760,6 +2775,33 @@
     if (me.code) sendMsg({ type: 'leave' });
     sendMsg({ type: 'join', code, name: playerName(), token: store.get('ws-token-' + code), avatar: guestAvatar() });
   };
+  // ---------- blocking ----------
+  async function blockUser(userId, name) {
+    try {
+      const r = await api('/api/block', { userId });
+      setProfile(r.profile);
+      toast(`⛔ You blocked ${name}.`, 'info');
+      fetchRecent(true);
+      renderBlocked();
+    } catch (e) { toast(e.message); }
+  }
+  async function renderBlocked() {
+    const box = $('blockedList');
+    if (!box || !profile) return;
+    let players = [];
+    try { players = (await api('/api/blocked')).players; } catch { return; }
+    $('blockedBox').classList.toggle('hidden', !players.length);
+    box.replaceChildren(...players.map((p) => {
+      const li = el('li', 'recent-row');
+      const un = el('button', 'btn small', 'Unblock');
+      un.onclick = async () => {
+        try { setProfile((await api('/api/unblock', { userId: p.id })).profile); toast(`${p.name} is unblocked.`, 'info'); renderBlocked(); fetchRecent(true); } catch (e) { toast(e.message); }
+      };
+      li.append(avatarEl(p.avatar), el('b', 'grow', p.name), un);
+      return li;
+    }));
+  }
+
   // ---------- friends ----------
   let friendsTab = 'friends';
   async function sendFriendRequest(username) {
@@ -2821,6 +2863,11 @@
           };
           li.appendChild(inv);
         }
+        const bl = el('button', 'btn small ghost', '⛔');
+        bl.title = `Block ${f.name}`;
+        bl.setAttribute('aria-label', bl.title);
+        bl.onclick = () => { if (confirm(`Block ${f.name}? This also removes them from your friends. You can unblock them in your profile.`)) blockUser(f.id, f.name); };
+        li.appendChild(bl);
         const rm = el('button', 'btn small ghost', '✕');
         rm.title = `Remove ${f.name} from your friends`;
         rm.setAttribute('aria-label', rm.title);

@@ -15,6 +15,7 @@ const shop = require('./shop');
 const progress = require('./progress');
 const { createHealth } = require('./health');
 const { createPush } = require('./push');
+const { isOffensiveName, NAME_MESSAGE } = require('./names');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -198,7 +199,7 @@ function joinRoom(ws, room, name, token, avatar) {
   }
   ws.ctx = { code: room.code, memberId: member.id };
   send(ws, { type: 'joined', code: room.code, playerId: member.id, token: member.token });
-  send(ws, { type: 'chatHistory', messages: room.chat });
+  send(ws, { type: 'chatHistory', messages: room.chat.filter((x) => !store.blockedEither(chatAuthors.get(x.id), member.accountId)) });
   broadcastRoom(room);
 }
 
@@ -317,6 +318,7 @@ function checkRoundOver(room) {
 const CHAT_MAX = 200;
 const CHAT_HISTORY = 50;
 
+const chatAuthors = new Map(); // chat message id -> author's account (kept on the server only)
 function postChat(room, member, text, gif = null) {
   if (!rooms.has(room.code)) return;
   const message = {
@@ -331,7 +333,10 @@ function postChat(room, member, text, gif = null) {
   if (gif) message.gif = gif;
   room.chat.push(message);
   if (room.chat.length > CHAT_HISTORY) room.chat.shift();
-  for (const m of room.members) if (m.connected) send(m.ws, { type: 'chat', message });
+  chatAuthors.set(message.id, member.accountId || null);
+  for (const m of room.members) {
+    if (m.connected && !store.blockedEither(member.accountId, m.accountId)) send(m.ws, { type: 'chat', message });
+  }
 }
 
 /**
@@ -553,8 +558,10 @@ function findOpenTable(ws) {
   open.sort((a, b) => humansWaiting(b) - humansWaiting(a) || a.createdAt - b.createdAt);
   return open[0] || null;
 }
-/** Hook for blocked players (filled in by the blocking feature). */
-function isBlockedFrom() { return false; }
+/** Don't seat someone at a table with a player either of them has blocked. */
+function isBlockedFrom(userId, room) {
+  return !!userId && room.members.some((m) => m.accountId && store.blockedEither(userId, m.accountId));
+}
 /** Public tables start by themselves 30 seconds after a second person sits down. */
 function updateAutoStart(room) {
   const ready = room.public && room.status === 'lobby' && humansWaiting(room) >= 2;
@@ -613,6 +620,11 @@ function handle(ws, msg) {
   const me = ctxRoom && ctxRoom.members.find((m) => m.id === ws.ctx.memberId);
   const err = (e) => send(ws, { type: 'error', error: e });
 
+  // Table names (guests included) can't be offensive.
+  if (['create', 'join', 'quickMatch', 'createSolo', 'createTutorial', 'rename'].includes(msg.type) && msg.name && isOffensiveName(msg.name)) {
+    return err(NAME_MESSAGE);
+  }
+
   switch (msg.type) {
     case 'ping':
       // The app checking its connection is still alive after being in the background.
@@ -640,7 +652,7 @@ function handle(ws, msg) {
       if (!target || !(store.playedWith(me.accountId, target.id) || store.areFriends(me.accountId, target.id))) {
         return err('You can only invite your friends or people you have played with.');
       }
-      if (target.allowInvites === false) return err(`${target.username} isn't taking game invites. Send them the invite link instead.`);
+      if (target.allowInvites === false || store.blockedEither(me.accountId, target.id)) return err(`${target.username} isn't taking game invites. Send them the invite link instead.`);
       if (ctxRoom.members.some((m) => m.accountId === target.id && !m.left)) return err(`${target.username} is already at this table.`);
       const now = Date.now();
       me.inviteTimes = (me.inviteTimes || []).filter((t) => now - t < 60_000);
@@ -666,6 +678,14 @@ function handle(ws, msg) {
       pushInvite(); // also buzz their phone if the game isn't on their screen
       return send(ws, { type: 'inviteSent', name: target.username });
     }
+    case 'block': {
+      // Block the account behind someone at this table (from the chat menu).
+      if (!me || !me.accountId) return err('Sign in to block players.');
+      const target = ctxRoom.members.find((x) => x.id === msg.memberId);
+      if (!target || !target.accountId) return err("Guests can't be blocked, but you can mute them.");
+      try { store.block(me.accountId, target.accountId); } catch (e) { return err(e.message); }
+      return send(ws, { type: 'blocked', memberId: target.id, name: target.name });
+    }
     case 'react': {
       // A one-tap emoji reaction that floats up from your avatar (anyone at the table, guests too:
       // it's a fixed set, so there's nothing to moderate).
@@ -675,7 +695,9 @@ function handle(ws, msg) {
       me.reactTimes = (me.reactTimes || []).filter((t) => now - t < 10_000);
       if (me.reactTimes.length >= 5 || now - (me.reactTimes[me.reactTimes.length - 1] || 0) < 700) return; // quietly drop spam
       me.reactTimes.push(now);
-      for (const m of ctxRoom.members) if (m.connected) send(m.ws, { type: 'reaction', from: me.id, name: me.name, emoji: msg.emoji });
+      for (const m of ctxRoom.members) {
+        if (m.connected && !store.blockedEither(me.accountId, m.accountId)) send(m.ws, { type: 'reaction', from: me.id, name: me.name, emoji: msg.emoji });
+      }
       return;
     }
     case 'chat': {
