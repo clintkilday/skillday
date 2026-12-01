@@ -800,9 +800,12 @@ function presence() {
   for (const ws of wss.clients) {
     if (!ws.userId || ws.readyState !== WebSocket.OPEN) continue;
     const room = ws.ctx && rooms.get(ws.ctx.code);
-    const playing = !!(room && room.status === 'playing' && room.game && room.game.players.some((p) => p.id === ws.ctx.memberId));
+    const seat = room && room.status === 'playing' && room.game && !room.game.over && room.game.players.find((p) => p.id === ws.ctx.memberId);
+    const playing = !!seat;
     const prev = out.get(ws.userId);
-    out.set(ws.userId, { playing: playing || !!(prev && prev.playing) });
+    if (prev && prev.playing) continue;
+    // The game they're playing in, so friends can watch it (if there's room for one more at the table).
+    out.set(ws.userId, { playing, code: playing ? room.code : null, roomFull: playing && room.members.length >= game.MAX_PLAYERS });
   }
   return out;
 }

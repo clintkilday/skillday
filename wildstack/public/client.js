@@ -1323,6 +1323,7 @@
       $('lbToggle').checked = profile.showOnLeaderboard !== false;
       $('invitesToggle').checked = profile.allowInvites !== false;
       $('friendReqToggle').checked = profile.allowFriendRequests !== false;
+      $('spectateToggle').checked = profile.allowSpectate !== false;
       $('adminLink').classList.toggle('hidden', !profile.isAdmin);
       if (document.activeElement !== $('profileFirst')) $('profileFirst').value = profile.firstName || '';
       $('showNameSelect').value = profile.showName === 'first' ? 'first' : 'username';
@@ -2421,7 +2422,12 @@
     who.append(el('b', null, p.name + (p.badge ? ' ' + p.badge : '')),
       el('small', null, (p.online ? (p.inGame ? '🎮 In a game' : '🟢 Online') : `Last played ${ago(p.lastPlayed)}`) + ` · Lv ${p.level}`));
     let btn = null;
-    if (p.online && p.invitable) {
+    if (p.watch && where !== 'lobby' && !me.code) {
+      // A friend is playing a round right now: watch it.
+      btn = el('button', 'btn small primary watch-btn', '👀 Watch');
+      btn.title = `Watch ${p.name}'s game`;
+      btn.onclick = () => watchGame(p.watch);
+    } else if (p.online && p.invitable) {
       btn = el('button', 'btn small primary', 'Invite');
       btn.onclick = () => {
         if (where === 'lobby') return sendMsg({ type: 'inviteUser', userId: p.id });
@@ -2447,6 +2453,12 @@
     if (btn) li.appendChild(btn);
     return li;
   }
+  /** Join a friend's game as a spectator (mid-round you watch; you're asked to play when the round ends). */
+  function watchGame(code) {
+    if (me.code) return toast('Leave your current table first.');
+    $('friendsDlg').classList.add('hidden');
+    sendMsg({ type: 'join', code, name: playerName(), avatar: guestAvatar() });
+  }
   function renderRecent() {
     const friendIds = new Set(friendsData.friends.map((f) => f.id));
     const friends = [...friendsData.friends].map((f) => ({ ...f, friend: true }))
@@ -2459,10 +2471,16 @@
     home.classList.toggle('hidden', !showHome);
     if (showHome) {
       home.innerHTML = '';
-      if (friends.length) {
+      const live = friends.filter((f) => f.watch);
+      if (live.length) {
+        home.append(el('h3', null, '🎮 Friends playing now'), el('ul', 'recent-list live-list'));
+        live.forEach((p) => home.lastChild.appendChild(recentRow(p, 'home')));
+      }
+      const rest = friends.filter((f) => !f.watch);
+      if (rest.length) {
         const online = friends.filter((f) => f.online).length;
         home.append(el('h3', null, `⭐ Friends · ${online} online`), el('ul', 'recent-list'));
-        friends.slice(0, 8).forEach((p) => home.lastChild.appendChild(recentRow(p, 'home')));
+        rest.slice(0, 8).forEach((p) => home.lastChild.appendChild(recentRow(p, 'home')));
       }
       if (sorted.length) {
         home.append(el('h3', null, '👥 Recent players'), el('ul', 'recent-list'));
@@ -2579,7 +2597,12 @@
         const who = el('div', 'recent-who');
         who.append(el('b', null, f.name + (f.badge ? ' ' + f.badge : '')), el('small', null, (f.online ? (f.inGame ? '🎮 In a game' : '🟢 Online') : '⚪ Offline') + ` · Lv ${f.level}`));
         li.append(avatarEl(f.avatar), who);
-        if (f.online && f.invitable) {
+        if (f.watch && !me.code) {
+          const w = el('button', 'btn small primary watch-btn', '👀 Watch');
+          w.title = `Watch ${f.name}'s game`;
+          w.onclick = () => watchGame(f.watch);
+          li.appendChild(w);
+        } else if (f.online && f.invitable) {
           const inv = el('button', 'btn small primary', 'Invite');
           inv.onclick = () => {
             closeFriends();
@@ -2649,6 +2672,13 @@
   $('friendsClose').onclick = closeFriends;
   $('friendsDlg').addEventListener('click', (e) => e.target.id === 'friendsDlg' && closeFriends());
   document.querySelectorAll('[data-ftab]').forEach((t) => { t.onclick = () => { friendsTab = t.dataset.ftab; renderFriends(); }; });
+  $('spectateToggle').addEventListener('change', async (e) => {
+    try {
+      const { profile: p } = await api('/api/profile', { allowSpectate: e.target.checked });
+      setProfile(p);
+      toast(e.target.checked ? 'Friends can watch your games.' : "Friends won't see a Watch button for your games.", 'info');
+    } catch (err) { e.target.checked = !e.target.checked; toast(err.message); }
+  });
   $('friendReqToggle').addEventListener('change', async (e) => {
     try {
       const { profile: p } = await api('/api/profile', { allowFriendRequests: e.target.checked });

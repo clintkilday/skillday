@@ -1,6 +1,6 @@
 {
   "name": "wildstack",
-  "version": "2.21.0",
+  "version": "2.22.0",
   "description": "Multiplayer browser card game with invite codes",
   "main": "server/index.js",
   "directories": {

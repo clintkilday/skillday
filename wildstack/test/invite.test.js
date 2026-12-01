@@ -170,3 +170,49 @@ test('friends: request, auto-accept, decline, remove, and inviting a friend you 
   assert.ok(!store.areFriends(users.dee.id, users.eli.id) && !store.areFriends(users.eli.id, users.dee.id));
   [d, e].forEach((x) => x.ws.close());
 });
+
+test("friends: watch a friend's game in progress (friends only, and only if they allow it)", async () => {
+  const port = server.address().port;
+  const base = `http://localhost:${port}`;
+  const users = {};
+  for (const n of ['gus', 'hal', 'ivy']) {
+    const u = store.register(n, 'secret123');
+    users[n] = { id: u.id, token: store.createSession(u.id) };
+  }
+  const call = async (p, t, body) => {
+    const r = await fetch(base + p, body
+      ? { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+      : { headers: { Authorization: 'Bearer ' + t } });
+    return r.json();
+  };
+  await call('/api/friends/request', users.gus.token, { username: 'hal' });
+  await call('/api/friends/respond', users.hal.token, { userId: users.gus.id, accept: true });
+  const g = client(port); const h = client(port);
+  await Promise.all([g.open(), h.open()]);
+  for (const [x, n] of [[g, 'gus'], [h, 'hal']]) {
+    x.send({ type: 'auth', session: users[n].token });
+    await x.next((m) => m.type === 'auth' && m.ok);
+  }
+  // In the lobby there's nothing to watch yet.
+  h.send({ type: 'create', name: 'Hal' });
+  const jh = await h.next((m) => m.type === 'joined');
+  h.send({ type: 'addBot', level: 'easy' });
+  await h.next((m) => m.type === 'state' && m.room.members.length === 2);
+  assert.strictEqual((await call('/api/friends', users.gus.token)).friends[0].watch, null);
+  // Hal starts playing: Gus can watch.
+  h.send({ type: 'start' });
+  await h.next((m) => m.type === 'state' && m.room.status === 'playing');
+  const f = (await call('/api/friends', users.gus.token)).friends[0];
+  assert.deepStrictEqual([f.name, f.inGame, f.watch], ['hal', true, jh.code]);
+  // Not friends: no game code.
+  assert.ok(!(await call('/api/friends', users.ivy.token)).friends.length);
+  // Watching joins as a spectator, not a player.
+  g.send({ type: 'join', code: f.watch, name: 'Gus' });
+  const jg = await g.next((m) => m.type === 'joined');
+  const sg = await g.next((m) => m.type === 'state' && m.game);
+  assert.ok(!sg.game.players.some((p) => p.id === jg.playerId), 'watching, not dealt in');
+  // Hal can turn watching off.
+  await call('/api/profile', users.hal.token, { allowSpectate: false });
+  assert.strictEqual((await call('/api/friends', users.gus.token)).friends[0].watch, null);
+  [g, h].forEach((x) => x.ws.close());
+});

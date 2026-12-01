@@ -121,6 +121,8 @@ From 1 December to 6 January (game time zone), Wildstack dresses up: snow falls 
 
 Signed-in players can add friends from **👥 Friends** (in the top bar, or the ☰ menu on phones). Send a request by username, or tap **➕** next to someone in your Recent players. They get a live notification and a red badge, and can accept or decline under **Requests**. If you both ask each other, you become friends straight away. Friends appear at the top of the home screen (online first) and of the waiting room's invite list, and you can invite them to your table even if you've never played together. Remove a friend with **✕** on the Friends tab. Anyone can stop new requests with **Friend requests** in their profile. Up to 100 friends each.
 
+**Watching friends:** when a friend is playing a round, they appear under **🎮 Friends playing now** at the top of the home screen, and in the Friends screen, with a **👀 Watch** button. Watching joins their table as a spectator (the same as joining with the code mid-round), and you're asked whether to play when the round ends. Only friends see the button, it's hidden while you're at a table yourself or theirs is full, and anyone can turn it off with **Friends can watch** in their profile.
+
 **Invites during a game:** if you're in the middle of a round, an invite shows as a small banner at the top instead of a pop-up, so play carries on. Tap **View** to see it, or **✕** to ignore it. If you leave it, the full invite pops up when the round ends (invites older than 10 minutes are dropped).
 
 ## Recent players and invites

@@ -2,6 +2,11 @@
 
 The version shows next to the Wildstack logo. Tap it to see what's new (and the exact build code). After an update, players see the new entries in a **What's new** popup. Each `- ` line under a `## x.y.z` heading becomes one bullet in that popup, so write them for players.
 
+## 2.22.0
+
+- 👀 **Watch your friends play.** When a friend is in a game, they show under "Friends playing now" on the home screen (and in your Friends list) with a Watch button. Jump in to spectate, then join the next round if you like.
+- 🔒 Rather not have an audience? Turn off **Friends can watch** in your profile.
+
 ## 2.21.0
 
 - ⚡ **Level up faster!** Every round now earns 50% more XP, and each level needs less XP, so you'll unlock new decks, tables and music about two and a half times sooner. Your XP is kept, so you may already have jumped a level or two.

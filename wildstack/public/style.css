@@ -2430,3 +2430,7 @@ body.festive .topbar::after {
   .present.open .p-burst { animation: none; }
   .present.open .present-xp { animation: none; opacity: 1; transform: translate(-50%, -28px); }
 }
+
+/* Friends playing now */
+.live-list .recent-row { background: rgba(255, 191, 71, 0.12); border-color: rgba(255, 191, 71, 0.45); }
+.watch-btn { white-space: nowrap; }

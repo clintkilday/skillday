@@ -160,7 +160,7 @@ class Store {
     return n;
   }
 
-  updateProfile(userId, { displayName, avatar, showOnLeaderboard, firstName, showName, showcase, allowInvites, allowFriendRequests }) {
+  updateProfile(userId, { displayName, avatar, showOnLeaderboard, firstName, showName, showcase, allowInvites, allowFriendRequests, allowSpectate }) {
     const user = this.getUser(userId);
     if (!user) throw new Error('No such user.');
     if (displayName !== undefined) user.displayName = displayName;
@@ -173,6 +173,7 @@ class Store {
     if (avatar !== undefined) user.avatar = avatar;
     if (showOnLeaderboard !== undefined) user.showOnLeaderboard = !!showOnLeaderboard;
     if (allowInvites !== undefined) user.allowInvites = !!allowInvites;
+    if (allowSpectate !== undefined) user.allowSpectate = !!allowSpectate;
     if (allowFriendRequests !== undefined) user.allowFriendRequests = !!allowFriendRequests;
     this.save();
     return user;
@@ -463,6 +464,7 @@ function publicProfile(user) {
     progress: progress.progressFor(user),
     showOnLeaderboard: user.showOnLeaderboard !== false,
     allowInvites: user.allowInvites !== false,
+    allowSpectate: user.allowSpectate !== false,
     allowFriendRequests: user.allowFriendRequests !== false,
     friendRequests: (user.friendRequestsIn || []).length,
   };

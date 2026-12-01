@@ -158,6 +158,7 @@ async function handleApi(req, res, store, hooks = {}) {
         if (body.showcase !== undefined) patch.showcase = body.showcase ? String(body.showcase) : null;
         if (body.allowInvites !== undefined) patch.allowInvites = !!body.allowInvites;
         if (body.allowFriendRequests !== undefined) patch.allowFriendRequests = !!body.allowFriendRequests;
+        if (body.allowSpectate !== undefined) patch.allowSpectate = !!body.allowSpectate;
         if (body.avatar !== undefined) {
           const a = cleanAvatar(body.avatar, shop.ownedIds(user));
           if (!a) return json(res, 400, { error: 'That avatar is not valid (or not unlocked yet).' });
@@ -202,7 +203,9 @@ async function handleApi(req, res, store, hooks = {}) {
         const card = (u) => {
           const p = presence.get(u.id);
           return { id: u.id, name: u.username, avatar: u.avatar, badge: progress.badgeFor(u), level: shop.progress(u).level,
-            online: !!p, inGame: !!(p && p.playing), invitable: u.allowInvites !== false };
+            online: !!p, inGame: !!(p && p.playing), invitable: u.allowInvites !== false,
+            // Friends can watch a round you're playing (unless you've turned that off or the table is full).
+            watch: p && p.playing && u.allowSpectate !== false && !p.roomFull ? p.code : null };
         };
         const friends = (user.friends || []).map((id) => store.getUser(id)).filter(Boolean).map(card);
         const incoming = (user.friendRequestsIn || []).map((r) => store.getUser(r.from)).filter(Boolean)
