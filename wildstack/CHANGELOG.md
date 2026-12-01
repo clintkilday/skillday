@@ -2,6 +2,11 @@
 
 The version shows next to the Wildstack logo. Tap it to see what's new (and the exact build code). After an update, players see the new entries in a **What's new** popup. Each `- ` line under a `## x.y.z` heading becomes one bullet in that popup, so write them for players.
 
+## 2.20.0
+
+- ▶ **Pick up where you left off.** Closed the app mid-game? When you open it again, a Resume card shows your game is still going (and if it's your turn). One tap puts you back in your seat.
+- 📶 Coming back to the app after it's been in the background now reconnects you to your game straight away.
+
 ## 2.19.0
 
 - 🎁 **Christmas presents!** Until Jan 6, every round you finish ends with a wrapped present. Tap it to unwrap bonus XP: a Small present, a Big present, or (if you're lucky) a Golden present worth over 100 XP.

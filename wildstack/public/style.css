@@ -2053,7 +2053,8 @@ body.zoom-on .hand .card.selected { transform: rotate(0deg) translateY(-34px) ro
 .rejoin-box { display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 12px; border-radius: 12px;
   background: rgba(255, 191, 71, 0.14); border: 1px solid rgba(255, 191, 71, 0.45); }
 .rejoin-box.hidden { display: none; }
-.rejoin-box span { flex: 1; font-weight: 600; }
+.rejoin-box span { flex: 1; font-weight: 600; min-width: 0; }
+.rejoin-box span small { display: block; font-weight: 500; color: var(--muted); margin-top: 2px; }
 .rejoin-box .btn { width: auto; flex: none; }
 
 /* GIF picker inside the chat panel: big tiles that scroll, with the message box always visible */

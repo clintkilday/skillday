@@ -123,3 +123,44 @@ test('a player who left gives up their seat when the next round starts; the spec
   assert.ok(!room.members.some((m) => m.id === ja.playerId), 'the player who left gave up their seat');
   [a, b, c].forEach((x) => x.ws.close());
 });
+
+test('resume after closing the app: the server says whether your seat is still in a live game', async () => {
+  const port = server.address().port;
+  const base = `http://localhost:${port}`;
+  const a = client(port); const b = client(port);
+  await Promise.all([a.open(), b.open()]);
+  a.send({ type: 'create', name: 'Ada' });
+  const ja = await a.next((m) => m.type === 'joined');
+  b.send({ type: 'join', code: ja.code, name: 'Bo' });
+  await b.next((m) => m.type === 'joined');
+  a.send({ type: 'start' });
+  await a.next((m) => m.type === 'state' && m.room.status === 'playing');
+  const room = rooms.get(ja.code);
+
+  // A quick "are you still there?" check.
+  a.send({ type: 'ping' });
+  await a.next((m) => m.type === 'pong');
+
+  // Ada closes the app mid-round.
+  a.ws.close();
+  await new Promise((r) => setTimeout(r, 100));
+  const st = await (await fetch(`${base}/api/resume?code=${ja.code.toLowerCase()}&token=${ja.token}`)).json();
+  assert.strictEqual(st.active, true);
+  assert.strictEqual(st.status, 'playing');
+  assert.strictEqual(st.inRound, true);
+  assert.strictEqual(st.yourTurn, room.game.players[room.game.turn].id === ja.playerId);
+  assert.deepStrictEqual(st.others, ['Bo']);
+  // Wrong or missing token, or an unknown game: nothing to resume (and nothing about the game is given away).
+  assert.deepStrictEqual(await (await fetch(`${base}/api/resume?code=${ja.code}&token=nope`)).json(), { active: false });
+  assert.deepStrictEqual(await (await fetch(`${base}/api/resume?code=${ja.code}`)).json(), { active: false });
+  assert.deepStrictEqual(await (await fetch(`${base}/api/resume?code=ZZZZZ&token=${ja.token}`)).json(), { active: false });
+
+  // Resuming with the token takes the same seat back.
+  const a2 = client(port);
+  await a2.open();
+  a2.send({ type: 'join', code: ja.code, name: 'Ada', token: ja.token });
+  const back = await a2.next((m) => m.type === 'joined');
+  assert.strictEqual(back.playerId, ja.playerId);
+  assert.strictEqual(room.members.filter((m) => m.name === 'Ada').length, 1);
+  [a2, b].forEach((x) => x.ws.close());
+});

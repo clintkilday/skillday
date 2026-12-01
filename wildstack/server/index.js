@@ -502,6 +502,9 @@ function handle(ws, msg) {
   const err = (e) => send(ws, { type: 'error', error: e });
 
   switch (msg.type) {
+    case 'ping':
+      // The app checking its connection is still alive after being in the background.
+      return send(ws, { type: 'pong' });
     case 'auth': {
       // Link this connection to an account (or sign out with session: null).
       const user = msg.session ? store.userForSession(msg.session) : null;
@@ -945,6 +948,24 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/whats-new') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
     return res.end(JSON.stringify({ version: VERSION.version, entries: whatsNew(url.searchParams.get('since')) }));
+  }
+  if (url.pathname === '/api/resume') {
+    // "Is my game still going?" for a player reopening the app. Needs the seat token they were given.
+    const room = rooms.get(String(url.searchParams.get('code') || '').toUpperCase());
+    const token = String(url.searchParams.get('token') || '');
+    const m = room && token && room.members.find((x) => x.token === token);
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    if (!m) return res.end(JSON.stringify({ active: false }));
+    const g = room.game;
+    const seat = g && g.players.find((p) => p.id === m.id);
+    const playing = room.status === 'playing' && g && !g.over;
+    return res.end(JSON.stringify({
+      active: true, code: room.code, status: room.status, round: room.round || 0,
+      inRound: !!(playing && seat && !seat.place),
+      yourTurn: !!(playing && g.players[g.turn] && g.players[g.turn].id === m.id),
+      autoplay: !!m.autoplay,
+      others: room.members.filter((x) => x.id !== m.id).map((x) => x.name).slice(0, 4),
+    }));
   }
   if (url.pathname === '/api/gifs/config') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });

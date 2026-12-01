@@ -58,6 +58,7 @@
         me = { playerId: msg.playerId, code: msg.code };
         store.set('ws-token-' + msg.code, msg.token);
         store.del('ws-rejoin');
+        resumeOffer = null;
         $('rejoinBox').classList.add('hidden');
         // Invites queued from the home screen go out once the new table exists.
         for (const id of pendingInvites.splice(0)) sendMsg({ type: 'inviteUser', userId: id });
@@ -65,7 +66,11 @@
         $('toast').classList.add('hidden');
         history.replaceState(null, '', '/join/' + msg.code);
         break;
+      case 'pong':
+        clearTimeout(pongTimer);
+        break;
       case 'state':
+        clearTimeout(pongTimer);
         state = msg;
         if (msg.room && msg.room.serverNow) clockOffset = msg.room.serverNow - Date.now();
         render();
@@ -158,7 +163,9 @@
     lastRoundKey = null;
     showScreen('home');
     hidePresentBox();
+    resumeOffer = null;
     renderRejoin();
+    if (opts.keepSeat) setTimeout(checkResume, 0);
     setTimeout(() => { fetchRecent(); flushPendingInvite(); }, 0);
     if (typeof maybeShowWhatsNew === 'function') setTimeout(maybeShowWhatsNew, 400);
   }
@@ -171,10 +178,42 @@
       return r && r.code && Date.now() - r.at < 6 * 3600_000 ? r : null;
     } catch { return null; }
   }
+  // A game you're still seated at (you left it, or closed the app mid-game), checked with the server.
+  let resumeOffer = null; // { code, info }
   function renderRejoin() {
-    const r = rejoinInfo();
-    $('rejoinBox').classList.toggle('hidden', !r || !!me.code);
-    if (r) $('rejoinText').textContent = `You left game ${r.code}.`;
+    const o = resumeOffer;
+    $('rejoinBox').classList.toggle('hidden', !o || !!me.code);
+    if (!o) return;
+    const i = o.info;
+    const who = i.others.length ? ` with ${i.others.slice(0, 3).join(', ')}${i.others.length > 3 ? ' and more' : ''}` : '';
+    let line;
+    if (i.status === 'playing' && i.inRound) {
+      line = i.yourTurn && !i.autoplay ? "It's your turn!" : i.autoplay ? 'A computer player is playing for you.' : `Round ${i.round} is in progress.`;
+    } else if (i.status === 'playing') line = `Round ${i.round} is still being played.`;
+    else if (i.status === 'finished') line = `Round ${i.round} has finished.`;
+    else line = 'Waiting in the lobby.';
+    $('rejoinText').replaceChildren(el('b', null, `🎮 Your game ${o.code} is still going${who}.`), el('small', null, line));
+  }
+  /** Ask the server whether the game we were last in is still going, and offer to resume it. */
+  async function checkResume() {
+    if (me.code) return;
+    const left = rejoinInfo();
+    const code = (left && left.code) || store.get('ws-last-room');
+    const token = code && store.get('ws-token-' + code);
+    if (!token) { resumeOffer = null; return renderRejoin(); }
+    try {
+      const info = await (await fetch(`/api/resume?code=${encodeURIComponent(code)}&token=${encodeURIComponent(token)}`)).json();
+      if (me.code) return;
+      if (info.active) resumeOffer = { code, info };
+      else {
+        // The game is over (or the server restarted): forget it.
+        resumeOffer = null;
+        store.del('ws-rejoin');
+        store.del('ws-last-room');
+        store.del('ws-token-' + code);
+      }
+    } catch { /* offline: try again when we're back */ }
+    renderRejoin();
   }
 
   // ---------- UI helpers ----------
@@ -3118,15 +3157,18 @@
     if (confirm(msg)) sendMsg({ type: 'leave' });
   };
   $('rejoinBtn').onclick = () => {
-    const r = rejoinInfo();
+    const o = resumeOffer;
+    resumeOffer = null;
     store.del('ws-rejoin');
     $('rejoinBox').classList.add('hidden');
-    if (r) rejoin(r.code);
+    if (o) { me.code = o.code; rejoin(o.code); }
   };
   $('rejoinDismiss').onclick = () => {
-    const r = rejoinInfo();
+    const o = resumeOffer;
+    resumeOffer = null;
     store.del('ws-rejoin');
-    if (r) store.del('ws-token-' + r.code);
+    store.del('ws-last-room');
+    if (o) store.del('ws-token-' + o.code);
     $('rejoinBox').classList.add('hidden');
   };
   // ---------- inviting friends ----------
@@ -3208,6 +3250,29 @@
     }
   });
 
+  // ---------- coming back to the app ----------
+  // Phones pause the page in the background and the connection often dies quietly. When the app is
+  // visible again: at a table, reconnect straight away (if we were away a while); at home, check for a game to resume.
+  let hiddenAt = 0;
+  let pongTimer = null;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    const away = hiddenAt ? Date.now() - hiddenAt : 0;
+    if (me.code) {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        clearTimeout(reconnectTimer);
+        connect(() => rejoin(me.code));
+      } else if (away > 20_000) {
+        // The connection may have died quietly: if the server doesn't answer quickly, reconnect and rejoin.
+        const sock = ws;
+        clearTimeout(pongTimer);
+        pongTimer = setTimeout(() => { if (ws === sock) { sock.onclose = null; sock.close(); connect(() => rejoin(me.code)); } }, 4000);
+        sendMsg({ type: 'ping' });
+      }
+    } else checkResume();
+  });
+  window.addEventListener('pageshow', (e) => { if (e.persisted && !me.code) checkResume(); });
+
   // ---------- boot: handle /join/CODE links and refreshes ----------
   const m = location.pathname.match(/^\/join\/([A-Za-z0-9]{4,8})/);
   const linkCode = m ? m[1].toUpperCase() : null;
@@ -3224,6 +3289,7 @@
     }
   } else {
     connect();
+    checkResume();
     // App shortcuts (long-press the app icon): /?start=solo or /?start=tutorial
     const startAction = new URLSearchParams(location.search).get('start');
     if (startAction === 'tutorial') $('tutorialBtn').click();
