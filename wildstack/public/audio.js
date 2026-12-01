@@ -134,10 +134,24 @@
     streak3(t) { streakRun(t, 3); },
     streak4(t) { streakRun(t, 4); },
     streak5(t) { streakRun(t, 5); },
+    // Festive presents: a rustle of wrapping paper, then a sleigh-bell chime (bigger for better presents).
+    unwrap(t) { unwrapFx(t, 1); },
+    unwrapBig(t) { unwrapFx(t, 2); },
+    unwrapGold(t) { unwrapFx(t, 3); },
     lose(t) {
       [67, 64, 60].forEach((n, i) => tone(t + i * 0.22, midi(n), { dur: 0.35, type: 'triangle', vol: 0.15 }));
     },
   };
+
+  function unwrapFx(t, tier) {
+    for (let i = 0; i < 5; i++) noise(t + i * 0.05 + Math.random() * 0.02, { dur: 0.06, freq: 3000 + Math.random() * 3000, q: 0.8, vol: 0.12 });
+    const notes = [[79, 84, 88], [76, 79, 84, 88], [72, 76, 79, 84, 88, 91]][tier - 1];
+    notes.forEach((n, i) => {
+      tone(t + 0.3 + i * 0.08, midi(n), { dur: i === notes.length - 1 ? 0.6 : 0.18, type: 'triangle', vol: 0.15 });
+      tone(t + 0.3 + i * 0.08, midi(n + 24), { dur: 0.08, vol: 0.04 });
+    });
+    for (let i = 0; i < tier * 4; i++) noise(t + 0.3 + i * 0.06, { dur: 0.04, freq: 8000, type: 'highpass', vol: 0.05 }); // jingle
+  }
 
   function streakRun(t, level) {
     const notes = [72, 76, 79, 84, 88, 91];

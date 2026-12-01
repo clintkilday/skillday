@@ -117,6 +117,7 @@
         toast('Thanks: that message has been reported for review.', 'info');
         break;
       case 'reward':
+        if (msg.present) showPresent($('presentBox'), msg.present);
         lastReward = { roundKey: state ? state.room.code + ':' + state.room.round : null, xp: msg.xp, tutorialBonus: msg.tutorialBonus, levelUp: msg.levelUp, unlocked: msg.unlocked || [], bonuses: msg.bonuses || [], achievements: msg.achievements || [] };
         if ((msg.achievements || []).length) setTimeout(() => sfx('streak3'), 1700);
         if (msg.profile) setProfile(msg.profile);
@@ -156,6 +157,7 @@
     chatMessages = [];
     lastRoundKey = null;
     showScreen('home');
+    hidePresentBox();
     renderRejoin();
     setTimeout(() => { fetchRecent(); flushPendingInvite(); }, 0);
     if (typeof maybeShowWhatsNew === 'function') setTimeout(maybeShowWhatsNew, 400);
@@ -961,6 +963,7 @@
       celebrate(room, game);
     } else {
       over.classList.add('hidden');
+      hidePresentBox();
     }
   }
 
@@ -1904,7 +1907,8 @@
     const line = $('rewardLine');
     if (lastReward && lastReward.roundKey === key) {
       line.innerHTML = '';
-      line.append(`⭐ +${lastReward.xp} XP`);
+      line.append(`⭐ +${lastReward.xp + (lastReward.presentXp || 0)} XP`);
+      if (lastReward.presentXp) line.appendChild(el('small', 'reward-bonus', `🎁 Present +${lastReward.presentXp} XP`));
       for (const b of lastReward.bonuses || []) line.appendChild(el('small', 'reward-bonus', `${b.label} +${b.xp} XP`));
       for (const a of lastReward.achievements || []) line.appendChild(el('small', 'reward-ach', `🏅 Achievement: ${a.icon} ${a.name} +${a.xp} XP${a.reward ? ` · unlocks the ${a.reward}` : ''}`));
       if (lastReward.tutorialBonus) line.appendChild(el('small', null, `Includes a ${lastReward.tutorialBonus} XP bonus for finishing the tutorial!`));
@@ -2227,6 +2231,17 @@
       if (catalog) box.appendChild(Object.assign(el('div', 'progress-card muted'), { textContent: '📅 Sign in for daily challenges, achievements and bonus XP.' }));
       return;
     }
+    // An unopened present, or one you've just opened (kept for a moment so you see what was inside).
+    const pres = profile.progress.present || (justOpened && Date.now() - justOpened.at < 6000 ? justOpened.p : null);
+    const onRoundEnd = pres && presentNodes.get(pres.id) && presentNodes.get(pres.id).parentNode === $('presentBox');
+    if (pres && !onRoundEnd) {
+      const holder = el('div', 'progress-card present-card');
+      holder.append(el('b', null, profile.progress.present ? '🎁 You have a present to unwrap!' : '🎁 Present unwrapped!'));
+      const spot = el('div', 'present-box');
+      holder.appendChild(spot);
+      box.appendChild(holder);
+      showPresent(spot, pres);
+    }
     const d = profile.progress.daily;
     const card = el('div', 'progress-card daily-card' + (d.done ? ' done' : ''));
     card.append(el('b', null, d.done ? "📅 Today's challenge: done! ✓" : "📅 Today's challenge"),
@@ -2234,6 +2249,84 @@
       el('small', null, d.firstWinDone ? '🌅 First win of the day: claimed ✓' : '🌅 Your first win today earns double win XP'));
     box.appendChild(card);
   }
+  // ---------- festive presents ----------
+  // A wrapped present after each round in the festive season; unwrapping it adds bonus XP (rolled on the server).
+  const PRESENT_LOOK = {
+    small: { name: 'Small present', sound: 'unwrap' },
+    medium: { name: 'Big present', sound: 'unwrapBig' },
+    golden: { name: 'Golden present', sound: 'unwrapGold' },
+  };
+  let justOpened = null; // { p, at }
+  const presentNodes = new Map(); // present id -> its element, so re-renders don't restart the animation
+  function presentSvg(id) {
+    return `<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+      <defs><pattern id="pp-${id}" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.8" class="pp-dot"/><path d="M11 9 l1.2 2.4 2.6 .4 -1.9 1.8 .5 2.6 -2.4-1.2 -2.4 1.2 .5-2.6 -1.9-1.8 2.6-.4z" class="pp-star" transform="translate(-3 -4) scale(.7)"/></pattern></defs>
+      <ellipse cx="60" cy="112" rx="44" ry="6" class="p-shadow"/>
+      <g class="p-burst">${Array.from({ length: 12 }, (_, i) => `<rect x="58.5" y="6" width="3" height="22" rx="1.5" transform="rotate(${i * 30} 60 64)"/>`).join('')}</g>
+      <g class="p-body"><rect x="18" y="54" width="84" height="56" rx="4" class="p-paper"/><rect x="18" y="54" width="84" height="56" rx="4" fill="url(#pp-${id})"/>
+        <rect x="18" y="54" width="84" height="8" class="p-fold"/><rect x="53" y="54" width="14" height="56" class="p-ribbon"/></g>
+      <g class="p-lid"><rect x="12" y="40" width="96" height="18" rx="4" class="p-paper"/><rect x="12" y="40" width="96" height="18" rx="4" fill="url(#pp-${id})"/>
+        <rect x="53" y="40" width="14" height="18" class="p-ribbon"/>
+        <path d="M60 40 C46 18 24 20 30 34 C34 42 50 42 60 40Z M60 40 C74 18 96 20 90 34 C86 42 70 42 60 40Z" class="p-bow"/>
+        <path d="M60 40 C50 28 38 26 36 32 M60 40 C70 28 82 26 84 32" class="p-bow-line"/>
+        <circle cx="60" cy="40" r="6" class="p-knot"/></g>
+      <g class="p-sparkles"><path d="M14 22 l2 5 5 2 -5 2 -2 5 -2-5 -5-2 5-2z"/><path d="M104 14 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6-4 -4-1.6 4-1.6z"/><path d="M108 70 l1.4 3.4 3.4 1.4 -3.4 1.4 -1.4 3.4 -1.4-3.4 -3.4-1.4 3.4-1.4z"/></g>
+    </svg>`;
+  }
+  /** Show the player's wrapped present in `box` (the round-end panel or the home screen). */
+  function showPresent(box, p) {
+    if (!box || !p) return;
+    let node = presentNodes.get(p.id);
+    if (!node) {
+      const look = PRESENT_LOOK[p.tier] || PRESENT_LOOK.small;
+      node = el('div', `present tier-${p.tier}`);
+      const btn = el('button', 'present-btn');
+      btn.type = 'button';
+      btn.innerHTML = presentSvg(p.id);
+      btn.setAttribute('aria-label', `Unwrap your ${look.name.toLowerCase()}`);
+      const label = el('div', 'present-label');
+      label.append(el('b', null, `🎁 ${look.name}!`), el('small', null, 'Tap to unwrap'));
+      const xpPop = el('div', 'present-xp');
+      node.append(btn, xpPop, label);
+      btn.onclick = async () => {
+        if (node.classList.contains('opening') || node.classList.contains('open')) return;
+        node.classList.add('opening');
+        sfx(look.sound);
+        const wait = new Promise((r) => setTimeout(r, 650));
+        try {
+          const [r] = await Promise.all([api('/api/present/open', { id: p.id }), wait]);
+          node.classList.remove('opening');
+          node.classList.add('open');
+          btn.disabled = true;
+          xpPop.textContent = `+${r.xp} XP`;
+          label.replaceChildren(el('b', null, `${look.name}: +${r.xp} bonus XP!`), el('small', null, r.tier === 'golden' ? '✨ Lucky you!' : 'Merry Christmas! 🎄'));
+          if (r.tier === 'golden') confetti(40);
+          if (lastReward) lastReward.presentXp = r.xp;
+          justOpened = { p, at: Date.now() };
+          setProfile(r.profile);
+          setTimeout(renderProgressBox, 6100);
+          if (r.levelUp) toast(`🎉 Level ${r.levelUp}!${r.unlocked.length ? ` New: ${r.unlocked.map((u) => u.name).join(', ')}` : ''}`, 'info');
+          if (state && state.game && state.game.over && lastReward) renderReward(lastReward.roundKey);
+          setTimeout(() => { presentNodes.delete(p.id); }, 60_000);
+        } catch (e) {
+          node.classList.remove('opening');
+          toast(e.message);
+          if (/already been opened/.test(e.message)) node.remove();
+        }
+      };
+      presentNodes.set(p.id, node);
+    }
+    if (node.parentNode !== box) box.replaceChildren(node);
+    box.classList.remove('hidden');
+  }
+  function hidePresentBox() {
+    const b = $('presentBox');
+    if (!b || !b.firstChild) return;
+    b.classList.add('hidden');
+    b.replaceChildren();
+    renderProgressBox(); // an unopened present now shows on the home screen instead
+  }
+
   function renderAchievements() {
     const grid = $('achGrid');
     if (!grid || !catalog || !catalog.progress || !profile) return;

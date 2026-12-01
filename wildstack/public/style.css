@@ -2373,3 +2373,59 @@ body.festive .topbar::after {
 [data-deck='festive'] .card[data-v='2'] .face-img::after { content: '2'; }
 [data-deck='festive'] .card[data-v='3'] .face-img::after { content: '3'; }
 [data-deck='festive'] .card[data-v='4'] .face-img::after { content: '4'; }
+
+/* ---------- festive presents ---------- */
+.present-box { display: flex; justify-content: center; margin: 6px 0 10px; }
+.present-box.hidden { display: none; }
+.present { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.present-btn { width: 128px; height: 128px; padding: 0; border: 0; background: none; cursor: pointer; animation: presentBob 2.2s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
+.present-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 16px; }
+.present-btn svg { width: 100%; height: 100%; overflow: visible; }
+.present-label b { display: block; font-size: 1.05rem; }
+.present-label small { color: var(--muted); }
+.present .p-shadow { fill: rgba(0, 0, 0, 0.28); }
+.present .p-paper { fill: var(--p-paper); }
+.present .p-fold { fill: rgba(0, 0, 0, 0.14); }
+.present .pp-dot { fill: var(--p-dot); }
+.present .pp-star { fill: var(--p-star, transparent); }
+.present .p-ribbon, .present .p-bow { fill: var(--p-ribbon); }
+.present .p-bow-line { fill: none; stroke: var(--p-ribbon-dark); stroke-width: 2.5; stroke-linecap: round; }
+.present .p-knot { fill: var(--p-ribbon-dark); }
+.present .p-burst { fill: var(--p-burst, #ffe680); opacity: 0; transform-origin: 60px 64px; }
+.present .p-sparkles { fill: #fff6c2; opacity: 0; }
+.present .p-lid { transform-box: view-box; transform-origin: 60px 48px; }
+/* tiers */
+.present.tier-small { --p-paper: #c0392b; --p-dot: rgba(255, 255, 255, 0.55); --p-ribbon: #f1c84b; --p-ribbon-dark: #c99a1e; }
+.present.tier-medium { --p-paper: #2e7d4f; --p-dot: rgba(255, 255, 255, 0.35); --p-star: #f1c84b; --p-ribbon: #e03131; --p-ribbon-dark: #a51111; }
+.present.tier-medium .present-btn { width: 146px; height: 146px; }
+.present.tier-golden { --p-paper: #f2c230; --p-dot: rgba(255, 255, 255, 0.6); --p-star: #fff7cf; --p-ribbon: #c0392b; --p-ribbon-dark: #8e1b12; --p-burst: #fff3a8; }
+.present.tier-golden .present-btn { width: 160px; height: 160px; filter: drop-shadow(0 0 14px rgba(255, 214, 80, 0.75)); }
+.present.tier-golden .p-sparkles { opacity: 1; animation: presentTwinkle 1.2s ease-in-out infinite; }
+.present.tier-golden .present-label b { color: #ffd84d; }
+/* unwrapping */
+.present.opening .present-btn { animation: presentShake 0.6s ease-in-out; }
+.present.open .present-btn { animation: none; cursor: default; }
+.present.open .p-lid { animation: lidOff 0.7s cubic-bezier(.2, .8, .3, 1) forwards; }
+.present.open .p-burst { animation: burst 0.9s ease-out forwards; }
+.present-xp {
+  position: absolute; top: 34%; left: 50%; transform: translate(-50%, 0) scale(0.4); opacity: 0; pointer-events: none;
+  font: 800 1.9rem/1 var(--ui-font, system-ui); color: #fff; white-space: nowrap;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 0 14px rgba(255, 216, 77, 0.9);
+}
+.present.tier-golden .present-xp { color: #ffe066; font-size: 2.3rem; }
+.present.open .present-xp { animation: xpPop 0.8s 0.25s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+@keyframes presentBob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+@keyframes presentShake { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-9deg) scale(1.04); } 40% { transform: rotate(8deg) scale(1.06); } 60% { transform: rotate(-6deg) scale(1.08); } 80% { transform: rotate(5deg) scale(1.08); } }
+@keyframes lidOff { to { transform: translate(18px, -46px) rotate(24deg); opacity: 0; } }
+@keyframes burst { 0% { opacity: 0; transform: scale(0.3); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3) rotate(20deg); } }
+@keyframes xpPop { to { opacity: 1; transform: translate(-50%, -28px) scale(1); } }
+@keyframes presentTwinkle { 50% { opacity: 0.3; } }
+.progress-card.present-card { align-items: center; text-align: center; }
+.progress-card.present-card .present-btn { width: 104px; height: 104px; }
+@media (prefers-reduced-motion: reduce) {
+  .present-btn, .present.tier-golden .p-sparkles { animation: none; }
+  .present.opening .present-btn { animation: none; }
+  .present.open .p-lid { animation: none; opacity: 0; }
+  .present.open .p-burst { animation: none; }
+  .present.open .present-xp { animation: none; opacity: 1; transform: translate(-50%, -28px); }
+}

@@ -50,7 +50,8 @@ test('first win of the day, daily challenge and achievements: once each, with XP
   assert.ok(user.daily.challenge, "today's challenge done");
   assert.strictEqual(user.dailyDone, 1);
   assert.ok(user.achievements.first_win && user.achievements.people && user.achievements.fire && user.achievements.purist !== undefined);
-  // Nothing is awarded twice.
+  // Nothing is awarded twice. (In the festive season each round also brings a present; that's tested separately.)
+  user.present = null;
   const again = progress.applyRound(user, f, ctx(user));
   assert.deepStrictEqual(again.bonuses, []);
   assert.deepStrictEqual(again.achievements, []);
@@ -95,4 +96,41 @@ test('weekly leaderboard, Player of the Week and the pinned badge', () => {
   assert.strictEqual(s.leaderboard('week')[0].badge, '🏆');
   s.flush();
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('festive presents: random tiers, rolled at round end, XP added only when unwrapped', () => {
+  // Tier odds and XP ranges.
+  const seen = { small: 0, medium: 0, golden: 0 };
+  for (let i = 0; i < 3000; i++) {
+    const p = progress.rollPresent();
+    const t = progress.PRESENT_TIERS.find((x) => x.id === p.tier);
+    assert.ok(p.xp >= t.min && p.xp <= t.max, `${p.tier} ${p.xp}`);
+    seen[p.tier]++;
+  }
+  assert.ok(seen.small > 1500 && seen.medium > 700 && seen.golden > 180 && seen.golden < 450, JSON.stringify(seen));
+  assert.strictEqual(progress.rollPresent(() => 0.95).tier, 'golden');
+  assert.strictEqual(progress.rollPresent(() => 0.1).tier, 'small');
+
+  // Only during the festive season, and not for the tutorial.
+  const user = { username: 'pia', xp: 0 };
+  const c = (day) => ({ ...ctx(user), day, rollPresent: () => ({ id: 'abc', tier: 'medium', xp: 50, at: 'x' }) });
+  assert.strictEqual(progress.applyRound(user, facts(), c('2026-07-10')).present, null);
+  assert.strictEqual(progress.applyRound(user, facts({ tutorial: true }), c('2026-12-20')).present, null);
+  const r = progress.applyRound(user, facts(), c('2026-12-20'));
+  assert.deepStrictEqual(r.present, { id: 'abc', tier: 'medium' }, 'the browser is told the tier, not the XP');
+  assert.deepStrictEqual(progress.progressFor(user).present, { id: 'abc', tier: 'medium' });
+
+  // Unwrapping adds the XP once; wrong ids do nothing.
+  const xp = user.xp;
+  assert.strictEqual(progress.openPresent(user, 'nope'), null);
+  assert.strictEqual(progress.openPresent(user, ''), null);
+  assert.deepStrictEqual(progress.openPresent(user, 'abc'), { tier: 'medium', xp: 50 });
+  assert.strictEqual(user.xp, xp + 50);
+  assert.strictEqual(progress.openPresent(user, 'abc'), null, 'can only be opened once');
+
+  // A present left wrapped is added at the next round instead of being lost.
+  progress.applyRound(user, facts(), c('2026-12-21'));
+  const next = progress.applyRound(user, facts(), c('2026-07-11'));
+  assert.ok(next.bonuses.some((b) => /Present you hadn't unwrapped/.test(b.label) && b.xp === 50));
+  assert.strictEqual(user.present, null);
 });

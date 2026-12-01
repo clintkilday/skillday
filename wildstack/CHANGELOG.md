@@ -2,6 +2,11 @@
 
 The version shows next to the Wildstack logo. Tap it to see what's new (and the exact build code). After an update, players see the new entries in a **What's new** popup. Each `- ` line under a `## x.y.z` heading becomes one bullet in that popup, so write them for players.
 
+## 2.19.0
+
+- 🎁 **Christmas presents!** Until Jan 6, every round you finish ends with a wrapped present. Tap it to unwrap bonus XP: a Small present, a Big present, or (if you're lucky) a Golden present worth over 100 XP.
+- Didn't open it? It waits for you on the home screen, and its XP is never lost.
+
 ## 2.18.1
 
 - 🎄 **The Festive deck has a new Scandi Christmas look:** stars, reindeer, felt ornaments, gingerbread, Dala horses, gnomes and ice skates, with a Nordic knit back and a folk-pattern wild.

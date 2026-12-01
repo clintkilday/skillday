@@ -281,6 +281,7 @@ function checkRoundOver(room) {
       ].map((i) => ({ id: i.id, kind: i.kind, name: i.name }));
       send(m.ws, {
         type: 'reward', xp: xp + prog.extraXp, baseXp: xp, tutorialBonus, bonuses: prog.bonuses, achievements: prog.achievements,
+        present: prog.present || null,
         levelUp: levelAfter > levelBefore ? levelAfter : null, unlocked, profile: user ? profileOut(user) : null,
       });
     }

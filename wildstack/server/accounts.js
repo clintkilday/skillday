@@ -230,6 +230,19 @@ async function handleApi(req, res, store, hooks = {}) {
         store.removeFriend(user.id, String(userId || ''));
         return json(res, 200, { ok: true, profile: profileOut(store.getUser(user.id)) });
       }
+      case 'POST /api/present/open': {
+        // Unwrap your festive present: the XP was rolled when the round ended and is added now.
+        const { id } = await readJson(req);
+        const levelBefore = shop.progress(user).level;
+        const got = progress.openPresent(user, String(id || ''));
+        if (!got) return json(res, 404, { error: 'That present has already been opened.' });
+        store.save();
+        const levelAfter = shop.progress(user).level;
+        const unlocked = levelAfter > levelBefore
+          ? shop.ITEMS.filter((i) => i.level > levelBefore && i.level <= levelAfter).map((i) => ({ id: i.id, kind: i.kind, name: i.name }))
+          : [];
+        return json(res, 200, { ...got, levelUp: levelAfter > levelBefore ? levelAfter : null, unlocked, profile: profileOut(user) });
+      }
       case 'GET /api/recent': {
         // People you've finished a round with (signed-in players only), with who's online now.
         const presence = hooks.presence ? hooks.presence() : new Map();

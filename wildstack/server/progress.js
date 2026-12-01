@@ -88,6 +88,31 @@ function activeEvents(day = dayKey()) {
   return EVENTS.filter((e) => (e.from <= e.to ? md >= e.from && md <= e.to : md >= e.from || md <= e.to));
 }
 
+// ---------- festive presents ----------
+// During the festive season every finished round earns a wrapped present. The tier is rolled when the
+// round ends; the XP is only added when the player unwraps it (or, if they never do, at their next round).
+const PRESENT_TIERS = [
+  { id: 'small', name: 'Small present', chance: 0.6, min: 15, max: 25 },
+  { id: 'medium', name: 'Big present', chance: 0.3, min: 40, max: 60 },
+  { id: 'golden', name: 'Golden present', chance: 0.1, min: 100, max: 150 },
+];
+function rollPresent(rand = Math.random) {
+  let r = rand();
+  let tier = PRESENT_TIERS[PRESENT_TIERS.length - 1];
+  for (const t of PRESENT_TIERS) { if (r < t.chance) { tier = t; break; } r -= t.chance; }
+  const xp = tier.min + Math.floor(rand() * (tier.max - tier.min + 1));
+  return { id: require('crypto').randomBytes(9).toString('base64url'), tier: tier.id, xp, at: new Date().toISOString() };
+}
+/** Unwrap the player's present: adds its XP. Returns { tier, xp } or null if there's no such present. */
+function openPresent(user, id) {
+  const p = user.present;
+  if (!p || !id || p.id !== id) return null;
+  user.present = null;
+  user.xp = (user.xp || 0) + p.xp;
+  thisWeek(user).xp += p.xp;
+  return { tier: p.tier, xp: p.xp };
+}
+
 // ---------- per-user bookkeeping ----------
 function today(user, day = dayKey()) {
   if (!user.daily || user.daily.day !== day) user.daily = { day, rounds: 0, challenge: false, firstWin: false };
@@ -118,7 +143,7 @@ function weekStats(user, week) {
  * and adds the bonus XP to the user (and this week's tally).
  */
 function applyRound(user, facts, ctx) {
-  const day = dayKey();
+  const day = ctx.day || dayKey();
   const t = today(user, day);
   const w = thisWeek(user);
   t.rounds += 1;
@@ -145,10 +170,21 @@ function applyRound(user, facts, ctx) {
     user.achievements[a.id] = new Date().toISOString();
     achievements.push({ id: a.id, icon: a.icon, name: a.name, xp: a.xp, reward: a.reward || null });
   }
+  // A present left wrapped from an earlier round is opened for you now, so it's never lost.
+  if (user.present) {
+    const old = user.present;
+    user.present = null;
+    bonuses.push({ label: '🎁 Present you hadn\'t unwrapped', xp: old.xp });
+  }
+  let present = null;
+  if (activeEvents(day).some((e) => e.id === 'festive') && !facts.tutorial) {
+    user.present = (ctx.rollPresent || rollPresent)();
+    present = { id: user.present.id, tier: user.present.tier };
+  }
   const extra = bonuses.reduce((n, b) => n + b.xp, 0) + achievements.reduce((n, a) => n + a.xp, 0);
   user.xp = (user.xp || 0) + extra;
   w.xp += extra;
-  return { bonuses, achievements, eventItems, extraXp: extra };
+  return { bonuses, achievements, eventItems, extraXp: extra, present };
 }
 
 /** Record a finished round in this week's tally (called alongside recordGame). */
@@ -169,6 +205,7 @@ function progressFor(user) {
     achievements: Object.keys(user.achievements || {}),
     showcase: user.showcase && (user.achievements || {})[user.showcase] ? user.showcase : null,
     week: weekStats(user, weekKey()),
+    present: user.present ? { id: user.present.id, tier: user.present.tier } : null,
   };
 }
 
@@ -186,10 +223,11 @@ function catalog() {
     events: EVENTS.map(({ id, icon, name, from, to, items }) => ({ id, icon, name, from, to, items })),
     activeEvents: activeEvents(day).map((e) => e.id),
     challengeXp: CHALLENGE_XP,
+    presentTiers: PRESENT_TIERS.map(({ id, name, chance, min, max }) => ({ id, name, chance, min, max })),
   };
 }
 
 module.exports = {
-  dayKey, weekKey, previousWeekKey, challengeFor, CHALLENGES, ACHIEVEMENTS, ACH_BY_ID, EVENTS, activeEvents,
+  dayKey, weekKey, previousWeekKey, challengeFor, CHALLENGES, ACHIEVEMENTS, ACH_BY_ID, EVENTS, activeEvents, PRESENT_TIERS, rollPresent, openPresent,
   applyRound, recordWeek, progressFor, badgeFor, weekStats, catalog, today,
 };
