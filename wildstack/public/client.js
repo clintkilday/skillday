@@ -1224,6 +1224,7 @@
     $('accountLabel').textContent = profile ? profile.username : 'Sign in';
     $('homeAvatar').replaceChildren(avatarEl(a));
     $('signedInNote').classList.toggle('hidden', !profile);
+    $('menuAdminLink').classList.toggle('hidden', !(profile && profile.isAdmin));
     if (profile) $('signedInNote').textContent = `Signed in as ${profile.username}. Your stats and XP are saved after each round.`;
     if (typeof renderPoints === 'function') renderPoints();
   }

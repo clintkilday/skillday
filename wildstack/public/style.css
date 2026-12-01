@@ -2146,3 +2146,16 @@ body.zoom-on .hand .card.selected { transform: rotate(0deg) translateY(-34px) ro
 .streak-head { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .streak-icon { font-size: clamp(1.6rem, 7vw, 2.5rem); line-height: 1; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5)); }
 .streak-fx.mine .streak-icon { font-size: clamp(1.9rem, 9vw, 3rem); }
+
+/* Admin link in the header menu: phones only (the profile has it on bigger screens) */
+.menu-admin { display: none; text-decoration: none; }
+@media (max-width: 600px) {
+  /* Phone menu order: you, settings, level, admin, this game, then sound at the bottom */
+  #topActions #accountBtn { order: 1; }
+  #topActions #styleBtn { order: 2; }
+  #topActions #pointsChip { order: 3; }
+  #topActions .menu-admin:not(.hidden) { order: 4; display: inline-flex; align-items: center; }
+  #topActions #roomInfo { order: 5; border-top: 1px solid var(--glass-line); border-bottom: 0; padding-top: 8px; padding-bottom: 0; }
+  #topActions #soundBtn { order: 6; border-top: 0; }
+  #topActions #accountBtn { font-weight: 700; }
+}

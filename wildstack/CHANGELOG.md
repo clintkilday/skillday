@@ -2,6 +2,9 @@
 
 The version shows next to the Wildstack logo. Tap it to see what's new (and the exact build code). After an update, players see the new entries in a **What's new** popup. Each `- ` line under a `## x.y.z` heading becomes one bullet in that popup, so write them for players.
 
+## 2.14.1
+- Tidier **☰ menu** on phones: your profile is at the top, then ⚙️ Settings, then your ⭐ level, then the game you're in, with 🔊 Sound at the bottom. Admins also get a 🛠 **Admin dashboard** shortcut in the menu.
+
 ## 2.14.0
 - **Hot streaks:** play more than one card from your stockpile in a turn and everyone sees it! 2 cards is a 🔥 **Hot Streak**, 3 is ⚡ **On Fire**, 4 is 🚀 **Unstoppable** and 5 or more is 👑 **Legendary**, each with its own banner, sparks and a rising chime. The player's seat lights up too, and the game log records it.
 
