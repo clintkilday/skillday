@@ -63,6 +63,15 @@ const ITEMS = [
   { id: 'deck-galaxy', kind: 'deck', value: 'galaxy', name: 'Galaxy deck', level: 15 },
   { id: 'frame-rainbow', kind: 'frame', value: 'rainbow', name: 'Rainbow ring', level: 15 },
   { id: 'emoji-gem-crown', kind: 'emoji', value: '🤴', name: 'Royalty', level: 15 },
+  // Earned from achievements (see progress.js), not levels.
+  { id: 'frame-crown', kind: 'frame', value: 'crown', name: 'Crown ring', achievement: 'legendary' },
+  { id: 'frame-champion', kind: 'frame', value: 'champion', name: 'Champion ring', achievement: 'streak5' },
+  // Seasonal: finish a round while the event is on to keep these for good.
+  { id: 'frame-hearts', kind: 'frame', value: 'hearts', name: 'Hearts ring', event: 'valentines' },
+  { id: 'frame-pumpkin', kind: 'frame', value: 'pumpkin', name: 'Pumpkin ring', event: 'halloween' },
+  { id: 'table-haunted', kind: 'table', value: 'haunted', name: 'Haunted table', event: 'halloween' },
+  { id: 'frame-snow', kind: 'frame', value: 'snow', name: 'Snowfall ring', event: 'festive' },
+  { id: 'table-festive', kind: 'table', value: 'festive', name: 'Festive table', event: 'festive' },
 ];
 const BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 // What items used to cost in the old points shop (to convert old points balances into XP).
@@ -101,7 +110,11 @@ function xpOf(user) {
 function ownedIds(user) {
   if (!user) return [];
   const lvl = levelFor(xpOf(user));
-  return [...new Set([...(user.owned || []), ...ITEMS.filter((i) => i.level <= lvl).map((i) => i.id)])];
+  const earned = user.achievements || {};
+  return [...new Set([
+    ...(user.owned || []), // bought in the old shop, or seasonal items earned during an event
+    ...ITEMS.filter((i) => (i.level && i.level <= lvl) || (i.achievement && earned[i.achievement])).map((i) => i.id),
+  ])];
 }
 /** Level details for the player's own profile. */
 function progress(user) {

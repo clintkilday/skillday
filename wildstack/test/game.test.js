@@ -348,7 +348,7 @@ test('hot streaks: several stockpile cards in one turn', () => {
   g.applyMove(game, p.id, { type: 'stock' }, { type: 'build', index: 0 });
   g.applyMove(game, p.id, { type: 'stock' }, { type: 'build', index: 0 });
   assert.strictEqual(g.viewFor(game, p.id).streak.name, 'Unstoppable');
-  assert.ok(game.log.some((l) => /Ann: On Fire! 3 stockpile cards/.test(l)));
+  assert.ok(game.log.some((l) => l.includes(`${p.name}: On Fire! 3 stockpile cards`)));
   assert.deepStrictEqual([2, 3, 4, 5, 9].map(g.streakName), ['Hot Streak', 'On Fire', 'Unstoppable', 'Legendary', 'Legendary']);
   // Hand plays don't count, and the count resets each turn.
   p.hand = [5];

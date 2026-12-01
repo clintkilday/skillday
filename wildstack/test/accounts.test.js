@@ -217,9 +217,12 @@ test('HTTP API + WebSocket: sign up, profile, photo, avatar at the table, stats 
     a.send({ type: 'move', source: { type: 'stock' }, target: { type: 'build', index: 1 } });
     await a.next((m) => m.type === 'state' && m.room.status === 'finished');
     const reward = await a.next((m) => m.type === 'reward');
-    assert.strictEqual(reward.xp, 20 + 80, 'won against a human: finish + win XP');
-    assert.strictEqual(reward.profile.xp, 100);
-    assert.strictEqual(reward.levelUp, 2, 'reached level 2');
+    assert.strictEqual(reward.baseXp, 20 + 80, 'won against a human: finish + win XP');
+    assert.ok(reward.bonuses.some((b) => /First win of the day/.test(b.label) && b.xp === 80), 'first win of the day doubles the win XP');
+    assert.ok(reward.achievements.some((a) => a.id === 'first_win') && reward.achievements.some((a) => a.id === 'people'), 'achievements earned');
+    assert.strictEqual(reward.profile.xp, reward.xp, 'all of it is saved');
+    assert.ok(reward.profile.progress.daily.firstWinDone);
+    assert.ok(reward.levelUp >= 2, 'levelled up');
     assert.ok(reward.unlocked.some((u) => u.id === 'deck-cat'), 'told what was unlocked');
     assert.ok(reward.profile.owned.includes('deck-cat'));
     const stats = store.findByUsername('casey').stats;

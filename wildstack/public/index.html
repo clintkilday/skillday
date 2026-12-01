@@ -49,6 +49,7 @@
         <label>Your name <input id="nameInput" maxlength="20" placeholder="e.g. Sam" /></label>
       </div>
       <p id="signedInNote" class="muted hidden"></p>
+      <div id="progressBox" class="progress-box"></div>
       <button id="createBtn" class="btn primary">Create a game</button>
       <div class="divider"><span>or join with a code</span></div>
       <div class="row">
@@ -388,6 +389,9 @@
         <a id="adminLink" class="btn hidden" href="/admin">🛠 Admin dashboard</a>
         <h3>Stats</h3>
         <div id="statsGrid" class="stats-grid"></div>
+        <h3 class="ach-head">🏅 Achievements <small id="achCount" class="muted"></small></h3>
+        <p class="muted small-print">Tap a badge you've earned to show it next to your name at the table and on the leaderboard.</p>
+        <div id="achGrid" class="ach-grid"></div>
       </div>
 
       <h3>Avatar</h3>
@@ -466,6 +470,7 @@
         <button id="lbClose" class="btn small">Done</button>
       </div>
       <div class="tabs">
+        <button class="tab" data-lbsort="week">This week</button>
         <button class="tab active" data-lbsort="wins">Most wins</button>
         <button class="tab" data-lbsort="winrate">Win rate</button>
         <button class="tab" data-lbsort="streak">Best streak</button>

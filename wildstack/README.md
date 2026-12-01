@@ -97,6 +97,19 @@ Open **⚙️ Settings** (in the header, or the ☰ menu on phones). Quick play 
 
 After you update the server, players see a **✨ What's new** popup the next time they open the game, listing every changelog entry since the version they last played (never shown to first-time visitors, and never in the middle of a game). Tapping the version number next to the logo shows it again. The text comes straight from `CHANGELOG.md`: each `- ` line under a `## x.y.z` heading is one bullet, and `**bold**`, `*italics*` and `` `code` `` are supported. Remember to bump the version in `package.json` and add a matching changelog entry with each update.
 
+## Daily challenges, achievements and events
+
+Signed-in players also get:
+
+- **📅 A daily challenge**, the same for everyone each day (e.g. "Play 3 stockpile cards in one turn"), worth +75 XP. It's shown on the home screen.
+- **🌅 First win of the day**: your first win each day earns double win XP.
+- **🏅 Achievements**: 19 badges for milestones (first win, beating a Hard computer, hot streaks, winning without wilds, bombs, win streaks, rounds played, collecting every deck…), each with bonus XP. *Legendary* unlocks the Crown ring frame and *Champion* (5 wins in a row) the Champion ring. Pin a badge in your profile to show it next to your name at the table and on the leaderboard.
+- **🗓️ This week** leaderboard (resets every Monday), and a **👑 Player of the Week**: whoever won the most rounds last week gets a crown next to their name for the week.
+- **Seasonal events**: finish a round while an event is on to keep its items for good: 🎄 Festive season (1 Dec – 6 Jan: Snowfall ring, Festive table), 💘 Valentine's (7–21 Feb: Hearts ring), 🎃 Halloween (15 Oct – 5 Nov: Pumpkin ring, Haunted table). Events are listed in `server/progress.js`, easy to add to.
+- Players also see each other's **level** next to their names.
+
+Days and weeks follow `GAME_TIMEZONE` in `.env` (default `Australia/Sydney`). Rounds a computer player had to finish for you don't count.
+
 ## Levels and unlocks
 
 There's nothing to buy. Signed-in players earn XP at the end of every round they finish, and new things unlock automatically as they level up:
@@ -174,6 +187,7 @@ server/accounts.js  /api/* endpoints: register, login, logout, profile, avatar u
 server/bot.js     computer player strategy (easy / normal / hard)
 server/tutorial.js  scripted opening deal for tutorial mode
 server/shop.js    unlock list, XP rules and levels
+server/progress.js  daily challenges, achievements, weekly stats, seasonal events
 server/gifs.js    GIF search for chat (GIPHY), rating filter and allowed-GIF list
 public/decks/     card images for picture decks (one 300x425 .webp per card: 1-12, wild, back)
 public/audio.js   synthesised sound effects and music (Web Audio API)

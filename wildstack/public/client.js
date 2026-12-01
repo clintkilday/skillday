@@ -102,7 +102,8 @@
         toast('Thanks: that message has been reported for review.', 'info');
         break;
       case 'reward':
-        lastReward = { roundKey: state ? state.room.code + ':' + state.room.round : null, xp: msg.xp, tutorialBonus: msg.tutorialBonus, levelUp: msg.levelUp, unlocked: msg.unlocked || [] };
+        lastReward = { roundKey: state ? state.room.code + ':' + state.room.round : null, xp: msg.xp, tutorialBonus: msg.tutorialBonus, levelUp: msg.levelUp, unlocked: msg.unlocked || [], bonuses: msg.bonuses || [], achievements: msg.achievements || [] };
+        if ((msg.achievements || []).length) setTimeout(() => sfx('streak3'), 1700);
         if (msg.profile) setProfile(msg.profile);
         if (msg.levelUp) setTimeout(() => sfx('coin'), 1200);
         if (state && state.game && state.game.over) renderReward(lastReward.roundKey);
@@ -454,6 +455,8 @@
     { id: 'dashboard', name: 'Car dashboard' },
     { id: 'spaceship', name: 'Spaceship' },
     { id: 'meme', name: 'Meme' },
+    { id: 'festive', name: 'Festive table' },
+    { id: 'haunted', name: 'Haunted table' },
   ];
 
   function applyStyle(deck, table) {
@@ -479,7 +482,7 @@
       const unlocked = owns('deck', d.id);
       if (!unlocked) b.classList.add('locked');
       const it = itemFor('deck', d.id);
-      b.append(pv, el('div', null, d.name + (unlocked || !it ? '' : ` · 🔒 Lv ${it.level}`)));
+      b.append(pv, el('div', null, d.name + (unlocked || !it ? '' : ` · 🔒 ${lockLabel(it)}`)));
       b.onclick = () => {
         if (!unlocked) return openShop('deck');
         store.set('ws-deck-chosen', '1');
@@ -525,7 +528,7 @@
       const unlocked = owns('table', t.id);
       if (!unlocked) b.classList.add('locked');
       const it = itemFor('table', t.id);
-      b.append(sw, el('div', null, t.name + (unlocked || !it ? '' : ` · 🔒 Lv ${it.level}`)));
+      b.append(sw, el('div', null, t.name + (unlocked || !it ? '' : ` · 🔒 ${lockLabel(it)}`)));
       b.onclick = () => (unlocked ? applyStyle(null, t.id) : openShop('table'));
       tc.appendChild(b);
     }
@@ -566,7 +569,7 @@
     for (const m of room.members) {
       const li = el('li');
       const name = el('span');
-      name.append(avatarEl(m.avatar, 'md'), el('span', null, m.name + (m.id === me.playerId ? ' (you)' : '')));
+      name.append(avatarEl(m.avatar, 'md'), el('span', null, m.name + (m.id === me.playerId ? ' (you)' : '')), ...nameExtras(m));
       if (m.registered) name.appendChild(el('span', 'tag reg', '✓'));
       if (m.isBot) name.appendChild(el('span', 'tag cpu', `CPU · ${LEVEL_NAMES[m.level] || m.level}`));
       if (m.id === room.hostId) name.appendChild(el('span', 'tag', 'host'));
@@ -742,6 +745,7 @@
       name.append(
         avatarEl(member && member.avatar, p.id === game.currentPlayerId && !game.over ? 'turn' : ''),
         el('span', null, p.name),
+        ...nameExtras(member),
       );
       if (member && !member.connected) name.appendChild(el('span', 'tag off', 'offline'));
       if (member && member.autoplay) name.appendChild(el('span', 'tag auto', '🤖 auto'));
@@ -1225,6 +1229,8 @@
     $('homeAvatar').replaceChildren(avatarEl(a));
     $('signedInNote').classList.toggle('hidden', !profile);
     $('menuAdminLink').classList.toggle('hidden', !(profile && profile.isAdmin));
+    // Runs after start-up finishes (the catalog these use is set up further down this file).
+    setTimeout(() => { renderProgressBox(); renderAchievements(); }, 0);
     if (profile) $('signedInNote').textContent = `Signed in as ${profile.username}. Your stats and XP are saved after each round.`;
     if (typeof renderPoints === 'function') renderPoints();
   }
@@ -1247,6 +1253,7 @@
 
     if (profile) {
       $('profileUsername').textContent = profile.username;
+      renderAchievements();
       $('lbToggle').checked = profile.showOnLeaderboard !== false;
       $('adminLink').classList.toggle('hidden', !profile.isAdmin);
       if (document.activeElement !== $('profileFirst')) $('profileFirst').value = profile.firstName || '';
@@ -1733,7 +1740,7 @@
     $('musicChoices').replaceChildren(...Object.entries(tracks).map(([id, name]) => {
       const unlocked = owns('music', id);
       const it = itemFor('music', id);
-      const b = el('button', (musicTrack() === id ? 'active' : '') + (unlocked ? '' : ' locked'), name + (unlocked || !it ? '' : ` · Lv ${it.level}`));
+      const b = el('button', (musicTrack() === id ? 'active' : '') + (unlocked ? '' : ' locked'), name + (unlocked || !it ? '' : ` · ${lockLabel(it)}`));
       b.type = 'button';
       b.onclick = () => (unlocked ? setMusic(id, true) : openShop('music'));
       return b;
@@ -1843,6 +1850,8 @@
     if (lastReward && lastReward.roundKey === key) {
       line.innerHTML = '';
       line.append(`⭐ +${lastReward.xp} XP`);
+      for (const b of lastReward.bonuses || []) line.appendChild(el('small', 'reward-bonus', `${b.label} +${b.xp} XP`));
+      for (const a of lastReward.achievements || []) line.appendChild(el('small', 'reward-ach', `🏅 Achievement: ${a.icon} ${a.name} +${a.xp} XP${a.reward ? ` · unlocks the ${a.reward}` : ''}`));
       if (lastReward.tutorialBonus) line.appendChild(el('small', null, `Includes a ${lastReward.tutorialBonus} XP bonus for finishing the tutorial!`));
       if (lastReward.levelUp) {
         const up = el('span', 'level-up', `🎉 Level ${lastReward.levelUp}!`);
@@ -2111,6 +2120,89 @@
   $('chatForm').addEventListener('submit', () => closePickers());
   fetch('/api/gifs/config').then((r) => r.json()).then((c) => $('gifBtn').classList.toggle('hidden', !c.enabled)).catch(() => {});
 
+  // ---------- daily challenge, achievements, events ----------
+  /** Small extras after a signed-in player's name: pinned badge, level, Player of the Week crown. */
+  function nameExtras(m) {
+    if (!m || m.isBot) return [];
+    const out = [];
+    if (m.potw) out.push(Object.assign(el('span', 'tag potw', '👑'), { title: 'Player of the Week' }));
+    if (m.badge) out.push(Object.assign(el('span', 'tag badge', m.badge), { title: 'Pinned achievement' }));
+    if (m.level) out.push(el('span', 'tag lvl', 'Lv ' + m.level));
+    return out;
+  }
+  function eventFor(id) { return catalog && catalog.progress && catalog.progress.events.find((e) => e.id === id); }
+  function lockLabel(item, long) {
+    if (item.level) return long ? `Level ${item.level}` : `Lv ${item.level}`;
+    if (item.achievement) {
+      const a = catalog && catalog.progress && catalog.progress.achievements.find((x) => x.id === item.achievement);
+      return a ? `${a.icon} ${long ? a.name : 'Badge'}` : 'Badge';
+    }
+    if (item.event) { const e = eventFor(item.event); return e ? `${e.icon} ${long ? e.name : 'Event'}` : 'Event'; }
+    return '';
+  }
+  function lockHelp(item) {
+    if (item.achievement) {
+      const a = catalog.progress.achievements.find((x) => x.id === item.achievement);
+      return a ? `Earn the "${a.name}" achievement: ${a.desc}` : '';
+    }
+    if (item.event) {
+      const e = eventFor(item.event);
+      return e ? `Finish a round during ${e.name} (${fmtMD(e.from)}–${fmtMD(e.to)}) to keep it for good` : '';
+    }
+    return '';
+  }
+  function fmtMD(md) {
+    const [m, d] = md.split('-').map(Number);
+    return new Date(2000, m - 1, d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  }
+  function renderProgressBox() {
+    const box = $('progressBox');
+    if (!box) return;
+    box.innerHTML = '';
+    const live = catalog && catalog.progress ? catalog.progress.activeEvents.map(eventFor).filter(Boolean) : [];
+    for (const e of live) {
+      const names = e.items.map((id) => (catalog.items.find((i) => i.id === id) || {}).name).filter(Boolean);
+      const have = profile && e.items.every((id) => profile.owned.includes(id));
+      const ev = el('div', 'progress-card event-card');
+      ev.append(el('b', null, `${e.icon} ${e.name} is on!`),
+        el('span', null, have ? `You've unlocked the ${names.join(' and ')}. Enjoy!` : `Finish a round before ${fmtMD(e.to)} to unlock the ${names.join(' and ')} for good.`));
+      box.appendChild(ev);
+    }
+    if (!profile || !profile.progress) {
+      if (catalog) box.appendChild(Object.assign(el('div', 'progress-card muted'), { textContent: '📅 Sign in for daily challenges, achievements and bonus XP.' }));
+      return;
+    }
+    const d = profile.progress.daily;
+    const card = el('div', 'progress-card daily-card' + (d.done ? ' done' : ''));
+    card.append(el('b', null, d.done ? "📅 Today's challenge: done! ✓" : "📅 Today's challenge"),
+      el('span', null, `${d.challenge}${d.done ? '' : ` · +${d.challengeXp} XP`}`),
+      el('small', null, d.firstWinDone ? '🌅 First win of the day: claimed ✓' : '🌅 Your first win today earns double win XP'));
+    box.appendChild(card);
+  }
+  function renderAchievements() {
+    const grid = $('achGrid');
+    if (!grid || !catalog || !catalog.progress || !profile) return;
+    const mine = new Set(profile.progress ? profile.progress.achievements : []);
+    const pinned = profile.progress && profile.progress.showcase;
+    $('achCount').textContent = `${mine.size} of ${catalog.progress.achievements.length}`;
+    grid.replaceChildren(...catalog.progress.achievements.map((a) => {
+      const got = mine.has(a.id);
+      const b = el('button', 'ach' + (got ? ' got' : '') + (pinned === a.id ? ' pinned' : ''));
+      b.type = 'button';
+      b.append(el('span', 'ach-icon', got ? a.icon : '🔒'), el('b', null, a.name), el('small', null, a.desc + (a.reward ? ` · unlocks the ${a.reward}` : '')), el('small', 'ach-xp', got ? (pinned === a.id ? '📌 Pinned' : 'Tap to pin') : `+${a.xp} XP`));
+      b.title = got ? 'Show this badge next to your name' : a.desc;
+      b.onclick = async () => {
+        if (!got) return toast(`${a.name}: ${a.desc}`, 'info');
+        try {
+          const { profile: p } = await api('/api/profile', { showcase: pinned === a.id ? null : a.id });
+          setProfile(p);
+          toast(pinned === a.id ? 'Badge unpinned.' : `${a.icon} ${a.name} now shows next to your name.`, 'info');
+        } catch (e) { toast(e.message); }
+      };
+      return b;
+    }));
+  }
+
   // ---------- level chip & unlocks ----------
   function levelInfo() {
     if (!profile) return null;
@@ -2204,7 +2296,7 @@
     grid.innerHTML = '';
     if (!catalog) return grid.appendChild(el('p', 'muted', 'Loading…'));
     const kinds = shopTab === 'avatar' ? ['emoji', 'bg', 'frame'] : [shopTab];
-    const items = catalog.items.filter((i) => kinds.includes(i.kind)).sort((a, b) => a.level - b.level);
+    const items = catalog.items.filter((i) => kinds.includes(i.kind)).sort((a, b) => (a.level || 99) - (b.level || 99));
     for (const item of items) {
       const owned = profile && profile.owned.includes(item.id);
       const inUse = owned && itemInUse(item);
@@ -2216,14 +2308,14 @@
         btn.disabled = inUse;
         btn.onclick = () => useItem(item);
       } else {
-        btn = el('button', 'btn small price', `🔒 Level ${item.level}`);
+        btn = el('button', 'btn small price', `🔒 ${lockLabel(item, true)}`);
         if (!profile) {
-          btn.textContent = `🔒 Level ${item.level}: sign in`;
+          btn.textContent = `🔒 ${lockLabel(item, true)}: sign in`;
           btn.onclick = () => { closeShop(); openAccount(); };
         } else {
           btn.disabled = true;
-          const need = (catalog.levels[item.level] ?? 0) - L.xp;
-          btn.title = need > 0 ? `${need} more XP to unlock` : 'Unlocks soon';
+          const need = item.level ? (catalog.levels[item.level] ?? 0) - L.xp : 0;
+          btn.title = item.level ? (need > 0 ? `${need} more XP to unlock` : 'Unlocks soon') : lockHelp(item);
         }
       }
       if (item.kind === 'music') {
@@ -2348,17 +2440,27 @@
       return list.replaceChildren(el('li', 'lb-empty', "Couldn't load the leaderboard. Check your connection."));
     }
     list.innerHTML = '';
+    if (data.playerOfWeek) {
+      const pw = data.playerOfWeek;
+      const banner = el('li', 'lb-potw');
+      banner.append(avatarEl(pw.avatar), el('span', null, `👑 Player of the Week: ${pw.name}`), el('small', null, `${pw.wins} win${pw.wins === 1 ? '' : 's'} last week`));
+      list.appendChild(banner);
+    }
     if (!data.players.length) {
-      list.appendChild(el('li', 'lb-empty', lbSort === 'winrate'
+      list.appendChild(el('li', 'lb-empty', lbSort === 'week' ? 'No rounds played this week yet. Be the first!' : lbSort === 'winrate'
         ? `No one has played ${data.minForWinRate} rounds with an account yet.`
         : 'No one is on the board yet. Sign in and finish a round to be the first!'));
     }
     for (const p of data.players) {
       const li = el('li', (profile && p.id === profile.id ? 'lb-me ' : '') + (p.rank === 1 ? 'top1' : ''));
-      const name = el('div', 'lb-name', p.name + (profile && p.id === profile.id ? ' (you)' : ''));
-      name.appendChild(el('small', null, `${p.played} round${p.played === 1 ? '' : 's'} · ${Math.round(p.winRate * 100)}% wins`));
+      const potw = data.playerOfWeek && data.playerOfWeek.id === p.id;
+      const name = el('div', 'lb-name', (potw ? '👑 ' : '') + p.name + (p.badge ? ' ' + p.badge : '') + (profile && p.id === profile.id ? ' (you)' : ''));
+      name.appendChild(el('small', null, lbSort === 'week'
+        ? `${p.played} round${p.played === 1 ? '' : 's'} this week · ${p.xp} XP`
+        : `${p.played} round${p.played === 1 ? '' : 's'} · ${Math.round(p.winRate * 100)}% wins`));
       const score = el('div', 'lb-score');
-      if (lbSort === 'winrate') score.append(`${Math.round(p.winRate * 100)}%`, el('small', null, `${p.wins} wins`));
+      if (lbSort === 'week') score.append(String(p.wins), el('small', null, p.wins === 1 ? 'win' : 'wins'));
+      else if (lbSort === 'winrate') score.append(`${Math.round(p.winRate * 100)}%`, el('small', null, `${p.wins} wins`));
       else if (lbSort === 'streak') score.append(String(p.bestStreak), el('small', null, 'in a row'));
       else score.append(String(p.wins), el('small', null, p.wins === 1 ? 'win' : 'wins'));
       li.append(el('span', 'lb-rank', MEDAL[p.rank] || String(p.rank)), avatarEl(p.avatar), name, score);

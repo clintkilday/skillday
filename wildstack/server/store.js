@@ -5,6 +5,7 @@
 
 const fs = require('fs');
 const shop = require('./shop');
+const progress = require('./progress');
 const path = require('path');
 const crypto = require('crypto');
 
@@ -159,12 +160,16 @@ class Store {
     return n;
   }
 
-  updateProfile(userId, { displayName, avatar, showOnLeaderboard, firstName, showName }) {
+  updateProfile(userId, { displayName, avatar, showOnLeaderboard, firstName, showName, showcase }) {
     const user = this.getUser(userId);
     if (!user) throw new Error('No such user.');
     if (displayName !== undefined) user.displayName = displayName;
     if (firstName !== undefined) user.firstName = Store.cleanFirstName(firstName);
     if (showName !== undefined) user.showName = showName === 'first' ? 'first' : 'username';
+    if (showcase !== undefined) {
+      if (showcase && !(user.achievements || {})[showcase]) throw new Error("You haven't earned that badge yet.");
+      user.showcase = showcase || null;
+    }
     if (avatar !== undefined) user.avatar = avatar;
     if (showOnLeaderboard !== undefined) user.showOnLeaderboard = !!showOnLeaderboard;
     this.save();
@@ -252,13 +257,46 @@ class Store {
 
   // ---------- leaderboard ----------
   /** Public ranking of players who finished at least one round and haven't opted out. */
+  /**
+   * Player of the Week: whoever won the most rounds last week (ties: more XP that week). Only
+   * players who show on the leaderboard can be crowned. Cached for a minute.
+   */
+  playerOfWeek() {
+    const now = Date.now();
+    if (this._potw && now - this._potw.at < 60_000) return this._potw.value;
+    const last = progress.previousWeekKey(progress.weekKey());
+    let best = null;
+    for (const u of Object.values(this.data.users)) {
+      if (u.showOnLeaderboard === false) continue;
+      const w = progress.weekStats(u, last);
+      if (!w.wins) continue;
+      if (!best || w.wins > best.wins || (w.wins === best.wins && w.xp > best.xp)) best = { id: u.id, name: u.username, avatar: u.avatar, wins: w.wins, xp: w.xp, week: last };
+    }
+    this._potw = { at: now, value: best };
+    return best;
+  }
+
+  /** This week's leaderboard: wins this week, then XP earned this week. */
+  weeklyLeaderboard(limit = 50) {
+    const week = progress.weekKey();
+    const rows = Object.values(this.data.users)
+      .filter((u) => u.showOnLeaderboard !== false)
+      .map((u) => ({ u, w: progress.weekStats(u, week) }))
+      .filter(({ w }) => w.played > 0)
+      .map(({ u, w }) => ({ id: u.id, name: u.username, avatar: u.avatar, badge: progress.badgeFor(u), wins: w.wins, played: w.played, xp: w.xp }));
+    rows.sort((a, b) => b.wins - a.wins || b.xp - a.xp || a.played - b.played);
+    return rows.slice(0, limit).map((r, i) => ({ rank: i + 1, ...r }));
+  }
+
   leaderboard(sort = 'wins', limit = 50) {
+    if (sort === 'week') return this.weeklyLeaderboard(limit);
     const rows = Object.values(this.data.users)
       .filter((u) => u.showOnLeaderboard !== false && u.stats && u.stats.gamesPlayed > 0)
       .map((u) => ({
         id: u.id,
         name: u.username, // public: usernames only, never first names
         avatar: u.avatar,
+        badge: progress.badgeFor(u),
         wins: u.stats.wins,
         played: u.stats.gamesPlayed,
         winRate: u.stats.wins / u.stats.gamesPlayed,
@@ -304,6 +342,7 @@ class Store {
     const user = this.getUser(userId);
     if (!user) return;
     user.xp = shop.xpOf(user) + xp;
+    progress.recordWeek(user, { won, xp });
     const s = (user.stats ||= emptyStats());
     s.gamesPlayed += 1;
     s.cardsPlayed += cardsPlayed;
@@ -333,6 +372,7 @@ function publicProfile(user) {
     createdAt: user.createdAt,
     ...shop.progress(user),
     owned: shop.ownedIds(user),
+    progress: progress.progressFor(user),
     showOnLeaderboard: user.showOnLeaderboard !== false,
   };
 }

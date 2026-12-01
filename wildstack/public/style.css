@@ -2159,3 +2159,62 @@ body.zoom-on .hand .card.selected { transform: rotate(0deg) translateY(-34px) ro
   #topActions #soundBtn { order: 6; border-top: 0; }
   #topActions #accountBtn { font-weight: 700; }
 }
+
+/* ---- Daily challenge & event cards (home) ---- */
+.progress-box { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
+.progress-card { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid var(--glass-line); font-size: 0.9rem; }
+.progress-card small { color: var(--muted); }
+.daily-card.done { border-color: rgba(111, 227, 161, 0.5); background: rgba(111, 227, 161, 0.08); }
+.event-card { border-color: rgba(255, 191, 71, 0.55); background: linear-gradient(135deg, rgba(255, 70, 70, 0.14), rgba(70, 200, 120, 0.12)); }
+
+/* ---- Achievements (profile) ---- */
+.ach-head small { font-weight: 500; margin-left: 6px; }
+.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.ach { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px; border-radius: 12px;
+  border: 1px solid var(--glass-line); background: rgba(0, 0, 0, 0.25); color: var(--muted); font: 500 0.78rem var(--ui-font); cursor: pointer; }
+.ach b { color: var(--ink); font-size: 0.86rem; }
+.ach .ach-icon { font-size: 1.5rem; line-height: 1; filter: grayscale(1); opacity: 0.6; }
+.ach.got { border-color: rgba(255, 191, 71, 0.45); background: rgba(255, 191, 71, 0.08); }
+.ach.got .ach-icon { filter: none; opacity: 1; }
+.ach.pinned { border-color: var(--accent); box-shadow: 0 0 12px rgba(255, 191, 71, 0.3); }
+.ach .ach-xp { color: var(--accent); font-weight: 700; }
+
+/* ---- Name extras ---- */
+.tag.lvl { background: rgba(255, 255, 255, 0.1); color: var(--muted); font-weight: 700; }
+.tag.badge, .tag.potw { background: none; padding: 0 2px; font-size: 1rem; }
+.lb-potw { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 8px; border-radius: 12px;
+  background: linear-gradient(90deg, rgba(255, 216, 77, 0.22), rgba(255, 216, 77, 0.05)); border: 1px solid rgba(255, 216, 77, 0.5); font-weight: 700; }
+.lb-potw small { margin-left: auto; color: var(--muted); font-weight: 500; }
+.lb-potw .avatar { --size: 32px; }
+.reward-line .reward-bonus, .reward-line .reward-ach { color: #ffe08a; font-weight: 600; }
+
+/* ---- Frames from achievements and events ---- */
+.avatar.frame-crown { box-shadow: 0 0 0 3px #ffd34d, 0 0 0 6px #7a4bff, 0 0 16px rgba(255, 211, 77, 0.8); overflow: visible; }
+.avatar.frame-crown::after { content: '👑'; position: absolute; top: -0.55em; left: 50%; transform: translateX(-50%) rotate(-8deg); font-size: calc(var(--size, 40px) * 0.42); line-height: 1; }
+.avatar.frame-champion { box-shadow: 0 0 0 3px #4dc3ff, 0 0 0 5px #fff, 0 0 18px rgba(77, 195, 255, 0.85); animation: champ 2s ease-in-out infinite; }
+@keyframes champ { 50% { box-shadow: 0 0 0 3px #b06bff, 0 0 0 5px #fff, 0 0 22px rgba(176, 107, 255, 0.85); } }
+.avatar.frame-snow { box-shadow: 0 0 0 3px #e8f6ff, 0 0 0 5px #7fc4ff, 0 0 14px rgba(200, 235, 255, 0.9); overflow: visible; }
+.avatar.frame-snow::after { content: '❄'; position: absolute; right: -0.3em; top: -0.35em; color: #fff; font-size: calc(var(--size, 40px) * 0.38); text-shadow: 0 0 4px #7fc4ff; line-height: 1; }
+.avatar.frame-pumpkin { box-shadow: 0 0 0 3px #ff8a1a, 0 0 0 5px #3a1a00, 0 0 14px rgba(255, 138, 26, 0.8); overflow: visible; }
+.avatar.frame-pumpkin::after { content: '🎃'; position: absolute; right: -0.35em; bottom: -0.3em; font-size: calc(var(--size, 40px) * 0.4); line-height: 1; }
+.avatar.frame-hearts { box-shadow: 0 0 0 3px #ff6fa8, 0 0 0 5px #fff0f6, 0 0 14px rgba(255, 111, 168, 0.8); overflow: visible; }
+.avatar.frame-hearts::after { content: '💕'; position: absolute; right: -0.35em; top: -0.3em; font-size: calc(var(--size, 40px) * 0.38); line-height: 1; }
+
+/* ---- Event tables ---- */
+[data-table='festive'] {
+  --table-bg:
+    radial-gradient(circle, rgba(255, 255, 255, 0.55) 0 1.2px, transparent 1.8px) 0 0 / 37px 41px,
+    radial-gradient(circle, rgba(255, 255, 255, 0.35) 0 1px, transparent 1.5px) 13px 19px / 23px 29px,
+    var(--noise),
+    radial-gradient(ellipse at 50% 30%, #a3262b 0%, #741418 55%, #330608 100%);
+  --rim: linear-gradient(180deg, #e9c46a, #2d6a4f);
+}
+[data-table='haunted'] {
+  --table-bg:
+    radial-gradient(circle at 80% 12%, rgba(255, 250, 220, 0.5) 0 4%, transparent 9%),
+    var(--noise),
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 14px),
+    radial-gradient(ellipse at 50% 30%, #3d2a4f 0%, #24182f 55%, #0d0812 100%);
+  --rim: linear-gradient(180deg, #ff8a1a, #3a1a00);
+}

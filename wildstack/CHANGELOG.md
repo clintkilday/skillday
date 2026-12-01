@@ -2,6 +2,14 @@
 
 The version shows next to the Wildstack logo. Tap it to see what's new (and the exact build code). After an update, players see the new entries in a **What's new** popup. Each `- ` line under a `## x.y.z` heading becomes one bullet in that popup, so write them for players.
 
+## 2.15.0
+- 📅 **Daily challenge:** a new challenge every day, the same for everyone, worth +75 XP. Check the home screen to see today's.
+- 🌅 **First win of the day:** your first win each day earns double win XP.
+- 🏅 **Achievements:** 19 badges to collect, from your first win to a 👑 Legendary five-card streak, each with bonus XP. Some unlock special avatar frames. Pin your favourite in your profile to show it next to your name.
+- 🗓️ **This week** leaderboard that resets every Monday, and a 👑 **Player of the Week** crown for last week's top winner.
+- 🎄 **Festive season is on!** Finish a round before 6 January to unlock the Snowfall ring and the Festive table for good. Look out for Valentine's and Halloween events too.
+- You can now see everyone's **level** next to their name at the table.
+
 ## 2.14.1
 - Tidier **☰ menu** on phones: your profile is at the top, then ⚙️ Settings, then your ⭐ level, then the game you're in, with 🔊 Sound at the bottom. Admins also get a 🛠 **Admin dashboard** shortcut in the menu.
 

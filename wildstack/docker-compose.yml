@@ -27,6 +27,8 @@ services:
       # GIFs in chat (optional): a free GIPHY API key, and the strictest rating to allow (g, pg or pg-13).
       GIPHY_API_KEY: "${GIPHY_API_KEY:-}"
       GIF_RATING: "${GIF_RATING:-g}"
+      # Time zone for daily challenges, "first win of the day" and weekly leaderboards (IANA name).
+      GAME_TIMEZONE: "${GAME_TIMEZONE:-Australia/Sydney}"
     volumes:
       - wildstack-data:/data
     stop_grace_period: 10s

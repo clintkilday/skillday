@@ -305,6 +305,8 @@ function applyMove(game, playerId, source, target) {
       shuffle(game.draw, game.rng);
       game.passStreak = 0;
       p.cardsPlayed += 1;
+      p.bombsPlayed = (p.bombsPlayed || 0) + 1;
+      p.biggestBomb = Math.max(p.biggestBomb || 0, blown.length);
       if (source.type === 'stock') { p.stockPlayed += 1; noteStockPlay(game, p); }
       game.bombSeq = (game.bombSeq || 0) + 1;
       game.bombsThisTurn = (game.bombsThisTurn || 0) + 1;
@@ -322,6 +324,7 @@ function applyMove(game, playerId, source, target) {
     game.passStreak = 0;
     game.reshufflesSinceBuild = 0;
     p.cardsPlayed += 1;
+    if (card === WILD) p.wildsPlayed = (p.wildsPlayed || 0) + 1;
     if (source.type === 'stock') { p.stockPlayed += 1; noteStockPlay(game, p); }
     const shown = card === WILD ? `Wild (as ${pile.length})` : cardLabel(card);
     addLog(game, `${p.name} played ${shown}${source.type === 'stock' ? ' from their stockpile' : ''}.`);

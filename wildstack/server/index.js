@@ -12,6 +12,7 @@ const gifs = createGifs();
 const bot = require('./bot');
 const { rigTutorial } = require('./tutorial');
 const shop = require('./shop');
+const progress = require('./progress');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -105,6 +106,14 @@ function refreshNames(room) {
   }
 }
 
+/** Level, pinned badge and Player of the Week crown for a signed-in member (others see these). */
+function accountExtras(member) {
+  const user = member.accountId && store.getUser(member.accountId);
+  if (!user) return {};
+  const potw = store.playerOfWeek();
+  return { level: shop.progress(user).level, badge: progress.badgeFor(user), potw: !!potw && potw.id === user.id };
+}
+
 function broadcastRoom(room) {
   refreshNames(room);
   room.lastActive = Date.now();
@@ -134,6 +143,7 @@ function broadcastRoom(room) {
         } : null,
         members: room.members.map((x) => ({
           id: x.id, name: x.name, connected: x.connected, avatar: x.avatar, registered: !!x.accountId, left: !!x.left,
+          ...accountExtras(x),
           autoplay: !!x.autoplay,
           isBot: !!x.isBot, level: x.level || null,
         })),
@@ -233,13 +243,46 @@ function checkRoundOver(room) {
       if (helped) xp = 0;
       const before = store.getUser(m.accountId);
       const levelBefore = before ? shop.progress(before).level : 1;
-      store.recordGame(m.accountId, { won: place === 1 && !helped, cardsPlayed: p.cardsPlayed, stockPlayed: p.stockPlayed, xp });
+      const won = place === 1 && !helped;
+      store.recordGame(m.accountId, { won, cardsPlayed: p.cardsPlayed, stockPlayed: p.stockPlayed, xp });
       const user = store.getUser(m.accountId);
+      // Daily challenge, first win of the day, achievements and seasonal items (not for rounds a
+      // computer had to finish for you).
+      let prog = { bonuses: [], achievements: [], eventItems: [], extraXp: 0 };
+      if (user && !helped) {
+        const bots = opponents.filter((o) => o.isBot).map((o) => o.level);
+        const order = ['easy', 'normal', 'hard'];
+        prog = progress.applyRound(user, {
+          won, place, players: room.game.players.length,
+          vsHuman: opponents.some((o) => !o.isBot),
+          toughestBot: bots.sort((a, b) => order.indexOf(b) - order.indexOf(a))[0] || null,
+          stockPlayed: p.stockPlayed, cardsPlayed: p.cardsPlayed, wildsPlayed: p.wildsPlayed || 0,
+          bombsPlayed: p.bombsPlayed || 0, biggestBomb: p.biggestBomb || 0, bestTurn: p.bestStreakTurn || 0,
+          tutorial: wasTutorial, winXp: won ? xp - shop.XP.finish - tutorialBonus : 0,
+        }, {
+          grantItem: (id) => {
+            user.owned ||= [];
+            if (user.owned.includes(id)) return false;
+            user.owned.push(id);
+            return true;
+          },
+          ownsAllDecks: () => {
+            const owned = shop.ownedIds(user);
+            return shop.ITEMS.filter((i) => i.kind === 'deck').every((i) => owned.includes(i.id));
+          },
+        });
+        store.save();
+      }
       const levelAfter = user ? shop.progress(user).level : levelBefore;
-      const unlocked = levelAfter > levelBefore
-        ? shop.ITEMS.filter((i) => i.level > levelBefore && i.level <= levelAfter).map((i) => ({ id: i.id, kind: i.kind, name: i.name }))
-        : [];
-      send(m.ws, { type: 'reward', xp, tutorialBonus, levelUp: levelAfter > levelBefore ? levelAfter : null, unlocked, profile: user ? profileOut(user) : null });
+      const unlocked = [
+        ...(levelAfter > levelBefore ? shop.ITEMS.filter((i) => i.level > levelBefore && i.level <= levelAfter) : []),
+        ...shop.ITEMS.filter((i) => i.achievement && prog.achievements.some((a) => a.id === i.achievement)),
+        ...prog.eventItems.map((id) => shop.BY_ID[id]).filter(Boolean),
+      ].map((i) => ({ id: i.id, kind: i.kind, name: i.name }));
+      send(m.ws, {
+        type: 'reward', xp: xp + prog.extraXp, baseXp: xp, tutorialBonus, bonuses: prog.bonuses, achievements: prog.achievements,
+        levelUp: levelAfter > levelBefore ? levelAfter : null, unlocked, profile: user ? profileOut(user) : null,
+      });
     }
     // Computer players are good sports.
     for (const m of room.members) {

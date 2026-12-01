@@ -2,6 +2,7 @@
 // HTTP JSON API for accounts: register, login, logout, profile, avatar photo, password.
 const { publicProfile } = require('./store');
 const shop = require('./shop');
+const progress = require('./progress');
 
 const BODY_LIMIT = 200 * 1024;
 const MAX_AVATAR_BYTES = 80 * 1024;
@@ -123,10 +124,10 @@ async function handleApi(req, res, store, hooks = {}) {
         return json(res, 200, { token: store.createSession(user.id), profile: profileOut(user) });
       }
       case 'GET /api/shop':
-        return json(res, 200, shop.catalog());
+        return json(res, 200, { ...shop.catalog(), progress: progress.catalog() });
       case 'GET /api/leaderboard': {
-        const sort = ['wins', 'winrate', 'streak'].includes(url.searchParams.get('sort')) ? url.searchParams.get('sort') : 'wins';
-        return json(res, 200, { sort, minForWinRate: 5, players: store.leaderboard(sort) });
+        const sort = ['wins', 'winrate', 'streak', 'week'].includes(url.searchParams.get('sort')) ? url.searchParams.get('sort') : 'wins';
+        return json(res, 200, { sort, minForWinRate: 5, players: store.leaderboard(sort), playerOfWeek: store.playerOfWeek() });
       }
       case 'POST /api/login': {
         if (rateLimited(ip)) return json(res, 429, { error: 'Too many attempts. Wait a minute and try again.' });
@@ -154,6 +155,7 @@ async function handleApi(req, res, store, hooks = {}) {
         if (body.showOnLeaderboard !== undefined) patch.showOnLeaderboard = !!body.showOnLeaderboard;
         if (body.firstName !== undefined) patch.firstName = String(body.firstName);
         if (body.showName !== undefined) patch.showName = String(body.showName);
+        if (body.showcase !== undefined) patch.showcase = body.showcase ? String(body.showcase) : null;
         if (body.avatar !== undefined) {
           const a = cleanAvatar(body.avatar, shop.ownedIds(user));
           if (!a) return json(res, 400, { error: 'That avatar is not valid (or not unlocked yet).' });
