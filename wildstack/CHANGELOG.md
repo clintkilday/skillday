@@ -2,6 +2,12 @@
 
 The version shows next to the Wildstack logo. Tap it to see what's new (and the exact build code). After an update, players see the new entries in a **What's new** popup. Each `- ` line under a `## x.y.z` heading becomes one bullet in that popup, so write them for players.
 
+## 2.23.0
+
+- 🔔 **Notifications!** Get a buzz when it's your turn, a friend invites you, or someone sends a friend request, even when Wildstack isn't open. Turn them on from your profile and pick which ones you want.
+- 📨 You can now invite friends who are offline: they'll get a notification on their phone.
+- 🎮 Optional: get told when a friend starts a game, and tap to watch.
+
 ## 2.22.1
 
 - 🛡️ Behind the scenes: your progress is now backed up every day, and the server watches itself and recovers by itself if anything goes wrong.

@@ -160,7 +160,7 @@ class Store {
     return n;
   }
 
-  updateProfile(userId, { displayName, avatar, showOnLeaderboard, firstName, showName, showcase, allowInvites, allowFriendRequests, allowSpectate }) {
+  updateProfile(userId, { displayName, avatar, showOnLeaderboard, firstName, showName, showcase, allowInvites, allowFriendRequests, allowSpectate, pushPrefs }) {
     const user = this.getUser(userId);
     if (!user) throw new Error('No such user.');
     if (displayName !== undefined) user.displayName = displayName;
@@ -174,6 +174,10 @@ class Store {
     if (showOnLeaderboard !== undefined) user.showOnLeaderboard = !!showOnLeaderboard;
     if (allowInvites !== undefined) user.allowInvites = !!allowInvites;
     if (allowSpectate !== undefined) user.allowSpectate = !!allowSpectate;
+    if (pushPrefs !== undefined) {
+      const ok = ['invites', 'friends', 'turn', 'friendGames'];
+      user.pushPrefs = { ...(user.pushPrefs || {}), ...Object.fromEntries(Object.entries(pushPrefs).filter(([k]) => ok.includes(k)).map(([k, v]) => [k, !!v])) };
+    }
     if (allowFriendRequests !== undefined) user.allowFriendRequests = !!allowFriendRequests;
     this.save();
     return user;
@@ -465,6 +469,8 @@ function publicProfile(user) {
     showOnLeaderboard: user.showOnLeaderboard !== false,
     allowInvites: user.allowInvites !== false,
     allowSpectate: user.allowSpectate !== false,
+    pushPrefs: user.pushPrefs || {},
+    pushDevices: (user.pushSubs || []).length,
     allowFriendRequests: user.allowFriendRequests !== false,
     friendRequests: (user.friendRequestsIn || []).length,
   };

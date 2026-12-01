@@ -124,6 +124,10 @@ async function handleApi(req, res, store, hooks = {}) {
         const user = store.register(username, password, firstName);
         return json(res, 200, { token: store.createSession(user.id), profile: profileOut(user) });
       }
+      case 'GET /api/push/key':
+        // The public key browsers need to subscribe to notifications, and the kinds players can choose.
+        if (!hooks.push) return json(res, 200, { key: null });
+        return json(res, 200, { key: hooks.push.publicKey(), kinds: Object.entries(hooks.push.KINDS).map(([id, k]) => ({ id, label: k.label, default: k.default })) });
       case 'GET /api/shop':
         return json(res, 200, { ...shop.catalog(), progress: progress.catalog() });
       case 'GET /api/leaderboard': {
@@ -160,6 +164,7 @@ async function handleApi(req, res, store, hooks = {}) {
         if (body.allowInvites !== undefined) patch.allowInvites = !!body.allowInvites;
         if (body.allowFriendRequests !== undefined) patch.allowFriendRequests = !!body.allowFriendRequests;
         if (body.allowSpectate !== undefined) patch.allowSpectate = !!body.allowSpectate;
+        if (body.pushPrefs && typeof body.pushPrefs === 'object') patch.pushPrefs = body.pushPrefs;
         if (body.avatar !== undefined) {
           const a = cleanAvatar(body.avatar, shop.ownedIds(user));
           if (!a) return json(res, 400, { error: 'That avatar is not valid (or not unlocked yet).' });
@@ -221,12 +226,18 @@ async function handleApi(req, res, store, hooks = {}) {
         hooks.notifyUser?.(r.user.id, r.accepted
           ? { type: 'friendUpdate', text: `🤝 You and ${user.username} are now friends!` }
           : { type: 'friendUpdate', text: `👋 ${user.username} sent you a friend request.`, request: true });
+        hooks.pushIfAway?.(r.user.id, 'friends', r.accepted
+          ? { title: `🤝 You and ${user.username} are now friends!`, body: "See when they're online and invite them to play.", url: '/', tag: 'friends' }
+          : { title: `👋 ${user.username} sent you a friend request`, body: 'Tap to accept or decline.', url: '/?friends=requests', tag: 'friends' });
         return json(res, 200, { accepted: r.accepted, name: r.user.username, profile: profileOut(store.getUser(user.id)) });
       }
       case 'POST /api/friends/respond': {
         const { userId, accept } = await readJson(req);
         const r = store.respondFriend(user.id, String(userId || ''), !!accept);
-        if (r.accepted) hooks.notifyUser?.(String(userId), { type: 'friendUpdate', text: `🤝 ${user.username} accepted your friend request!` });
+        if (r.accepted) {
+          hooks.notifyUser?.(String(userId), { type: 'friendUpdate', text: `🤝 ${user.username} accepted your friend request!` });
+          hooks.pushIfAway?.(String(userId), 'friends', { title: `🤝 ${user.username} accepted your friend request`, body: "You can now see when they're online and invite them to play.", url: '/', tag: 'friends' });
+        }
         return json(res, 200, { accepted: r.accepted, profile: profileOut(store.getUser(user.id)) });
       }
       case 'POST /api/friends/remove': {
@@ -246,6 +257,27 @@ async function handleApi(req, res, store, hooks = {}) {
           ? shop.ITEMS.filter((i) => i.level > levelBefore && i.level <= levelAfter).map((i) => ({ id: i.id, kind: i.kind, name: i.name }))
           : [];
         return json(res, 200, { ...got, levelUp: levelAfter > levelBefore ? levelAfter : null, unlocked, profile: profileOut(user) });
+      }
+      // ---------- push notifications ----------
+      case 'POST /api/push/subscribe': {
+        if (!hooks.push) return json(res, 503, { error: 'Notifications are not available.' });
+        const { subscription } = await readJson(req);
+        const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || 'https';
+        if (req.headers.host) hooks.push.noteOrigin(`${proto}://${req.headers.host}`);
+        hooks.push.subscribe(user, subscription, req.headers['user-agent']);
+        return json(res, 200, { ok: true, profile: profileOut(user) });
+      }
+      case 'POST /api/push/unsubscribe': {
+        const { endpoint } = await readJson(req);
+        hooks.push?.unsubscribe(user, String(endpoint || ''));
+        return json(res, 200, { ok: true, profile: profileOut(user) });
+      }
+      case 'POST /api/push/test': {
+        if (!hooks.push) return json(res, 503, { error: 'Notifications are not available.' });
+        if (rateLimited('pushtest:' + user.id, 3)) return json(res, 429, { error: 'Wait a minute before sending another test.' });
+        const n = await hooks.push.notify(user.id, 'invites', { title: '🔔 Notifications are on', body: "This is how Wildstack will let you know when it's your turn or someone invites you.", url: '/', tag: 'test', skipIfVisible: false })
+          .catch(() => 0);
+        return json(res, 200, { sent: n });
       }
       case 'GET /api/recent': {
         // People you've finished a round with (signed-in players only), with who's online now.

@@ -14,6 +14,7 @@ const { rigTutorial } = require('./tutorial');
 const shop = require('./shop');
 const progress = require('./progress');
 const { createHealth } = require('./health');
+const { createPush } = require('./push');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -63,6 +64,8 @@ const NUDGE_GRACE_MS = Number(process.env.NUDGE_GRACE_MS ?? 20_000); // time to 
 const OFFLINE_GRACE_MS = Number(process.env.OFFLINE_GRACE_MS ?? 30_000); // offline on their turn this long -> takeover
 const store = new Store(process.env.DATA_DIR || path.join(__dirname, '..', 'data'));
 const health = createHealth(store);
+const push = createPush(store, { onError: health.recordError });
+const TURN_PUSH_DELAY_MS = Number(process.env.TURN_PUSH_DELAY_MS ?? 5000);
 // Self-hosted Android app: drop a signed APK at DATA_DIR/downloads/wildstack.apk (see ANDROID.md).
 const DOWNLOAD_DIR = path.join(store.dir, 'downloads');
 const APK_PATH = path.join(DOWNLOAD_DIR, 'wildstack.apk');
@@ -212,6 +215,8 @@ function startRound(room, members) {
   room.turnPlayer = null;
   room.status = 'playing';
   room.round += 1;
+  room.turnPlayer = null; // so the first turn of every round counts as a new turn
+  setTimeout(() => { if (room.status === 'playing' && room.game) pushFriendGame(room); }, 0);
   room.rematch = {};
   return null;
 }
@@ -410,8 +415,62 @@ function trackTurn(room) {
     room.turnIdleSince = Date.now();
     room.nudges = 0;
     room.lastNudgeAt = 0;
+    room.turnSeq = (room.turnSeq || 0) + 1;
+    maybePushTurn(room, cur.id);
   }
 }
+
+// ---------- push notifications ----------
+/** Is this signed-in player away from the game (no open connection with the game on screen)? */
+function isAway(userId) {
+  for (const c of wss.clients) if (c.userId === userId && c.readyState === WebSocket.OPEN && !c.hidden) return false;
+  return true;
+}
+/** Send a push notification if the player is away (they see things in the game otherwise). */
+function pushIfAway(userId, kind, payload) {
+  if (!userId || !isAway(userId)) return Promise.resolve(0);
+  return push.notify(userId, kind, payload).catch((e) => { health.recordError('push', e); return 0; });
+}
+/** "It's your turn" for a person who's away, a few seconds after their turn starts. */
+function maybePushTurn(room, playerId) {
+  const m = room.members.find((x) => x.id === playerId);
+  if (!m || m.isBot || !m.accountId || m.autoplay || m.left) return;
+  const seq = room.turnSeq;
+  setTimeout(() => {
+    const g = room.game;
+    // Still the same turn (not a later one), and nobody has taken over.
+    if (room.turnSeq !== seq || room.status !== 'playing' || !g || g.over || g.players[g.turn]?.id !== playerId || m.autoplay) return;
+    const now = Date.now();
+    if (now - (m.lastTurnPush || 0) < 120_000) return; // at most every 2 minutes
+    if (!isAway(m.accountId)) return;
+    m.lastTurnPush = now;
+    const others = room.members.filter((x) => x.id !== m.id && !x.isBot).map((x) => x.name);
+    pushIfAway(m.accountId, 'turn', {
+      title: "🃏 It's your turn!", body: others.length ? `${others.slice(0, 2).join(' and ')} ${others.length > 1 ? 'are' : 'is'} waiting for you in game ${room.code}.` : `Your game ${room.code} is waiting for you.`,
+      url: '/join/' + room.code, tag: 'turn-' + room.code, ttl: 120, urgency: 'high',
+    });
+  }, TURN_PUSH_DELAY_MS).unref?.();
+}
+/** When someone starts playing, let friends who asked for it know (at most every 30 minutes per pair). */
+function pushFriendGame(room) {
+  const now = Date.now();
+  for (const m of room.members) {
+    if (m.isBot || !m.accountId || !room.game.players.some((p) => p.id === m.id)) continue;
+    const u = store.getUser(m.accountId);
+    if (!u || u.allowSpectate === false) continue;
+    for (const fid of u.friends || []) {
+      if (room.members.some((x) => x.accountId === fid)) continue;
+      const k = m.accountId + '>' + fid;
+      if (now - (friendGamePushed.get(k) || 0) < 30 * 60_000) continue;
+      friendGamePushed.set(k, now);
+      pushIfAway(fid, 'friendGames', {
+        title: `🎮 ${u.username} is playing Wildstack`, body: 'Tap to watch, then join the next round.',
+        url: '/?watch=' + room.code, tag: 'friendgame-' + m.accountId, ttl: 900,
+      });
+    }
+  }
+}
+const friendGamePushed = new Map();
 
 /** A computer player takes over a seat whose person has gone quiet or offline. */
 function startAutoplay(room, member, reason) {
@@ -507,6 +566,10 @@ function handle(ws, msg) {
     case 'ping':
       // The app checking its connection is still alive after being in the background.
       return send(ws, { type: 'pong' });
+    case 'visibility':
+      // Whether the game is on screen: notifications only go to players who are away.
+      ws.hidden = !!msg.hidden;
+      return;
     case 'auth': {
       // Link this connection to an account (or sign out with session: null).
       const user = msg.session ? store.userForSession(msg.session) : null;
@@ -532,12 +595,24 @@ function handle(ws, msg) {
       me.inviteTimes = (me.inviteTimes || []).filter((t) => now - t < 60_000);
       if (me.inviteTimes.length >= 8) return err('Slow down a little: too many invites. Try again in a minute.');
       const sockets = [...wss.clients].filter((c) => c.userId === target.id && c.readyState === WebSocket.OPEN);
-      if (!sockets.length) return err(`${target.username} isn't online right now. Send them the invite link instead.`);
-      me.inviteTimes.push(now);
       const from = store.getUser(me.accountId);
+      const pushInvite = () => pushIfAway(target.id, 'invites', {
+        title: `📨 ${from.username} invited you to play`, body: `Tap to join their Wildstack table (game ${ctxRoom.code}).`,
+        url: '/join/' + ctxRoom.code, tag: 'invite-' + ctxRoom.code, ttl: 600, urgency: 'high',
+      });
+      if (!sockets.length) {
+        // Offline: a notification on their phone, if they've turned those on.
+        return pushInvite().then((n) => {
+          if (!n) return err(`${target.username} isn't online right now. Send them the invite link instead.`);
+          me.inviteTimes.push(now);
+          send(ws, { type: 'inviteSent', name: target.username, viaPush: true });
+        });
+      }
+      me.inviteTimes.push(now);
       for (const c of sockets) {
         send(c, { type: 'gameInvite', code: ctxRoom.code, from: { name: from.username, avatar: me.avatar }, playing: ctxRoom.status === 'playing' });
       }
+      pushInvite(); // also buzz their phone if the game isn't on their screen
       return send(ws, { type: 'inviteSent', name: target.username });
     }
     case 'chat': {
@@ -996,7 +1071,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith('/api/')) {
     handleApi(req, res, store, {
       onProfileChange, onAccountDeleted, onlineInfo, presence, notifyUser,
-      onError: health.recordError, health: health.status,
+      onError: health.recordError, health: health.status, push, pushIfAway,
     }).catch((e) => {
       health.recordError('api', e);
       if (!res.headersSent) res.writeHead(500);
@@ -1127,4 +1202,4 @@ if (require.main === module) {
   server.listen(PORT, HOST, () => console.log(`Wildstack v${VERSION.version}${VERSION.commit ? ' (' + VERSION.commit + ')' : ''} running at http://${HOST}:${PORT} (data: ${store.dir})`));
 }
 
-module.exports = { server, wss, rooms, store, broadcastRoom, gifs, whatsNew, cmpVersion, health };
+module.exports = { server, wss, rooms, store, broadcastRoom, gifs, whatsNew, cmpVersion, health, push };

@@ -26,6 +26,7 @@
       // Identify as a signed-in player before anything else, so the server uses our saved profile.
       const session = store.get('ws-session');
       if (session) ws.send(JSON.stringify({ type: 'auth', session }));
+      if (document.hidden) ws.send(JSON.stringify({ type: 'visibility', hidden: true }));
       if (onOpen) onOpen();
       const pending = queue;
       queue = [];
@@ -166,6 +167,7 @@
     resumeOffer = null;
     renderRejoin();
     if (opts.keepSeat) setTimeout(checkResume, 0);
+    setTimeout(renderPushPrompt, 0);
     setTimeout(() => { fetchRecent(); flushPendingInvite(); }, 0);
     if (typeof maybeShowWhatsNew === 'function') setTimeout(maybeShowWhatsNew, 400);
   }
@@ -1296,7 +1298,7 @@
     $('friendsBadge').classList.toggle('hidden', !reqs);
     $('menuBtn').classList.toggle('has-alert', !!reqs);
     // Runs after start-up finishes (the catalog these use is set up further down this file).
-    setTimeout(() => { renderProgressBox(); renderAchievements(); fetchRecent(true); }, 0);
+    setTimeout(() => { renderProgressBox(); renderAchievements(); fetchRecent(true); renderPushPrompt(); renderPush(); }, 0);
     if (profile) $('signedInNote').textContent = `Signed in as ${profile.username}. Your stats and XP are saved after each round.`;
     if (typeof renderPoints === 'function') renderPoints();
   }
@@ -3280,12 +3282,137 @@
     }
   });
 
+  // ---------- push notifications ----------
+  let pushInfo = null; // { key, kinds }
+  const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  function b64ToBytes(s) {
+    const pad = '='.repeat((4 - (s.length % 4)) % 4);
+    const raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  }
+  async function currentSub() {
+    if (!pushSupported()) return null;
+    try { return await (await navigator.serviceWorker.ready).pushManager.getSubscription(); } catch { return null; }
+  }
+  async function loadPushInfo() {
+    if (!pushInfo) { try { pushInfo = await (await fetch('/api/push/key')).json(); } catch { pushInfo = { key: null }; } }
+    return pushInfo;
+  }
+  async function enablePush() {
+    if (!profile) { openAccount(); return toast('Sign in to get notifications.', 'info'); }
+    if (!pushSupported()) {
+      return toast(isIos() && !isStandalone()
+        ? 'On iPhone, add Wildstack to your Home Screen first (Share → Add to Home Screen), then turn notifications on from there.'
+        : "This browser can't show notifications.", 'info');
+    }
+    const info = await loadPushInfo();
+    if (!info.key) return toast('Notifications are not available on this server yet.');
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      renderPush();
+      return toast(perm === 'denied' ? "Notifications are blocked. Allow them for Wildstack in your phone or browser settings." : 'Notifications not turned on.', 'info');
+    }
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(info.key) });
+      const r = await api('/api/push/subscribe', { subscription: sub.toJSON() });
+      store.set('ws-push-asked', '1');
+      setProfile(r.profile);
+      toast("🔔 Notifications are on. We'll only buzz you when you're away from the game.", 'info');
+    } catch (e) { toast(e.message || "Couldn't turn on notifications."); }
+    renderPush();
+  }
+  async function disablePush() {
+    const sub = await currentSub();
+    try {
+      if (sub) {
+        const r = await api('/api/push/unsubscribe', { endpoint: sub.endpoint });
+        await sub.unsubscribe();
+        setProfile(r.profile);
+      }
+      toast('Notifications are off on this device.', 'info');
+    } catch (e) { toast(e.message); }
+    renderPush();
+  }
+  async function renderPush() {
+    const status = $('pushStatus');
+    if (!status) return;
+    const info = await loadPushInfo();
+    const sub = profile ? await currentSub() : null;
+    const on = !!(sub && Notification.permission === 'granted');
+    $('pushOnBtn').classList.toggle('hidden', on);
+    $('pushOffBtn').classList.toggle('hidden', !on);
+    $('pushTestBtn').classList.toggle('hidden', !on);
+    if (!pushSupported()) {
+      status.textContent = isIos() && !isStandalone()
+        ? 'On iPhone and iPad, notifications work once Wildstack is on your Home Screen: tap Share → Add to Home Screen, open it from there, then turn them on here.'
+        : "This browser can't show notifications.";
+      $('pushOnBtn').classList.add('hidden');
+    } else if (Notification.permission === 'denied') {
+      status.textContent = 'Notifications are blocked for Wildstack. Allow them in your phone or browser settings, then come back here.';
+    } else if (!info.key) {
+      status.textContent = 'Notifications are not available on this server yet.';
+      $('pushOnBtn').classList.add('hidden');
+    } else {
+      status.textContent = on
+        ? "On for this device. You'll only get them while Wildstack isn't on your screen."
+        : "Get a notification on this device when it's your turn, or a friend invites you.";
+    }
+    // Which kinds (saved on your account, for all your devices).
+    const box = $('pushKinds');
+    box.innerHTML = '';
+    if (!on || !info.kinds || !profile) return;
+    const prefs = profile.pushPrefs || {};
+    for (const k of info.kinds) {
+      const lab = el('label', 'check-row');
+      const cb = el('input');
+      cb.type = 'checkbox';
+      cb.checked = prefs[k.id] === undefined ? k.default : !!prefs[k.id];
+      cb.onchange = async () => {
+        try { setProfile((await api('/api/profile', { pushPrefs: { [k.id]: cb.checked } })).profile); } catch (e) { cb.checked = !cb.checked; toast(e.message); }
+      };
+      lab.append(cb, el('span', null, k.label));
+      box.appendChild(lab);
+    }
+  }
+  async function renderPushPrompt() {
+    const show = profile && pushSupported() && Notification.permission === 'default' && !store.get('ws-push-asked') &&
+      !me.code && (profile.stats?.gamesPlayed || 0) >= 1 && (await loadPushInfo()).key;
+    $('pushPrompt').classList.toggle('hidden', !show);
+  }
+  $('pushOnBtn').onclick = enablePush;
+  $('pushOffBtn').onclick = disablePush;
+  $('pushTestBtn').onclick = async () => {
+    try {
+      const r = await api('/api/push/test', {});
+      toast(r.sent ? 'Test sent. It should arrive in a moment.' : "Couldn't send a test to this device. Try turning notifications off and on again.", 'info');
+    } catch (e) { toast(e.message); }
+  };
+  $('pushPromptOn').onclick = () => { $('pushPrompt').classList.add('hidden'); enablePush(); };
+  $('pushPromptNo').onclick = () => { store.set('ws-push-asked', '1'); $('pushPrompt').classList.add('hidden'); };
+  // Tapping a notification while the app is open: go where it points.
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      if (!e.data || e.data.type !== 'openUrl') return;
+      const u = new URL(e.data.url, location.origin);
+      if (u.origin !== location.origin) return;
+      const code = (u.pathname.match(/^\/join\/([A-Za-z0-9]{4,8})/) || [])[1];
+      if (code && me.code === code.toUpperCase()) return; // already there
+      location.href = u.href;
+    });
+  }
+
   // ---------- coming back to the app ----------
   // Phones pause the page in the background and the connection often dies quietly. When the app is
   // visible again: at a table, reconnect straight away (if we were away a while); at home, check for a game to resume.
   let hiddenAt = 0;
   let pongTimer = null;
   document.addEventListener('visibilitychange', () => {
+    // Tell the server, so notifications only go out while the game isn't on screen.
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'visibility', hidden: document.hidden }));
     if (document.hidden) { hiddenAt = Date.now(); return; }
     const away = hiddenAt ? Date.now() - hiddenAt : 0;
     if (me.code) {
@@ -3320,6 +3447,15 @@
   } else {
     connect();
     checkResume();
+    // From a notification: watch a friend's game, or open friend requests.
+    const params = new URLSearchParams(location.search);
+    const watchCode = (params.get('watch') || '').toUpperCase();
+    if (/^[A-Z0-9]{4,8}$/.test(watchCode)) watchGame(watchCode);
+    if (params.get('friends')) {
+      let tries = 0;
+      const t = setInterval(() => { if (profile || ++tries > 25) { clearInterval(t); if (profile) openFriends(params.get('friends') === 'requests' ? 'requests' : 'friends'); } }, 200);
+    }
+    if (params.has('watch') || params.has('friends')) history.replaceState(null, '', '/');
     // App shortcuts (long-press the app icon): /?start=solo or /?start=tutorial
     const startAction = new URLSearchParams(location.search).get('start');
     if (startAction === 'tutorial') $('tutorialBtn').click();

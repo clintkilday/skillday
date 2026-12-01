@@ -76,6 +76,7 @@ The container trusts the `X-Forwarded-For` header from the proxy (`TRUST_PROXY=1
 | `ADMIN_USERNAMES` | Accounts that can open the admin dashboard at `/admin`, e.g. `ADMIN_USERNAMES=clint` (comma-separated) |
 | `GIPHY_API_KEY` | Turns on the **GIF** button in chat. Get a free key: sign up at developers.giphy.com → Create an App → API → copy the key. Leave empty to hide GIFs. |
 | `GIF_RATING` | Strictest GIF rating allowed: `g` (default, family friendly), `pg` or `pg-13` |
+| `PUSH_SUBJECT` | Contact address that push notification services see, e.g. `mailto:you@example.com`. Defaults to `CONTACT_EMAIL`, then to the site's own `https://` address. |
 | `ALERT_WEBHOOK_URL` | Where to send alerts about server errors and restarts (Discord or Slack webhook, or an ntfy topic URL). See Backups, health checks and alerts below. |
 | `BACKUP_KEEP` | How many daily copies of the account data the game keeps in the data volume (default 14) |
 | `GAME_TIMEZONE` | When a new day (daily challenge, first win of the day) and a new week (weekly leaderboard, starting Monday) begin. An IANA time zone name, e.g. `Australia/Sydney` (the default), `Australia/Perth`, `Europe/London`. |

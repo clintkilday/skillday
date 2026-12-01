@@ -117,6 +117,16 @@ From 1 December to 6 January (game time zone), Wildstack dresses up: snow falls 
 
 **Presents:** during the festive season, signed-in players get a wrapped present after every round they finish (not the tutorial, and not rounds a computer player finished for them). Tap it to unwrap it for bonus XP. The server picks the tier at random when the round ends: a red **Small present** (60%, 20–35 XP), a green **Big present** (30%, 60–90 XP) or a glowing **Golden present** (10%, 150–220 XP). The XP is added when the present is opened. An unopened present waits on the home screen, and if it's still wrapped when the next round ends, its XP is added automatically so it's never lost.
 
+## Notifications
+
+Signed-in players can turn on notifications in their profile (**🔔 Notifications**), or from a one-time prompt on the home screen after their first round. They choose which kinds they want (saved on their account for all their devices):
+- **Game invites** (on by default): also reaches friends who are offline, so inviting them works even when the app is closed.
+- **Friend requests** (on).
+- **It's your turn** (on): sent 5 seconds into your turn if the game isn't on your screen, at most every 2 minutes.
+- **A friend starts a game** (off): tap it to watch. At most once every 30 minutes per friend, and only if that friend allows watching.
+
+Notifications only go out while Wildstack isn't on the player's screen, and tapping one opens the right place (the table, the invite, or the friend requests). They use standard web push, sent straight to the browser's push service, with no third-party account. They work on Android and desktop browsers, and on iPhone/iPad (iOS 16.4+) once Wildstack is added to the Home Screen. The server makes its key pair on first start (`vapid.json` in the data folder). Push services need a contact address: `CONTACT_EMAIL` (or `PUSH_SUBJECT`) if set, otherwise the site's own address.
+
 ## Friends
 
 Signed-in players can add friends from **👥 Friends** (in the top bar, or the ☰ menu on phones). Send a request by username, or tap **➕** next to someone in your Recent players. They get a live notification and a red badge, and can accept or decline under **Requests**. If you both ask each other, you become friends straight away. Friends appear at the top of the home screen (online first) and of the waiting room's invite list, and you can invite them to your table even if you've never played together. Remove a friend with **✕** on the Friends tab. Anyone can stop new requests with **Friend requests** in their profile. Up to 100 friends each.

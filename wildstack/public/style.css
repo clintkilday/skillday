@@ -2434,3 +2434,15 @@ body.festive .topbar::after {
 /* Friends playing now */
 .live-list .recent-row { background: rgba(255, 191, 71, 0.12); border-color: rgba(255, 191, 71, 0.45); }
 .watch-btn { white-space: nowrap; }
+
+/* Notifications */
+.push-prompt { display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 12px; border-radius: 12px;
+  background: rgba(77, 150, 255, 0.14); border: 1px solid rgba(77, 150, 255, 0.45); }
+.push-prompt.hidden { display: none; }
+.push-prompt span { flex: 1; min-width: 0; }
+.push-prompt .btn { width: auto; flex: none; }
+.push-box .row { flex-wrap: wrap; }
+.push-box .btn { width: auto; }
+.push-kinds { display: grid; gap: 6px; margin-top: 10px; }
+.push-kinds .check-row { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.push-kinds input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }

@@ -50,6 +50,11 @@
         <label>Your name <input id="nameInput" maxlength="20" placeholder="e.g. Sam" /></label>
       </div>
       <p id="signedInNote" class="muted hidden"></p>
+      <div id="pushPrompt" class="push-prompt hidden">
+        <span>🔔 <b>Never miss your turn.</b> Get a notification when it's your turn or a friend invites you.</span>
+        <button id="pushPromptOn" class="btn primary small">Turn on</button>
+        <button id="pushPromptNo" class="btn small ghost" aria-label="Not now">✕</button>
+      </div>
       <div id="progressBox" class="progress-box"></div>
       <div id="recentHome" class="recent-box hidden"></div>
       <button id="createBtn" class="btn primary">Create a game</button>
@@ -435,6 +440,16 @@
         <label class="field lb-toggle"><span>Friend requests <small>Let other players send you friend requests</small></span>
           <span class="switch"><input id="friendReqToggle" type="checkbox" role="switch" aria-label="Allow friend requests" /><span class="slider"></span></span>
         </label>
+        <h3>🔔 Notifications</h3>
+        <div id="pushBox" class="push-box">
+          <p id="pushStatus" class="muted small-print"></p>
+          <div class="row gap">
+            <button id="pushOnBtn" class="btn primary small">Turn on notifications</button>
+            <button id="pushOffBtn" class="btn small hidden">Turn off on this device</button>
+            <button id="pushTestBtn" class="btn small ghost hidden">Send a test</button>
+          </div>
+          <div id="pushKinds" class="push-kinds"></div>
+        </div>
         <a id="adminLink" class="btn hidden" href="/admin">🛠 Admin dashboard</a>
         <h3>Stats</h3>
         <div id="statsGrid" class="stats-grid"></div>
