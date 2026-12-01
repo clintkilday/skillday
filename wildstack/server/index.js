@@ -246,7 +246,9 @@ function checkRoundOver(room) {
       const opponents = room.game.players
         .filter((o) => o.id !== p.id)
         .map((o) => room.members.find((x) => x.id === o.id) || { isBot: false });
-      let xp = shop.xpFor({ place, opponents });
+      // Events can multiply round XP (double XP in Wildstack's birthday week).
+      const mult = progress.xpMultiplier();
+      let xp = Math.round(shop.xpFor({ place, opponents }) * mult);
       let tutorialBonus = 0;
       if (wasTutorial && store.completeTutorial(m.accountId)) tutorialBonus = shop.XP.tutorial;
       xp += tutorialBonus;
@@ -270,7 +272,7 @@ function checkRoundOver(room) {
           toughestBot: bots.sort((a, b) => order.indexOf(b) - order.indexOf(a))[0] || null,
           stockPlayed: p.stockPlayed, cardsPlayed: p.cardsPlayed, wildsPlayed: p.wildsPlayed || 0,
           bombsPlayed: p.bombsPlayed || 0, biggestBomb: p.biggestBomb || 0, bestTurn: p.bestStreakTurn || 0,
-          tutorial: wasTutorial, winXp: won ? xp - shop.XP.finish - tutorialBonus : 0,
+          tutorial: wasTutorial, winXp: won ? xp - Math.round(shop.XP.finish * mult) - tutorialBonus : 0,
         }, {
           grantItem: (id) => {
             user.owned ||= [];

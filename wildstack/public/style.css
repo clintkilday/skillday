@@ -2268,7 +2268,7 @@ body.zoom-on .hand .card.selected { transform: rotate(0deg) translateY(-34px) ro
 
 /* Snow on the main menu (only while the festive season is on and decorations are switched on). */
 .snow { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; display: none; }
-body.festive[data-screen='home'] .snow { display: block; }
+body.seasonal[data-screen='home'] .snow { display: block; }
 .snow i {
   position: absolute; top: -20px; width: var(--s); height: var(--s); border-radius: 50%;
   background: #fff; opacity: var(--o); box-shadow: 0 0 4px rgba(255, 255, 255, 0.6);
@@ -2532,3 +2532,63 @@ body.cb-on .card:has(> .badge) .cb-mark { right: auto; left: 6%; }
 .public-bar span { color: var(--muted); }
 
 #blockedList .grow { flex: 1; }
+
+/* ================= Other seasons (decorations reuse the .snow layer) ================= */
+:root {
+  --svg-bunny: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90'%3E%3Cg transform='rotate(-14 34 80)'%3E%3Cellipse cx='34' cy='42' rx='14' ry='40' fill='%23fff' stroke='%23e9d6e0' stroke-width='3'/%3E%3Cellipse cx='34' cy='45' rx='7' ry='30' fill='%23ffb3c8'/%3E%3C/g%3E%3Cg transform='rotate(12 66 80)'%3E%3Cellipse cx='66' cy='42' rx='14' ry='40' fill='%23fff' stroke='%23e9d6e0' stroke-width='3'/%3E%3Cellipse cx='66' cy='45' rx='7' ry='30' fill='%23ffb3c8'/%3E%3C/g%3E%3Crect x='14' y='76' width='72' height='12' rx='6' fill='%23ffd43b'/%3E%3C/svg%3E");
+  --svg-party-hat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 100'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Cpath d='M40 14 L70 92 H10Z'/%3E%3C/clipPath%3E%3C/defs%3E%3Cpath d='M40 14 L70 92 H10Z' fill='%234dabf7'/%3E%3Cg clip-path='url(%23c)'%3E%3Cpath d='M0 40 L80 20 V34 L0 54Z M0 66 L80 46 V60 L0 80Z' fill='%23ffd43b'/%3E%3Ccircle cx='30' cy='70' r='4' fill='%23ff5c5c'/%3E%3Ccircle cx='50' cy='44' r='4' fill='%23ff5c5c'/%3E%3C/g%3E%3Ccircle cx='40' cy='12' r='9' fill='%23ff5c5c'/%3E%3Crect x='6' y='88' width='68' height='9' rx='4.5' fill='%23cc5de8'/%3E%3C/svg%3E");
+}
+.snow i.bubble { background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.9) 0 12%, rgba(255, 255, 255, 0.15) 13% 60%, rgba(180, 230, 255, 0.35) 61%); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.55); }
+.snow i.confetti { width: var(--s); height: calc(var(--s) * 0.55); border-radius: 1px; background: var(--c); box-shadow: none; }
+.snow.rise i { top: auto; bottom: -24px; animation-name: snowrise; }
+@keyframes snowrise {
+  0% { transform: translate3d(0, 24px, 0); }
+  50% { transform: translate3d(var(--x), -50vh, 0); }
+  100% { transform: translate3d(0, -105vh, 0); }
+}
+/* Logo toppers */
+body.seasonal:not(.festive) .logo-mark::before { content: ''; position: absolute; z-index: 2; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); }
+body.seasonal:not(.festive)[data-season='valentines'] .logo-mark::before { content: '💗'; right: -10px; top: -12px; font-size: 18px; }
+body.seasonal:not(.festive)[data-season='halloween'] .logo-mark::before { content: '🎃'; right: -12px; bottom: -8px; font-size: 20px; }
+body.seasonal:not(.festive)[data-season='summer'] .logo-mark::before { content: '🕶️'; left: -2px; top: 2px; font-size: 22px; transform: rotate(-12deg); }
+body.seasonal:not(.festive)[data-season='easter'] .logo-mark::before { left: -6px; top: -26px; width: 34px; height: 31px; background: var(--svg-bunny) center / contain no-repeat; transform: rotate(-10deg); }
+body.seasonal:not(.festive)[data-season='birthday'] .logo-mark::before { left: -4px; top: -27px; width: 24px; height: 30px; background: var(--svg-party-hat) center / contain no-repeat; transform: rotate(-16deg); }
+.event-xp { display: block; margin-top: 4px; color: #ffd84d; }
+
+/* Event avatar rings */
+.avatar.frame-sun { box-shadow: 0 0 0 3px #ffd43b, 0 0 0 5px #ff922b, 0 0 16px rgba(255, 196, 0, 0.85); overflow: visible; }
+.avatar.frame-sun::after { content: ''; position: absolute; inset: -22%; border-radius: 50%; z-index: -1;
+  background: repeating-conic-gradient(from 0deg, #ffd43b 0 10deg, transparent 10deg 30deg);
+  -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%); mask: radial-gradient(circle, transparent 58%, #000 60%); }
+.avatar.frame-bunny { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #ffb3c8, 0 0 14px rgba(255, 179, 200, 0.8); overflow: visible; }
+.avatar.frame-bunny::after { content: ''; position: absolute; left: 6%; top: -66%; width: 88%; height: 80%; background: var(--svg-bunny) center / contain no-repeat; }
+.avatar.frame-party { box-shadow: 0 0 0 3px #cc5de8, 0 0 0 5px #ffd43b, 0 0 14px rgba(204, 93, 232, 0.8); overflow: visible; }
+.avatar.frame-party::after { content: ''; position: absolute; left: 30%; top: -72%; width: 46%; height: 82%; background: var(--svg-party-hat) center / contain no-repeat; transform: rotate(14deg); }
+
+/* Event tables */
+[data-table='beach'] {
+  --table-bg:
+    radial-gradient(circle, rgba(120, 85, 40, 0.18) 0 1px, transparent 1.5px) 0 0 / 9px 11px,
+    radial-gradient(circle, rgba(255, 255, 255, 0.3) 0 1px, transparent 1.5px) 4px 6px / 13px 7px,
+    linear-gradient(180deg, #1d8fb8 0%, #3cb6d6 16%, #dff6fb 19%, #e2c48c 22%, #c9a564 60%, #a8803f 100%);
+  --rim: linear-gradient(180deg, #ffffff, #e3b96d);
+}
+[data-table='meadow'] {
+  --table-bg:
+    radial-gradient(circle, #fff 0 2px, #ffd43b 2.5px 3.5px, transparent 4px) 0 0 / 61px 53px,
+    radial-gradient(circle, #ffb3c8 0 2.5px, transparent 3px) 23px 31px / 47px 59px,
+    radial-gradient(circle, #d0bfff 0 2px, transparent 2.5px) 41px 9px / 67px 43px,
+    repeating-linear-gradient(100deg, rgba(0, 60, 0, 0.12) 0 2px, transparent 2px 7px),
+    radial-gradient(ellipse at 50% 30%, #7bd36a 0%, #4fa846 55%, #2c6e2a 100%);
+  --rim: linear-gradient(180deg, #ffe066, #74c69d);
+}
+[data-table='party'] {
+  --table-bg:
+    linear-gradient(35deg, transparent 47%, #ff5c5c 47% 53%, transparent 53%) 0 0 / 38px 41px,
+    linear-gradient(-50deg, transparent 46%, #ffd43b 46% 54%, transparent 54%) 13px 17px / 44px 37px,
+    linear-gradient(80deg, transparent 46%, #51cf66 46% 54%, transparent 54%) 27px 5px / 51px 47px,
+    radial-gradient(circle, #4dabf7 0 2.5px, transparent 3px) 7px 29px / 33px 39px,
+    var(--noise),
+    radial-gradient(ellipse at 50% 30%, #7048c8 0%, #4b2a95 55%, #221147 100%);
+  --rim: linear-gradient(180deg, #ffd43b, #cc5de8);
+}

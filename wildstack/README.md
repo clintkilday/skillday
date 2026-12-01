@@ -113,6 +113,19 @@ Signed-in players also get:
 
 Days and weeks follow `GAME_TIMEZONE` in `.env` (default `Australia/Sydney`). Rounds a computer player had to finish for you don't count.
 
+## Seasonal events
+
+Finishing a round while an event is on unlocks its items for good. While an event is on, the main menu and logo are decorated (players can switch this off with **Seasonal decorations** in Settings, which only appears during an event). Dates are in the game's time zone, and events never overlap:
+
+| Event | When | Decorations | Unlocks |
+|---|---|---|---|
+| ☀️ Summer holidays | 10 Jan – 2 Feb | rising bubbles, sunglasses on the logo | Sunshine ring, Beach table |
+| 💘 Valentine's | 7 – 21 Feb | floating hearts, heart on the logo | Hearts ring |
+| 🐣 Easter | Good Friday – the Monday after Easter Monday (moves every year) | spring blossom, bunny ears on the logo | Bunny ears, Spring meadow table |
+| 🎃 Halloween | 15 Oct – 5 Nov | falling leaves and bats, pumpkin on the logo | Pumpkin ring, Haunted table |
+| 🎂 Wildstack birthday week | 24 – 30 Nov | confetti, party hat on the logo; **double XP on every round** | Party hat, Birthday table |
+| 🎄 Festive season | 1 Dec – 6 Jan | snow, Santa hat, fairy lights; a present after every round | Festive deck, Festive table, Santa hat, Snowfall ring |
+
 ## Festive season
 
 From 1 December to 6 January (game time zone), Wildstack dresses up: snow falls on the main menu (not during play) and settles along the bottom, the logo wears a Santa hat, and fairy lights twinkle along the top bar. Players can switch this off with **🎄 Festive decorations** in Settings, which only appears during the season; motion is reduced for players who ask their device for less motion. Finishing a round during the season unlocks four items for good: the **Festive deck** (Scandi Christmas picture cards: stars, reindeer, felt ornaments, gingerbread, Dala horses, gnomes and more, with a folk-pattern wild, a Nordic knit back and a bauble bomb), the **Festive table** (with holly), the **Santa hat** avatar ring and the **Snowfall ring**.

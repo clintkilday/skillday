@@ -74,6 +74,12 @@ const ITEMS = [
   { id: 'table-festive', kind: 'table', value: 'festive', name: 'Festive table', event: 'festive' },
   { id: 'deck-festive', kind: 'deck', value: 'festive', name: 'Festive deck', event: 'festive' },
   { id: 'frame-santa', kind: 'frame', value: 'santa', name: 'Santa hat', event: 'festive' },
+  { id: 'frame-sun', kind: 'frame', value: 'sun', name: 'Sunshine ring', event: 'summer' },
+  { id: 'table-beach', kind: 'table', value: 'beach', name: 'Beach table', event: 'summer' },
+  { id: 'frame-bunny', kind: 'frame', value: 'bunny', name: 'Bunny ears', event: 'easter' },
+  { id: 'table-meadow', kind: 'table', value: 'meadow', name: 'Spring meadow table', event: 'easter' },
+  { id: 'frame-party', kind: 'frame', value: 'party', name: 'Party hat', event: 'birthday' },
+  { id: 'table-party', kind: 'table', value: 'party', name: 'Birthday table', event: 'birthday' },
 ];
 const BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 // What items used to cost in the old points shop (to convert old points balances into XP).

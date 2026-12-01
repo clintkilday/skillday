@@ -529,6 +529,9 @@
     { id: 'meme', name: 'Meme' },
     { id: 'festive', name: 'Festive table' },
     { id: 'haunted', name: 'Haunted table' },
+    { id: 'beach', name: 'Beach table' },
+    { id: 'meadow', name: 'Spring meadow table' },
+    { id: 'party', name: 'Birthday table' },
   ];
 
   function applyStyle(deck, table) {
@@ -1775,27 +1778,53 @@
   }).catch(() => {});
 
   // ---------- seasonal decorations (snow on the main menu, Santa hat, fairy lights) ----------
-  function festiveOn() { return !!(catalog && catalog.progress && catalog.progress.activeEvents.includes('festive')); }
+  // Each event's decorations: what falls (or rises) on the main menu, and how it's described.
+  const SEASONS = {
+    festive: { icon: '🎄', glyphs: ['❄'], dots: true, help: 'Snow on the main menu, a Santa hat on the logo and fairy lights.' },
+    valentines: { icon: '💘', glyphs: ['💗', '💕', '❤'], help: 'Floating hearts on the main menu and a heart on the logo.' },
+    halloween: { icon: '🎃', glyphs: ['🍂', '🦇', '🍁'], help: 'Falling leaves and bats on the main menu and a pumpkin on the logo.' },
+    summer: { icon: '☀️', glyphs: [], bubbles: true, rise: true, help: 'Bubbles on the main menu and sunglasses on the logo.' },
+    easter: { icon: '🐣', glyphs: ['🌸', '🌼', '🌷'], help: 'Spring blossom on the main menu and bunny ears on the logo.' },
+    birthday: { icon: '🎂', glyphs: ['🎉', '✨'], confetti: true, help: "Confetti on the main menu and a party hat on the logo for Wildstack's birthday." },
+  };
+  function activeSeason() {
+    const live = catalog && catalog.progress ? catalog.progress.activeEvents : [];
+    return live.find((id) => SEASONS[id]) || null;
+  }
   function applySeason() {
-    const on = festiveOn();
-    $('festiveRow').classList.toggle('hidden', !on);
+    const id = activeSeason();
+    const season = id && SEASONS[id];
+    $('festiveRow').classList.toggle('hidden', !season);
     $('festiveToggle').checked = store.get('ws-festive') !== 'off';
-    const deco = on && store.get('ws-festive') !== 'off';
-    document.body.classList.toggle('festive', deco);
+    if (season) { $('seasonIcon').textContent = season.icon; $('seasonHelp').textContent = season.help; }
+    const deco = !!season && store.get('ws-festive') !== 'off';
+    document.body.classList.toggle('festive', deco && id === 'festive');
+    document.body.classList.toggle('seasonal', deco);
+    if (deco) document.body.dataset.season = id; else delete document.body.dataset.season;
     let snow = document.querySelector('.snow');
+    if (snow && (!deco || snow.dataset.season !== id)) { snow.remove(); snow = null; }
     if (deco && !snow) {
-      snow = el('div', 'snow');
+      snow = el('div', 'snow' + (season.rise ? ' rise' : ''));
+      snow.dataset.season = id;
       snow.setAttribute('aria-hidden', 'true');
-      const flakes = window.innerWidth < 600 ? 28 : 48;
-      for (let i = 0; i < flakes; i++) {
-        const f = el('i', null, Math.random() < 0.3 ? '❄' : '');
-        const size = 3 + Math.random() * 6;
+      const n = window.innerWidth < 600 ? 28 : 48;
+      const colours = ['#ff5c5c', '#ffd43b', '#51cf66', '#4dabf7', '#cc5de8', '#ff922b'];
+      for (let i = 0; i < n; i++) {
+        let glyph = '';
+        let cls = null;
+        if (season.bubbles) cls = 'bubble';
+        else if (season.confetti && Math.random() < 0.75) cls = 'confetti';
+        else if (season.dots) glyph = Math.random() < 0.3 ? season.glyphs[0] : '';
+        else glyph = season.glyphs[Math.floor(Math.random() * season.glyphs.length)];
+        const f = el('i', cls, glyph);
+        const size = season.bubbles ? 6 + Math.random() * 14 : glyph && !season.dots ? 5 + Math.random() * 4 : 3 + Math.random() * 6;
         f.style.cssText = `left:${(Math.random() * 100).toFixed(1)}%;--s:${size.toFixed(1)}px;--d:${(7 + Math.random() * 9).toFixed(1)}s;` +
-          `--delay:${(-Math.random() * 16).toFixed(1)}s;--x:${(Math.random() * 60 - 30).toFixed(0)}px;--o:${(0.45 + Math.random() * 0.5).toFixed(2)}`;
+          `--delay:${(-Math.random() * 16).toFixed(1)}s;--x:${(Math.random() * 60 - 30).toFixed(0)}px;--o:${(0.45 + Math.random() * 0.5).toFixed(2)}` +
+          (cls === 'confetti' ? `;--c:${colours[i % colours.length]}` : '');
         snow.appendChild(f);
       }
       document.body.appendChild(snow);
-    } else if (!deco && snow) snow.remove();
+    }
   }
   $('festiveToggle').addEventListener('change', (e) => {
     store.set('ws-festive', e.target.checked ? 'on' : 'off');
@@ -2488,6 +2517,7 @@
       const ev = el('div', 'progress-card event-card');
       ev.append(el('b', null, `${e.icon} ${e.name} is on!`),
         el('span', null, have ? `You've unlocked the ${names.join(' and ')}. Enjoy!` : `Finish a round before ${fmtMD(e.to)} to unlock the ${names.join(' and ')} for good.`));
+      if (e.xpMultiplier > 1) ev.appendChild(el('b', 'event-xp', `⚡ ${e.xpMultiplier}× XP on every round until ${fmtMD(e.to)}!`));
       box.appendChild(ev);
     }
     if (!profile || !profile.progress) {

@@ -134,3 +134,21 @@ test('festive presents: random tiers, rolled at round end, XP added only when un
   assert.ok(next.bonuses.some((b) => /Present you hadn't unwrapped/.test(b.label) && b.xp === 50));
   assert.strictEqual(user.present, null);
 });
+
+test('seasonal events: Easter moves with the calendar; birthday week doubles round XP', () => {
+  assert.deepStrictEqual([2026, 2027, 2028, 2029].map((y) => progress.easterSunday(y).toISOString().slice(0, 10)),
+    ['2026-04-05', '2027-03-28', '2028-04-16', '2029-04-01']);
+  const easter = progress.EVENTS.find((e) => e.id === 'easter');
+  assert.deepStrictEqual(progress.eventDates(easter, 2027), { from: '03-26', to: '04-05' }, 'Good Friday to the Monday after next');
+  assert.deepStrictEqual(progress.activeEvents('2027-03-26').map((e) => e.id), ['easter']);
+  assert.deepStrictEqual(progress.activeEvents('2027-04-06').map((e) => e.id), []);
+  assert.deepStrictEqual(progress.activeEvents('2027-01-20').map((e) => e.id), ['summer']);
+  assert.deepStrictEqual(progress.activeEvents('2027-11-28').map((e) => e.id), ['birthday']);
+  assert.strictEqual(progress.xpMultiplier('2027-11-28'), 2);
+  assert.strictEqual(progress.xpMultiplier('2027-06-01'), 1);
+  // Events never overlap, and every event item exists in the shop.
+  for (let d = new Date('2027-01-01T00:00:00Z'); d < new Date('2028-01-01T00:00:00Z'); d = new Date(d.getTime() + 86400000)) {
+    assert.ok(progress.activeEvents(d.toISOString().slice(0, 10)).length <= 1, d.toISOString());
+  }
+  for (const e of progress.EVENTS) for (const id of e.items) assert.ok(shop.BY_ID[id], id);
+});

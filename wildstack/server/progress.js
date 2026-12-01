@@ -82,10 +82,39 @@ const EVENTS = [
   { id: 'valentines', icon: '💘', name: "Valentine's", from: '02-07', to: '02-21', items: ['frame-hearts'] },
   { id: 'halloween', icon: '🎃', name: 'Halloween', from: '10-15', to: '11-05', items: ['frame-pumpkin', 'table-haunted'] },
   { id: 'festive', icon: '🎄', name: 'Festive season', from: '12-01', to: '01-06', items: ['frame-snow', 'table-festive', 'deck-festive', 'frame-santa'] },
+  { id: 'summer', icon: '☀️', name: 'Summer holidays', from: '01-10', to: '02-02', items: ['frame-sun', 'table-beach'] },
+  // Easter moves every year: from Good Friday to the Monday a week after Easter.
+  { id: 'easter', icon: '🐣', name: 'Easter', easter: [-2, 8], items: ['frame-bunny', 'table-meadow'] },
+  // Wildstack's birthday (first launched 28 November 2026): double XP all week.
+  { id: 'birthday', icon: '🎂', name: 'Wildstack birthday week', from: '11-24', to: '11-30', items: ['frame-party', 'table-party'], xpMultiplier: 2 },
 ];
+/** Easter Sunday for a year (Gregorian calendar), as a UTC date. */
+function easterSunday(year) {
+  const a = year % 19; const b = Math.floor(year / 100); const c = year % 100;
+  const d = Math.floor(b / 4); const e = b % 4; const f = Math.floor((b + 8) / 25); const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30; const i = Math.floor(c / 4); const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7; const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31); const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(Date.UTC(year, month - 1, day));
+}
+/** An event's first and last day (MM-DD) in a given year. */
+function eventDates(e, year) {
+  if (!e.easter) return { from: e.from, to: e.to };
+  const sun = easterSunday(year);
+  const md = (offset) => new Date(sun.getTime() + offset * 86400000).toISOString().slice(5, 10);
+  return { from: md(e.easter[0]), to: md(e.easter[1]) };
+}
 function activeEvents(day = dayKey()) {
   const md = day.slice(5);
-  return EVENTS.filter((e) => (e.from <= e.to ? md >= e.from && md <= e.to : md >= e.from || md <= e.to));
+  const year = Number(day.slice(0, 4));
+  return EVENTS.filter((e) => {
+    const { from, to } = eventDates(e, year);
+    return from <= to ? md >= from && md <= to : md >= from || md <= to;
+  });
+}
+/** Round XP multiplier from events (e.g. double XP in the birthday week). */
+function xpMultiplier(day = dayKey()) {
+  return activeEvents(day).reduce((m, e) => Math.max(m, e.xpMultiplier || 1), 1);
 }
 
 // ---------- festive presents ----------
@@ -220,7 +249,7 @@ function catalog() {
   const day = dayKey();
   return {
     achievements: ACHIEVEMENTS.map(({ id, icon, name, desc, xp, reward }) => ({ id, icon, name, desc, xp, reward: reward || null })),
-    events: EVENTS.map(({ id, icon, name, from, to, items }) => ({ id, icon, name, from, to, items })),
+    events: EVENTS.map((e) => ({ id: e.id, icon: e.icon, name: e.name, items: e.items, xpMultiplier: e.xpMultiplier || 1, ...eventDates(e, Number(day.slice(0, 4))) })),
     activeEvents: activeEvents(day).map((e) => e.id),
     challengeXp: CHALLENGE_XP,
     presentTiers: PRESENT_TIERS.map(({ id, name, chance, min, max }) => ({ id, name, chance, min, max })),
@@ -228,6 +257,6 @@ function catalog() {
 }
 
 module.exports = {
-  dayKey, weekKey, previousWeekKey, challengeFor, CHALLENGES, ACHIEVEMENTS, ACH_BY_ID, EVENTS, activeEvents, PRESENT_TIERS, rollPresent, openPresent,
+  dayKey, weekKey, previousWeekKey, challengeFor, CHALLENGES, ACHIEVEMENTS, ACH_BY_ID, EVENTS, activeEvents, xpMultiplier, easterSunday, eventDates, PRESENT_TIERS, rollPresent, openPresent,
   applyRound, recordWeek, progressFor, badgeFor, weekStats, catalog, today,
 };
