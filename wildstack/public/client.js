@@ -651,6 +651,15 @@
       if (m.registered) name.appendChild(el('span', 'tag reg', '✓'));
       if (m.isBot) name.appendChild(el('span', 'tag cpu', `CPU · ${LEVEL_NAMES[m.level] || m.level}`));
       if (m.id === room.hostId) name.appendChild(el('span', 'tag', 'host'));
+      if (room.settings.teams && (m.team === 0 || m.team === 1)) {
+        const tb = el('button', `tag team-tag team-${m.team}`, TEAM_LABEL[m.team]);
+        tb.type = 'button';
+        if (room.hostId === me.playerId) {
+          tb.title = `Move ${m.name} to Team ${TEAM_LABEL[1 - m.team]}`;
+          tb.onclick = () => sendMsg({ type: 'setTeam', id: m.id, team: 1 - m.team });
+        } else tb.disabled = true;
+        name.appendChild(tb);
+      }
       if (!m.connected) name.appendChild(el('span', 'tag off', 'offline'));
       li.appendChild(name);
       if (m.isBot && room.hostId === me.playerId) {
@@ -700,7 +709,8 @@
 
   // Mirrors the server's check so the host sees problems before pressing Start.
   function settingsProblem(st, players) {
-    const stock = st.stockSize || (players <= 4 ? 30 : 20);
+    if (st.teams && players !== 4) return `Teams (2v2) need exactly 4 players: there ${players === 1 ? 'is' : 'are'} ${players}. Add computer players or turn teams off.`;
+    const stock = st.stockSize || (st.teams ? 20 : players <= 4 ? 30 : 20);
     const have = 12 * st.copies + st.wilds;
     const needed = players * (stock + st.handSize) + st.handSize;
     return needed > have
@@ -722,20 +732,22 @@
       if (document.activeElement !== input) input.value = st[k];
     }
     $('setPlayOn').checked = !!st.playOn;
-    $('setPlayOn').disabled = !isHost;
+    $('setPlayOn').disabled = !isHost || !!st.teams;
+    $('setTeams').checked = !!st.teams;
+    $('setTeams').disabled = !isHost;
     $('setBombs').checked = !!st.bombs;
     $('setBombs').disabled = !isHost;
     $('setBombReuse').checked = st.bombReuse !== false;
     $('setBombReuse').disabled = !isHost;
     document.querySelectorAll('.bomb-opt').forEach((x) => x.classList.toggle('hidden', !st.bombs));
     const players = room.members.length;
-    const stock = st.stockSize || (Math.max(2, players) <= 4 ? 30 : 20);
+    const stock = st.stockSize || (st.teams ? 20 : Math.max(2, players) <= 4 ? 30 : 20);
     const bombs = st.bombs ? st.bombCount || 2 : 0;
     const total = 12 * st.copies + st.wilds + bombs;
     // One-line summaries in each section header, so the whole ruleset reads at a glance.
     $('sum-deck').textContent = `${total} cards · ${st.wilds} wild${st.wilds === 1 ? '' : 's'}`;
     $('sum-cards').textContent = `Stockpile ${stock}${st.stockSize ? '' : ' (auto)'} · hand ${st.handSize} · ${st.discardPiles} discard pile${st.discardPiles === 1 ? '' : 's'}`;
-    $('sum-winning').textContent = st.playOn ? 'Play on for every place' : 'First to finish wins';
+    $('sum-winning').textContent = st.teams ? 'Teams (2v2)' : st.playOn ? 'Play on for every place' : 'First to finish wins';
     $('sum-bombs').textContent = bombs ? `${bombs} bomb${bombs === 1 ? '' : 's'} · ${st.bombReuse !== false ? 'reused' : 'one use each'}` : 'Off';
     const sum = $('deckSummary');
     sum.classList.toggle('bad', !!problem);
@@ -743,7 +755,9 @@
       `Deck: ${total} cards (${12 * st.copies} numbered + ${st.wilds} wild${bombs ? ` + ${bombs} bomb${bombs === 1 ? '' : 's'}` : ''}). ` +
       `Each player gets a ${stock}-card stockpile${st.stockSize ? '' : ' (auto)'}, ` +
       `draws up to ${st.handSize} cards per turn, and has ${st.discardPiles} discard pile${st.discardPiles === 1 ? '' : 's'}. ` +
-      (st.playOn
+      (st.teams
+        ? 'Two teams of two: play from your partner\'s stockpile and discards too, and a team wins when both partners\' stockpiles are empty.'
+        : st.playOn
         ? 'After someone wins, the rest keep playing for 2nd, 3rd and so on.'
         : 'The game ends as soon as the first player wins.') +
       (bombs ? (st.bombReuse !== false ? ' Used bombs are shuffled back into the draw pile.' : ' Each bomb can only be used once.') : '');
@@ -774,12 +788,28 @@
     return card === WILD || card === pile.count + 1;
   }
 
+  /** Two card sources are the same pile (teams: whose pile matters too). */
+  function sameSource(a, b) {
+    return !!a && !!b && a.type === b.type && (a.index || 0) === (b.index || 0) && (a.owner || 'me') === (b.owner || 'me');
+  }
+  /** Teams: my partner in this game (or null). */
+  function partnerIn(game, mine) {
+    if (!game.teams || !mine || mine.team === null || mine.team === undefined) return null;
+    return game.players.find((p) => p.id !== mine.id && p.team === mine.team) || null;
+  }
+  /** The card on top of a source pile (my own, or my partner's in teams games). */
+  function sourceTop(game, mine, src) {
+    if (!src) return null;
+    if (src.type === 'hand') return src.owner ? null : game.hand[src.index];
+    const owner = src.owner === 'partner' ? partnerIn(game, mine) : mine;
+    if (!owner) return null;
+    if (src.type === 'stock') return owner.stockTop;
+    const d = owner.discards[src.index];
+    return d && d.length ? d[d.length - 1] : null;
+  }
   function selectedCard(game, mine) {
     if (!selected) return null;
-    if (selected.type === 'hand') return game.hand[selected.index];
-    if (selected.type === 'stock') return mine.stockTop;
-    const d = mine.discards[selected.index];
-    return d[d.length - 1];
+    return sourceTop(game, mine, selected);
   }
 
   function renderGame(room, game) {
@@ -811,13 +841,17 @@
     const selCard = myTurn ? selectedCard(game, mine) : null;
     if (selected && (selCard === undefined || selCard === null)) selected = null;
 
-    // Opponents
+    // Opponents (and, in teams games, your partner, whose stockpile and discards you can play from)
     const opps = $('opponents');
     opps.innerHTML = '';
-    for (const p of game.players) {
-      if (p.id === me.playerId) continue;
+    const partner = partnerIn(game, mine);
+    const others = game.players.filter((p) => p.id !== me.playerId);
+    if (partner) others.sort((a, b) => (b.id === partner.id) - (a.id === partner.id)); // partner first
+    for (const p of others) {
       const member = room.members.find((m) => m.id === p.id);
-      const box = el('div', 'opp' + (p.id === game.currentPlayerId ? ' active' : ''));
+      const isPartner = !!partner && p.id === partner.id;
+      const box = el('div', 'opp' + (p.id === game.currentPlayerId ? ' active' : '') +
+        (game.teams && p.team !== null ? ` team-${p.team}` : '') + (isPartner ? ' partner' : ''));
       box.dataset.id = p.id;
       const name = el('div', 'name');
       name.append(
@@ -827,7 +861,9 @@
       );
       if (member && !member.connected) name.appendChild(el('span', 'tag off', 'offline'));
       if (member && member.autoplay) name.appendChild(el('span', 'tag auto', '🤖 auto'));
-      if (p.place) {
+      if (isPartner) name.appendChild(el('span', 'tag partner-tag', '🤝 Partner'));
+      else if (game.teams && p.team !== null) name.appendChild(el('span', `tag team-tag team-${p.team}`, TEAM_LABEL[p.team]));
+      if (p.place && !game.teams) {
         name.appendChild(el('span', 'tag place', `${MEDAL[p.place] || ''} ${ordinal(p.place)}`.trim()));
         box.classList.add('finished');
       }
@@ -838,6 +874,7 @@
       const oStock = cardEl(p.stockTop, '', { seed: `s:${p.id}:${p.stockCount}` });
       setThickness(oStock, p.stockCount);
       if (p.stockCount) oStock.appendChild(badge(p.stockCount));
+      if (isPartner && myTurn && p.stockTop !== null) makeSelectable(oStock, { type: 'stock', index: 0, owner: 'partner' });
       stockWrap.appendChild(oStock);
       row.appendChild(stockWrap);
       const dWrap = el('div', 'pile-group');
@@ -846,6 +883,7 @@
       p.discards.forEach((d, di) => {
         const pe = discardPileEl(d, 10, `d:${p.id}:${di}`);
         if (prev && prev.discards[p.id] && d.length > prev.discards[p.id][di]) pe.lastChild.classList.add('pop');
+        if (isPartner && myTurn && d.length) makeSelectable(pe.lastChild, { type: 'discard', index: di, owner: 'partner' });
         drow.appendChild(pe);
       });
       dWrap.appendChild(drow);
@@ -909,6 +947,8 @@
           : selected.type === 'hand'
           ? 'Place it on a glowing build pile, or on one of your discard piles to end your turn.'
           : 'Place it on a glowing build pile.'
+        : game.teams && mine.stockCount === 0 && partnerIn(game, mine)
+        ? `Your stockpile is clear! Help ${partnerIn(game, mine).name} empty theirs: their piles glow too.`
         : 'Your turn — pick a card.';
     } else {
       statusText = `${cur.name}'s turn…`;
@@ -998,7 +1038,13 @@
     const over = $('winner');
     if (game.over) {
       const w = game.places[0];
-      $('winnerText').textContent = w && w.id === me.playerId ? '🎉 You win!' : `${w ? w.name : 'Someone'} wins!`;
+      if (game.teams && game.winningTeam !== null) {
+        const mates = game.players.filter((p) => p.team === game.winningTeam);
+        const mineWon = mates.some((p) => p.id === me.playerId);
+        $('winnerText').textContent = mineWon
+          ? `🎉 Your team wins! (${mates.map((p) => (p.id === me.playerId ? 'you' : p.name)).join(' & ')})`
+          : `Team ${TEAM_LABEL[game.winningTeam]} wins! (${mates.map((p) => p.name).join(' & ')})`;
+      } else $('winnerText').textContent = w && w.id === me.playerId ? '🎉 You win!' : `${w ? w.name : 'Someone'} wins!`;
       const list = $('standings');
       list.innerHTML = '';
       if (game.places.length > 1) {
@@ -1067,6 +1113,7 @@
   }
 
   const MEDAL = { 1: '🥇', 2: '🥈', 3: '🥉' };
+  const TEAM_LABEL = ['🔵 Blue', '🟠 Orange'];
   function ordinal(n) {
     const sfx = ['th', 'st', 'nd', 'rd'];
     const v = n % 100;
@@ -1075,13 +1122,11 @@
 
   function makeSelectable(cardNode, source) {
     cardNode.classList.add('clickable');
-    if (selected && selected.type === source.type && selected.index === source.index) {
-      cardNode.classList.add('selected');
-    }
-    if (drag && drag.started && drag.source.type === source.type && drag.source.index === source.index) cardNode.classList.add('drag-src');
+    if (sameSource(selected, source)) cardNode.classList.add('selected');
+    if (drag && drag.started && sameSource(drag.source, source)) cardNode.classList.add('drag-src');
     cardNode.onclick = () => {
       if (suppressClick) return;
-      const same = selected && selected.type === source.type && selected.index === source.index;
+      const same = sameSource(selected, source);
       if (!same && quickPlay(source)) return;
       selected = same ? null : source;
       render();
@@ -1098,10 +1143,7 @@
     const game = state.game;
     const mine = game.players.find((p) => p.id === me.playerId);
     if (!mine) return null;
-    if (source.type === 'hand') return game.hand[source.index];
-    if (source.type === 'stock') return mine.stockTop;
-    const d = mine.discards[source.index];
-    return d && d.length ? d[d.length - 1] : null;
+    return sourceTop(game, mine, source);
   }
   /**
    * Quick play: if the tapped card fits a build pile, play it straight away. Numbered cards fit at
@@ -1981,7 +2023,9 @@
   function celebrate(room, game) {
     const key = room.code + ':' + room.round;
     const w = game.places[0];
-    const iWon = !!w && w.id === me.playerId;
+    const iWon = game.teams && game.winningTeam !== null
+      ? game.players.some((p) => p.id === me.playerId && p.team === game.winningTeam)
+      : !!w && w.id === me.playerId;
     const wm = w && room.members.find((m) => m.id === w.id);
     $('winnerAvatar').replaceChildren(avatarEl(wm ? wm.avatar : null));
     document.querySelector('.round-end').classList.toggle('lost', !iWon);
@@ -2162,7 +2206,7 @@
     const best = [...ps].sort((a, b) => b.bestTurn - a.bestTurn)[0];
     if (best && best.bestTurn >= 2) out.push(`🔥 ${best.name} played ${best.bestTurn} stockpile cards in one turn`);
     const winner = ps.find((p) => p.place === 1);
-    const close = ps.filter((p) => p !== winner && !p.place && p.stockLeft > 0).sort((a, b) => a.stockLeft - b.stockLeft)[0];
+    const close = ps.filter((p) => p.place !== 1 && (s.teams || !p.place) && p.stockLeft > 0).sort((a, b) => a.stockLeft - b.stockLeft)[0];
     if (winner && close && close.stockLeft <= 3) out.push(`😮 ${close.name} was only ${close.stockLeft} card${close.stockLeft === 1 ? '' : 's'} away from winning`);
     const boom = [...ps].sort((a, b) => b.biggestBomb - a.biggestBomb)[0];
     if (boom && boom.biggestBomb >= 5) out.push(`💣 ${boom.name} blew up a pile of ${boom.biggestBomb} cards`);
@@ -2196,6 +2240,7 @@
       const cleared = s.stockSize - p.stockLeft;
       const top = el('div', 'recap-top');
       top.append(avatarEl(m && m.avatar), el('b', null, `${MEDAL[p.place] || ''} ${p.id === me.playerId ? 'You' : p.name}`.trim()),
+        ...(s.teams && p.team !== null ? [el('span', `tag team-tag team-${p.team}`, TEAM_LABEL[p.team])] : []),
         el('small', null, p.stockLeft ? `${cleared}/${s.stockSize} cleared` : 'Stockpile cleared!'));
       const bar = el('div', 'recap-bar');
       const fill = el('span');
@@ -2240,7 +2285,8 @@
     // Headline.
     const winner = players.find((p) => p.place === 1);
     g.fillStyle = '#fff'; g.font = font(800, 64);
-    g.fillText(winner ? `🏆 ${winner.name} won!` : 'Round complete', 80, 250);
+    const teamWin = s.teams && s.winningTeam !== null ? players.filter((p) => p.team === s.winningTeam).map((p) => p.name).join(' & ') : null;
+    g.fillText(teamWin ? `🏆 ${teamWin} won!` : winner ? `🏆 ${winner.name} won!` : 'Round complete', 80, 250);
     g.fillStyle = 'rgba(255,255,255,0.7)'; g.font = font(500, 34);
     g.fillText([`Round ${room.round}`, s.minutes ? `${s.minutes} min` : '', `${s.turns} turn${s.turns === 1 ? '' : 's'}`, `${players.length} players`].filter(Boolean).join('  ·  '), 80, 315);
     // Players.
@@ -3379,6 +3425,7 @@
     $(id).addEventListener('keydown', (e) => e.key === 'Enter' && e.target.blur());
   }
   $('setPlayOn').addEventListener('change', (e) => sendSettings({ playOn: e.target.checked }));
+  $('setTeams').addEventListener('change', (e) => sendSettings({ teams: e.target.checked }));
   $('setBombs').addEventListener('change', (e) => sendSettings({ bombs: e.target.checked }));
   // Setup sections: remember which ones are open on this device.
   (() => {

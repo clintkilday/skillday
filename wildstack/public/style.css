@@ -2592,3 +2592,15 @@ body.seasonal:not(.festive)[data-season='birthday'] .logo-mark::before { left: -
     radial-gradient(ellipse at 50% 30%, #7048c8 0%, #4b2a95 55%, #221147 100%);
   --rim: linear-gradient(180deg, #ffd43b, #cc5de8);
 }
+
+/* Teams (2v2) */
+.tag.team-tag { border: 0; font: inherit; font-size: 0.75rem; cursor: default; }
+button.tag.team-tag:not(:disabled) { cursor: pointer; }
+.tag.team-tag.team-0 { background: rgba(77, 150, 255, 0.25); color: #bcd7ff; }
+.tag.team-tag.team-1 { background: rgba(255, 146, 43, 0.25); color: #ffd2a6; }
+.tag.partner-tag { background: rgba(111, 227, 161, 0.22); color: #c4f5d8; }
+.opp.team-0 { border-color: rgba(77, 150, 255, 0.55); }
+.opp.team-1 { border-color: rgba(255, 146, 43, 0.55); }
+.opp.partner { box-shadow: 0 0 0 2px rgba(111, 227, 161, 0.55), 0 10px 24px rgba(0, 0, 0, 0.28); }
+.opp.partner .card.clickable { cursor: pointer; outline: 2px solid rgba(111, 227, 161, 0.7); outline-offset: 1px; }
+.opp.partner .card.selected { outline-color: var(--sel); transform: translateY(-4px); }

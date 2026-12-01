@@ -2,6 +2,10 @@
 
 The version shows next to the Wildstack logo. Tap it to see what's new (and the exact build code). After an update, players see the new entries in a **What's new** popup. Each `- ` line under a `## x.y.z` heading becomes one bullet in that popup, so write them for players.
 
+## 2.30.0
+
+- 🤝 **Teams (2v2)!** Switch on Teams in the game setup for four players in two teams. Play from your partner's stockpile and discard piles too, and win together when both stockpiles are empty. Computer players make good teammates.
+
 ## 2.29.0
 
 - 🗓️ **More seasonal events**, each with its own decorations and things to unlock: Summer holidays (Beach table, Sunshine ring), Easter (Spring meadow table, Bunny ears) and Wildstack's birthday week in November, with **double XP** all week, a Birthday table and a Party hat.

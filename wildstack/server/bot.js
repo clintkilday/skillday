@@ -10,7 +10,7 @@
 //   hard   - normal, plus avoids setting up the next player's stockpile card and keeps
 //            low cards/wilds for later
 
-const { WILD, BOMB, canPlayOn } = require('./game');
+const { WILD, BOMB, canPlayOn, partnerOf } = require('./game');
 
 const LEVELS = ['easy', 'normal', 'hard'];
 const MAX_PILE = 12;
@@ -31,12 +31,16 @@ function nextActivePlayer(game, me) {
   return null;
 }
 
-/** All cards the bot could play right now, as {source, card}. */
-function sources(me) {
+/** All cards the bot could play right now, as {source, card} (in teams games, the partner's piles too). */
+function sources(me, partner = null) {
   const out = [];
   if (me.stock.length) out.push({ source: { type: 'stock' }, card: top(me.stock) });
   me.discards.forEach((d, i) => d.length && out.push({ source: { type: 'discard', index: i }, card: top(d) }));
   me.hand.forEach((c, i) => out.push({ source: { type: 'hand', index: i }, card: c }));
+  if (partner) {
+    if (partner.stock.length) out.push({ source: { type: 'stock', owner: 'partner' }, card: top(partner.stock) });
+    partner.discards.forEach((d, i) => d.length && out.push({ source: { type: 'discard', index: i, owner: 'partner' }, card: top(d) }));
+  }
   return out;
 }
 
@@ -106,29 +110,41 @@ function bombSource(me) {
 }
 
 function chooseMove(game, botId, level = 'normal', rng = Math.random) {
-  const me = game.players.find((p) => p.id === botId);
-  if (!me) return null;
-  const stockTop = top(me.stock);
+  const player = game.players.find((p) => p.id === botId);
+  if (!player) return null;
+  const partner = partnerOf(game, player);
+  const ownTop = top(player.stock);
 
   // 1. Always play the stockpile card when possible (a stockpile bomb goes off straight away).
-  if (stockTop !== undefined) {
-    const i = stockTop === BOMB ? bombTarget(game, me) : pileFor(game, stockTop);
+  if (ownTop !== undefined) {
+    const i = ownTop === BOMB ? bombTarget(game, player) : pileFor(game, ownTop);
     if (i >= 0) return play({ type: 'stock' }, i);
   }
+  // 1p. Teams: the partner's stockpile card is just as good.
+  const partnerTop = partner ? top(partner.stock) : undefined;
+  if (partnerTop !== undefined && partnerTop !== BOMB) {
+    const i = pileFor(game, partnerTop);
+    if (i >= 0) return play({ type: 'stock', owner: 'partner' }, i);
+  }
+  // In teams games the bot plans with its partner's discards as well, and works towards the
+  // partner's stockpile once its own is empty.
+  const me = partner ? { ...player, discards: [...player.discards, ...partner.discards] } : player;
+  const stockTop = ownTop !== undefined ? ownTop : partnerTop;
+  const srcs = () => (partner ? sources(player, partner) : sources(player));
 
-  if (level === 'easy') return easyMove(game, me, rng);
+  if (level === 'easy') return easyMove(game, player, rng);
 
-  const next = nextActivePlayer(game, me);
+  const next = nextActivePlayer(game, player);
   const nextNeeds = next && next.stock.length ? top(next.stock) : null;
   // At most one bomb a turn: otherwise a bot can blow up, redraw and rebuild the same pile forever.
-  const bomb = game.bombsThisTurn ? null : bombSource(me);
+  const bomb = game.bombsThisTurn ? null : bombSource(player);
   // 1b. Bombs: clear the way to our own stockpile card (restart a pile from 1), or stop the next
   //     player from playing theirs. Normal bots only sometimes spot the blocking play.
   if (bomb && stockTop !== undefined && stockTop !== WILD && stockTop !== BOMB) {
     const reachable = game.build.some((p) => p.length < stockTop && canBridge(me, p.length, stockTop, { deep: level === 'hard', maxWilds: 2 }));
     const hasEmpty = game.build.some((p) => p.length === 0);
     if (!reachable && !hasEmpty && canBridge(me, 0, stockTop, { deep: level === 'hard', maxWilds: 2 })) {
-      const i = bombTarget(game, me);
+      const i = bombTarget(game, player);
       if (i >= 0) return play(bomb, i);
     }
   }
@@ -155,7 +171,7 @@ function chooseMove(game, botId, level = 'normal', rng = Math.random) {
         : { deep: false, maxWilds: rng() < FEATURES.normalWildSense ? FEATURES.normalMaxWilds : 0 };
       if (!canBridge(me, c, stockTop, bridgeOpts)) continue;
       const need = c + 1;
-      const all = sources(me).filter((s) => s.source.type !== 'stock');
+      const all = srcs().filter((s) => s.source.type !== 'stock');
       const pick =
         all.find((s) => s.source.type === 'discard' && s.card === need) ||
         all.find((s) => s.source.type === 'hand' && s.card === need) ||
@@ -170,22 +186,22 @@ function chooseMove(game, botId, level = 'normal', rng = Math.random) {
     const reachable = game.build.some((p) => p.length < stockTop && canBridge(me, p.length, stockTop, { deep: level === 'hard' }));
     const full = game.build.findIndex((p) => p.length === MAX_PILE - 1);
     if (!reachable && full >= 0) {
-      const wild = sources(me).find((x) => x.card === WILD && x.source.type !== 'stock');
+      const wild = srcs().find((x) => x.card === WILD && x.source.type !== 'stock');
       if (wild) return play(wild.source, full);
     }
   }
 
   // 2b. Hard: if the whole hand can be played out (wilds included), do it - emptying the
   //     hand draws five fresh cards, which is the fastest way to find stockpile plays.
-  if (FEATURES.emptyHand && level === 'hard' && me.hand.length) {
-    const first = handClearingMove(game, me);
+  if (FEATURES.emptyHand && level === 'hard' && player.hand.length) {
+    const first = handClearingMove(game, player);
     if (first) return first;
   }
 
   // 3. Play discard-pile tops that fit (frees space), then numbered hand cards.
   //    Never spend a wild here; hard bots also avoid setting up the next player.
   const candidates = [];
-  for (const s of sources(me)) {
+  for (const s of srcs()) {
     if (s.source.type === 'stock' || s.card === WILD || s.card === BOMB) continue;
     game.build.forEach((p, i) => {
       if (!canPlayOn(s.card, p)) return;
@@ -196,7 +212,7 @@ function chooseMove(game, botId, level = 'normal', rng = Math.random) {
   candidates.sort((a, b) => b.prio - a.prio);
   if (candidates.length) return play(candidates[0].source, candidates[0].pile);
 
-  return discardMove(game, me, level, rng);
+  return discardMove(game, player, level, rng);
 }
 
 /** If every hand card can be played onto the build piles this turn, return the first such play. */
@@ -250,7 +266,7 @@ function discardMove(game, me, level, rng) {
   if (!me.hand.length) {
     // Nothing to discard: play anything legal (wilds on discard piles included) before passing.
     // Bombs are left alone here: blowing piles up just to keep busy can stop anyone ever finishing.
-    for (const s of sources(me)) {
+    for (const s of sources(me, partnerOf(game, me))) {
       if (s.card === BOMB) continue;
       const i = pileFor(game, s.card);
       if (i >= 0) return play(s.source, i);

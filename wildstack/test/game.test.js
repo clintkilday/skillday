@@ -157,7 +157,7 @@ test('emptying hand mid-turn refills to the configured hand size', () => {
 
 test('settings are clamped and validated', () => {
   const s = g.normalizeSettings({ wilds: -5, copies: 999, handSize: 'x', stockSize: 2, discardPiles: 9 });
-  assert.deepStrictEqual(s, { wilds: 0, copies: 24, handSize: 5, stockSize: 5, discardPiles: 6, bombCount: 2, playOn: false, bombs: false, bombReuse: true });
+  assert.deepStrictEqual(s, { wilds: 0, copies: 24, handSize: 5, stockSize: 5, discardPiles: 6, bombCount: 2, playOn: false, bombs: false, bombReuse: true, teams: false });
   const tooSmall = g.normalizeSettings({ copies: 4, wilds: 0, stockSize: 50 });
   assert.match(g.checkSettings(tooSmall, 2), /Not enough|need at least/);
   assert.throws(() => g.createGame(players, { settings: tooSmall }));
@@ -374,4 +374,68 @@ test('round recap: per-player stats and timing once the round is over', () => {
   const me = s.players.find((p) => p.id === cur.id);
   assert.deepStrictEqual([me.place, me.stockLeft, me.stockPlayed, me.wildsPlayed, me.cardsPlayed], [1, 0, 1, 1, 1]);
   assert.strictEqual(s.players.find((p) => p.id !== cur.id).stockLeft, 30);
+});
+
+test("teams (2v2): partners play from each other's piles, and a team wins when both stockpiles are empty", () => {
+  const g = require('../server/game');
+  const ps = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id.toUpperCase() }));
+  assert.match(g.checkSettings(g.normalizeSettings({ teams: true }), 3), /exactly 4 players/);
+  const game = g.createGame(ps, { settings: { teams: true }, rng: () => 0 });
+  assert.deepStrictEqual(game.players.map((p) => p.team), [0, 1, 0, 1], 'seats alternate teams');
+  assert.strictEqual(game.players[0].stock.length, 20, 'shorter stockpiles in teams games');
+  assert.strictEqual(game.settings.playOn, false);
+  const [A, B, C, D] = game.players; // A & C v B & D
+  game.turn = 0;
+  game.build = [[], [], [], []];
+  A.hand = [5, 6, 7, 8, 9];
+  // Play from the partner's stockpile and discards (but never their hand), and only discard your own cards.
+  C.stock.push(1);
+  C.discards[0].push(2);
+  assert.ok(g.applyMove(game, 'a', { type: 'stock', owner: 'partner' }, { type: 'build', index: 0 }).ok);
+  assert.ok(g.applyMove(game, 'a', { type: 'discard', index: 0, owner: 'partner' }, { type: 'build', index: 0 }).ok);
+  assert.strictEqual(game.build[0].length, 2);
+  assert.match(game.log.join('\n'), /A played 1 from C's stockpile/);
+  assert.match(g.applyMove(game, 'a', { type: 'hand', index: 0, owner: 'partner' }, { type: 'build', index: 1 }).error, /partner's hand/);
+  C.discards[1].push(9);
+  assert.match(g.applyMove(game, 'a', { type: 'discard', index: 1, owner: 'partner' }, { type: 'discard', index: 0 }).error, /from your hand/);
+  // Opponents' piles are off limits: B has no "partner" option pointing at A.
+  const view = g.viewFor(game, 'a');
+  assert.ok(view.teams && view.players.every((p) => p.team === 0 || p.team === 1));
+  // A empties their own stockpile: they keep playing (no win yet).
+  A.stock = [3];
+  assert.ok(g.applyMove(game, 'a', { type: 'stock' }, { type: 'build', index: 0 }).ok);
+  assert.ok(!game.over, 'one empty stockpile is not enough');
+  assert.match(game.log.join('\n'), /keep playing to help C/);
+  // Then clears C's last card: Team Blue wins, both partners 1st.
+  C.stock = [4];
+  assert.ok(g.applyMove(game, 'a', { type: 'stock', owner: 'partner' }, { type: 'build', index: 0 }).ok);
+  assert.ok(game.over);
+  assert.strictEqual(game.winningTeam, 0);
+  assert.deepStrictEqual(['a', 'b', 'c', 'd'].map((id) => g.placeOf(game, id)), [1, 2, 1, 2]);
+  const s = g.viewFor(game, 'b').summary;
+  assert.ok(s.teams && s.winningTeam === 0);
+  assert.deepStrictEqual(s.players.map((p) => [p.id, p.team, p.place]), [['a', 0, 1], ['b', 1, 2], ['c', 0, 1], ['d', 1, 2]]);
+});
+
+test('teams (2v2): computer players finish whole team games', () => {
+  const g = require('../server/game');
+  const bot = require('../server/bot');
+  let seed = 7;
+  const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  let partnerPlays = 0;
+  for (let n = 0; n < 12; n++) {
+    const game = g.createGame(['a', 'b', 'c', 'd'].map((id) => ({ id, name: id })), { settings: { teams: true }, rng });
+    let moves = 0;
+    while (!game.over && moves < 20000) {
+      const cur = game.players[game.turn];
+      const mv = bot.chooseMove(game, cur.id, ['easy', 'normal', 'hard'][n % 3], rng);
+      const r = mv.type === 'pass' ? g.passTurn(game, cur.id) : g.applyMove(game, cur.id, mv.source, mv.target);
+      assert.ok(r.ok, `${JSON.stringify(mv)}: ${r.error}`);
+      if (mv.source && mv.source.owner === 'partner') partnerPlays++;
+      moves++;
+    }
+    assert.ok(game.over, 'game finished');
+    assert.ok(game.winningTeam === 0 || game.winningTeam === 1);
+  }
+  assert.ok(partnerPlays > 20, `bots use their partner's piles (${partnerPlays} plays)`);
 });

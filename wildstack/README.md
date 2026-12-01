@@ -132,6 +132,12 @@ From 1 December to 6 January (game time zone), Wildstack dresses up: snow falls 
 
 **Presents:** during the festive season, signed-in players get a wrapped present after every round they finish (not the tutorial, and not rounds a computer player finished for them). Tap it to unwrap it for bonus XP. The server picks the tier at random when the round ends: a red **Small present** (60%, 20–35 XP), a green **Big present** (30%, 60–90 XP) or a glowing **Golden present** (10%, 150–220 XP). The XP is added when the present is opened. An unopened present waits on the home screen, and if it's still wrapped when the next round ends, its XP is added automatically so it's never lost.
 
+## Teams (2v2)
+
+Turn on **🤝 Teams (2v2)** under 🏆 Winning in the game setup (it needs exactly 4 players; computer players can fill seats). Players are split into 🔵 Blue and 🟠 Orange automatically, and the host taps a player's team badge to move them (someone swaps back so it stays two v two). Partners sit opposite, so turns alternate between the teams.
+
+On your turn you can also play from your **partner's stockpile and discard piles** (shown first, with a 🤝 Partner tag and glowing cards). Hands stay private, and you only discard your own cards. Stockpiles are 20 cards each by default. A team wins when **both** partners' stockpiles are empty; whoever runs out first keeps playing to help. Both winners get the win, the XP for it (your opponents are the other team) and the round on the scoreboard. Computer players play as good partners too: they play your stockpile card when they can and use your discards. If a game gets stuck, the team with fewer stockpile cards left wins.
+
 ## Safety: name filter and blocking
 
 **Names.** Usernames, first names and the names people use at a table (guests included) are checked against a list of offensive words. The check sees through common disguises (`sh1t`, `F.U.C.K`, `biiitch`), but short words only count on their own so ordinary names like Scunthorpe, Dickens or Cassandra are fine. Add extra words with `BLOCKED_NAME_WORDS` in `.env` (comma-separated).

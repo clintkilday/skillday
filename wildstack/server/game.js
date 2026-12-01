@@ -13,6 +13,9 @@
 //    to 5 cards; play from hand, stockpile top or discard tops onto build piles.
 //    Emptying your hand mid-turn draws 5 more. The turn ends by discarding one
 //    hand card onto one of your discard piles.
+//  - Optional teams (2v2, exactly 4 players): partners sit opposite (seats alternate teams) and may
+//    also play from each other's stockpile and discard piles (never hands). A team wins when both
+//    partners' stockpiles are empty; whoever runs out first keeps playing to help their partner.
 
 const WILD = 'W';
 const BOMB = 'B'; // optional: blows up a build pile, sending its cards back into the draw pile
@@ -25,7 +28,8 @@ const MAX_PLAYERS = 6;
 // playOn: when true, the game continues after the first player finishes, to decide 2nd, 3rd, ... places.
 // bombs: when true, bombCount bomb cards are shuffled into the deck.
 // bombReuse: true = a used bomb is shuffled back into the draw pile; false = it's removed from play.
-const DEFAULT_SETTINGS = Object.freeze({ wilds: 18, copies: 12, handSize: 5, stockSize: 0, discardPiles: 4, playOn: false, bombs: false, bombCount: 2, bombReuse: true });
+const DEFAULT_SETTINGS = Object.freeze({ wilds: 18, copies: 12, handSize: 5, stockSize: 0, discardPiles: 4, playOn: false, bombs: false, bombCount: 2, bombReuse: true, teams: false });
+const TEAM_NAMES = ['Blue', 'Orange'];
 const SETTING_LIMITS = Object.freeze({
   wilds: [0, 60],
   copies: [4, 24],
@@ -47,6 +51,7 @@ function normalizeSettings(input = {}) {
   out.playOn = input.playOn === undefined ? DEFAULT_SETTINGS.playOn : input.playOn === true || input.playOn === 'true';
   out.bombs = input.bombs === undefined ? DEFAULT_SETTINGS.bombs : input.bombs === true || input.bombs === 'true';
   out.bombReuse = input.bombReuse === undefined ? DEFAULT_SETTINGS.bombReuse : !(input.bombReuse === false || input.bombReuse === 'false');
+  out.teams = input.teams === true || input.teams === 'true';
   return out;
 }
 
@@ -56,7 +61,8 @@ function deckSize(settings) {
 
 /** Return an error message if these settings can't deal a game for playerCount, else null. */
 function checkSettings(settings, playerCount) {
-  const stock = settings.stockSize || stockSizeFor(playerCount);
+  if (settings.teams && playerCount !== 4) return `Teams (2v2) need exactly 4 players, and there are ${playerCount}. Add or remove players, or turn teams off.`;
+  const stock = settings.stockSize || stockSizeFor(playerCount, settings);
   const needed = playerCount * (stock + settings.handSize) + settings.handSize; // + a refill's worth
   const have = deckSize(settings);
   if (needed > have) {
@@ -81,7 +87,8 @@ function shuffle(arr, rng = Math.random) {
   return arr;
 }
 
-function stockSizeFor(playerCount) {
+function stockSizeFor(playerCount, settings = {}) {
+  if (settings.teams) return 20; // two stockpiles to clear per team, so each is shorter
   return playerCount <= 4 ? 30 : 20;
 }
 
@@ -99,10 +106,12 @@ function createGame(players, opts = {}) {
   const problem = checkSettings(settings, players.length);
   if (problem) throw new Error(problem);
   const draw = shuffle(buildDeck(settings), rng);
-  const stockSize = settings.stockSize || stockSizeFor(players.length);
-  const seats = players.map((p) => ({
+  const stockSize = settings.stockSize || stockSizeFor(players.length, settings);
+  if (settings.teams) settings.playOn = false; // a team result, not individual places
+  const seats = players.map((p, i) => ({
     id: p.id,
     name: p.name,
+    team: settings.teams ? i % 2 : null, // seats alternate teams, so partners sit opposite
     stock: draw.splice(0, stockSize), // last element is the top card
     hand: [],
     discards: Array.from({ length: settings.discardPiles }, () => []),
@@ -130,7 +139,8 @@ function createGame(players, opts = {}) {
     `Game started: ${deckSize(settings)}-card deck, ${settings.wilds} wilds, ` +
       `${stockSize}-card stockpiles, hands of ${settings.handSize}, ${settings.discardPiles} discard piles` +
       (settings.bombs ? `, ${settings.bombCount} bomb${settings.bombCount === 1 ? '' : 's'} (${settings.bombReuse ? 'reshuffled after use' : 'one use each'})` : '') +
-      (settings.playOn ? ', playing on for every place.' : ', first to finish wins.'),
+      (settings.teams ? `, teams: ${TEAM_NAMES.map((t, ti) => `${t} (${seats.filter((s) => s.team === ti).map((s) => s.name).join(' & ')})`).join(' v ')}.`
+        : settings.playOn ? ', playing on for every place.' : ', first to finish wins.'),
   );
   startTurn(game);
   return game;
@@ -241,6 +251,60 @@ function fail(msg) {
   return { ok: false, error: msg };
 }
 
+/** A player's teammate (teams games only). */
+function partnerOf(game, p) {
+  if (!game.settings.teams || p.team === null || p.team === undefined) return null;
+  return game.players.find((q) => q !== p && q.team === p.team) || null;
+}
+/** Whose piles a source refers to: your own, or (teams) your partner's stockpile or discards. */
+function sourceOwner(game, p, source) {
+  if (!source || source.owner !== 'partner') return p;
+  if (source.type === 'hand') return null; // hands are private
+  return partnerOf(game, p);
+}
+/** Both partners have emptied their stockpiles. */
+function teamDone(game, p) {
+  const partner = partnerOf(game, p);
+  return p.stock.length === 0 && (!partner || partner.stock.length === 0);
+}
+/** Place for a player: in teams games, winners are 1st and the other team 2nd. */
+function placeOf(game, id) {
+  if (game.settings.teams && game.over && game.winningTeam !== undefined && game.winningTeam !== null) {
+    const p = game.players.find((x) => x.id === id);
+    return p ? (p.team === game.winningTeam ? 1 : 2) : null;
+  }
+  return game.places.findIndex((x) => x.id === id) + 1 || null;
+}
+/** The team (both partners) wins. */
+function finishTeam(game, p) {
+  const team = p.team;
+  const mates = game.players.filter((q) => q.team === team);
+  const others = game.players.filter((q) => q.team !== team);
+  game.winningTeam = team;
+  game.winner = p.id;
+  game.places = [...mates, ...others].map((q) => ({ id: q.id, name: q.name }));
+  addLog(game, `🎉 Team ${TEAM_NAMES[team]} (${mates.map((q) => q.name).join(' & ')}) cleared both stockpiles and wins!`);
+  endGame(game);
+}
+/** After a card leaves a stockpile: has someone (or, in teams, a team) finished? */
+function afterStockChange(game, p) {
+  if (game.settings.teams) {
+    if (teamDone(game, p)) { finishTeam(game, p); return true; }
+    if (p.stock.length === 0 && !p.announcedEmpty) {
+      p.announcedEmpty = true;
+      addLog(game, `${p.name} cleared their stockpile! They keep playing to help ${partnerOf(game, p).name}.`);
+    }
+    const partner = partnerOf(game, p);
+    if (partner && partner.stock.length === 0 && !partner.announcedEmpty) {
+      partner.announcedEmpty = true;
+      addLog(game, `${partner.name}'s stockpile is cleared, thanks to ${p.name}!`);
+    }
+    return false;
+  }
+  if (p.stock.length === 0) { finishPlayer(game, p); return true; }
+  return false;
+}
+
 function getSourceCard(player, source) {
   if (!source) return null;
   if (source.type === 'hand') return player.hand[source.index];
@@ -288,8 +352,12 @@ function applyMove(game, playerId, source, target) {
   if (!Number.isInteger(source.index) && source.type !== 'stock') return fail('Invalid source.');
   if (!Number.isInteger(target.index)) return fail('Invalid target.');
 
-  const card = getSourceCard(p, source);
+  const owner = sourceOwner(game, p, source);
+  if (!owner) return fail(source.type === 'hand' ? "You can't play from your partner's hand." : "You don't have a partner in this game.");
+  const card = getSourceCard(owner, source);
   if (card === undefined || card === null) return fail('There is no card there.');
+  const fromPartner = owner !== p;
+  const whose = fromPartner ? `${owner.name}'s stockpile` : 'their stockpile';
 
   if (target.type === 'build') {
     const pile = game.build[target.index];
@@ -298,7 +366,7 @@ function applyMove(game, playerId, source, target) {
       if (card === BOMB) return fail('That build pile is empty: pick one with cards on it to blow up.');
       return fail(`A ${cardLabel(card)} can't go on that pile (needs ${pile.length + 1}).`);
     }
-    removeSourceCard(p, source);
+    removeSourceCard(owner, source);
     if (card === BOMB) {
       // Boom: the pile is shuffled back into the draw pile, and so is the bomb unless the table
       // plays with one-use bombs (then it's out of the game for good).
@@ -315,12 +383,9 @@ function applyMove(game, playerId, source, target) {
       game.bombSeq = (game.bombSeq || 0) + 1;
       game.bombsThisTurn = (game.bombsThisTurn || 0) + 1;
       game.lastBomb = { seq: game.bombSeq, pile: target.index, cards: blown.length, by: p.id };
-      addLog(game, `💥 ${p.name} bombed build pile ${target.index + 1}${source.type === 'stock' ? ' from their stockpile' : ''}! ${blown.length} card${blown.length === 1 ? '' : 's'} went back into the draw pile.` +
+      addLog(game, `💥 ${p.name} bombed build pile ${target.index + 1}${source.type === 'stock' ? ` from ${whose}` : fromPartner ? ` from ${owner.name}'s discards` : ''}! ${blown.length} card${blown.length === 1 ? '' : 's'} went back into the draw pile.` +
         (game.settings.bombReuse ? '' : ` That bomb is used up${game.bombsUsed >= game.settings.bombCount ? ': no bombs left' : ''}.`));
-      if (p.stock.length === 0) {
-        finishPlayer(game, p);
-        return { ok: true };
-      }
+      if (source.type === 'stock' && afterStockChange(game, owner === p ? p : owner)) return { ok: true };
       if (p.hand.length === 0) drawCards(game, p, game.settings.handSize);
       return { ok: true };
     }
@@ -331,7 +396,7 @@ function applyMove(game, playerId, source, target) {
     if (card === WILD) p.wildsPlayed = (p.wildsPlayed || 0) + 1;
     if (source.type === 'stock') { p.stockPlayed += 1; noteStockPlay(game, p); }
     const shown = card === WILD ? `Wild (as ${pile.length})` : cardLabel(card);
-    addLog(game, `${p.name} played ${shown}${source.type === 'stock' ? ' from their stockpile' : ''}.`);
+    addLog(game, `${p.name} played ${shown}${source.type === 'stock' ? ` from ${whose}` : fromPartner ? ` from ${owner.name}'s discards` : ''}.`);
     if (source.type === 'stock' && game.turnStock >= 2) addLog(game, `🔥 ${p.name}: ${game.streak.name}! ${game.turnStock} stockpile cards this turn.`);
 
     if (pile.length === MAX_VALUE) {
@@ -339,16 +404,13 @@ function applyMove(game, playerId, source, target) {
       game.completed.push(...pile.splice(0));
       addLog(game, `Build pile ${target.index + 1} reached 12 and was cleared.`);
     }
-    if (p.stock.length === 0) {
-      finishPlayer(game, p);
-      return { ok: true };
-    }
+    if (source.type === 'stock' && afterStockChange(game, owner)) return { ok: true };
     if (p.hand.length === 0) drawCards(game, p, game.settings.handSize);
     return { ok: true };
   }
 
   if (target.type === 'discard') {
-    if (source.type !== 'hand') return fail('You can only discard from your hand.');
+    if (source.type !== 'hand' || fromPartner) return fail('You can only discard from your hand.');
     const pile = p.discards[target.index];
     if (!pile) return fail('Invalid discard pile.');
     removeSourceCard(p, source);
@@ -366,6 +428,14 @@ function applyMove(game, playerId, source, target) {
  * stockpile cards they have left (ties: whoever sits earlier), after anyone who already finished.
  */
 function endDeadlocked(game) {
+  if (game.settings.teams) {
+    // Teams: the team with fewer stockpile cards left between them wins (ties: the team that sits first).
+    const left = [0, 1].map((t) => game.players.filter((q) => q.team === t).reduce((n, q) => n + q.stock.length, 0));
+    const team = left[1] < left[0] ? 1 : 0;
+    addLog(game, `No one can play any more cards, so the game ends: Team ${TEAM_NAMES[team]} has fewer stockpile cards left (${left[team]} v ${left[1 - team]}).`);
+    finishTeam(game, game.players.find((q) => q.team === team));
+    return;
+  }
   const ranked = activePlayers(game)
     .map((p, seat) => ({ p, seat }))
     .sort((a, b) => a.p.stock.length - b.p.stock.length || a.seat - b.seat)
@@ -426,6 +496,15 @@ function removePlayer(game, playerId) {
   game.completed.push(...p.hand, ...p.stock, ...p.discards.flat());
   addLog(game, `${p.name} left the game.`);
   if (game.over) return;
+  if (game.settings.teams) {
+    // A team game can't go on a player short: the other team wins.
+    const other = game.players.find((q) => q.team !== p.team);
+    if (idx < game.turn) game.turn -= 1;
+    game.turn = Math.max(0, Math.min(game.turn, game.players.length - 1));
+    if (other) { addLog(game, `Team ${TEAM_NAMES[p.team]} is a player short.`); finishTeam(game, other); }
+    else endGame(game);
+    return;
+  }
   const wasTheirTurn = idx === game.turn;
   if (idx < game.turn) game.turn -= 1;
   const active = activePlayers(game);
@@ -453,15 +532,18 @@ function viewFor(game, playerId) {
       stockTop: p.stock.length ? p.stock[p.stock.length - 1] : null,
       handCount: p.hand.length,
       discards: p.discards.map((d) => d.slice()),
-      place: game.places.findIndex((x) => x.id === p.id) + 1 || null,
+      place: placeOf(game, p.id),
+      team: p.team ?? null,
     })),
+    teams: !!game.settings.teams,
+    winningTeam: game.winningTeam ?? null,
     hand: (game.players.find((p) => p.id === playerId) || { hand: [] }).hand.slice(),
     build: game.build.map((b) => ({ count: b.length, top: b.length ? b[b.length - 1] : null })),
     drawCount: game.draw.length,
     currentPlayerId: currentPlayer(game).id,
     winner: game.winner,
     over: game.over,
-    places: game.places.map((x, i) => ({ ...x, place: i + 1 })),
+    places: game.places.map((x, i) => ({ ...x, place: game.settings.teams ? placeOf(game, x.id) : i + 1 })),
     settings: game.settings,
     lastBomb: game.lastBomb || null,
     streak: game.streak || null,
@@ -479,10 +561,13 @@ function summaryOf(game) {
     minutes: game.endedAt && game.startedAt ? Math.max(1, Math.round((game.endedAt - game.startedAt) / 60_000)) : null,
     turns: game.turns || 0,
     stockSize: size,
+    teams: !!game.settings.teams,
+    winningTeam: game.winningTeam ?? null,
     players: game.players.map((p) => ({
       id: p.id,
       name: p.name,
-      place: game.places.findIndex((x) => x.id === p.id) + 1 || null,
+      team: p.team ?? null,
+      place: placeOf(game, p.id),
       stockLeft: p.stock.length,
       stockPlayed: p.stockPlayed || 0,
       cardsPlayed: p.cardsPlayed || 0,
@@ -516,4 +601,7 @@ module.exports = {
   canPlayOn,
   streakName,
   stockSizeFor,
+  placeOf,
+  partnerOf,
+  TEAM_NAMES,
 };

@@ -127,6 +127,7 @@ function broadcastRoom(room) {
   trackTurn(room);
   scheduleBot(room);
   updateAutoStart(room);
+  if (room.settings.teams && room.status !== 'playing') assignTeams(room);
   for (const m of room.members) {
     if (!m.connected) continue;
     send(m.ws, {
@@ -156,6 +157,7 @@ function broadcastRoom(room) {
           ...accountExtras(x),
           autoplay: !!x.autoplay,
           isBot: !!x.isBot, level: x.level || null,
+          team: room.settings.teams && room.teamOf ? room.teamOf[x.id] ?? null : null,
         })),
       },
       game: room.game ? game.viewFor(room.game, m.id) : null,
@@ -215,7 +217,16 @@ function startRound(room, members) {
     room.members = room.members.filter((m) => !gone.includes(m));
     for (const m of gone) delete room.wins[m.id];
   }
-  room.game = game.createGame(members.map((m) => ({ id: m.id, name: m.name })), { settings: room.settings });
+  // Teams: seat players so the teams alternate (partners opposite each other).
+  let seated = members;
+  if (room.settings.teams) {
+    assignTeams(room, members);
+    const t0 = members.filter((m) => room.teamOf[m.id] === 0);
+    const t1 = members.filter((m) => room.teamOf[m.id] === 1);
+    if (t0.length !== 2 || t1.length !== 2) return 'Each team needs 2 players.';
+    seated = [t0[0], t1[0], t0[1], t1[1]];
+  }
+  room.game = game.createGame(seated.map((m) => ({ id: m.id, name: m.name })), { settings: room.settings });
   for (const m of room.members) { m.autoplayUsed = false; if (m.autoplay && members.includes(m)) m.autoplay = false; }
   room.turnPlayer = null;
   room.status = 'playing';
@@ -224,6 +235,24 @@ function startRound(room, members) {
   setTimeout(() => { if (room.status === 'playing' && room.game) pushFriendGame(room); }, 0);
   room.rematch = {};
   return null;
+}
+
+/** Teams: give everyone at the table a team, keeping choices the host made and evening them up. */
+function assignTeams(room, members = room.members) {
+  room.teamOf = room.teamOf || {};
+  for (const id of Object.keys(room.teamOf)) if (!members.some((m) => m.id === id)) delete room.teamOf[id];
+  const count = (t) => members.filter((m) => room.teamOf[m.id] === t).length;
+  for (const m of members) {
+    if (room.teamOf[m.id] === 0 || room.teamOf[m.id] === 1) continue;
+    room.teamOf[m.id] = count(0) <= count(1) ? 0 : 1;
+  }
+  // Too many on one side (e.g. after someone left): move the most recent arrivals across.
+  for (const t of [0, 1]) {
+    while (count(t) > 2 && count(1 - t) < 2) {
+      const last = [...members].reverse().find((m) => room.teamOf[m.id] === t);
+      room.teamOf[last.id] = 1 - t;
+    }
+  }
 }
 
 /** Call after any move/leave: if the round just ended, mark it finished and credit the winner. */
@@ -236,15 +265,17 @@ function checkRoundOver(room) {
     for (const m of room.members) if (m.isBot) room.rematch[m.id] = true;
     const wasTutorial = room.tutorial;
     room.tutorial = false; // the coach only runs during the first round
-    const w = room.game.places[0];
-    if (w) room.wins[w.id] = (room.wins[w.id] || 0) + 1;
+    // Rounds won: the winner, or both winners in a teams game.
+    const winners = room.game.players.filter((p) => game.placeOf(room.game, p.id) === 1);
+    for (const w of winners) room.wins[w.id] = (room.wins[w.id] || 0) + 1;
     // Save stats and award XP to signed-in players who played this round to the end.
     for (const p of room.game.players) {
       const m = room.members.find((x) => x.id === p.id);
       if (!m || !m.accountId) continue;
-      const place = room.game.places.findIndex((x) => x.id === p.id) + 1 || null;
+      const place = game.placeOf(room.game, p.id);
+      // In teams games your opponents are the other team (your partner doesn't count).
       const opponents = room.game.players
-        .filter((o) => o.id !== p.id)
+        .filter((o) => o.id !== p.id && !(room.game.settings.teams && o.team === p.team))
         .map((o) => room.members.find((x) => x.id === o.id) || { isBot: false });
       // Events can multiply round XP (double XP in Wildstack's birthday week).
       const mult = progress.xpMultiplier();
@@ -307,7 +338,7 @@ function checkRoundOver(room) {
     // Computer players are good sports.
     for (const m of room.members) {
       if (!m.isBot) continue;
-      const won = w && w.id === m.id;
+      const won = winners.some((x) => x.id === m.id);
       if (won || Math.random() < 0.5) {
         const lines = won ? ['Yes! 🎉', 'Got there! gg', 'Victory! 🤖'] : ['gg!', 'Good game!', 'Well played 👏', 'Nice one!'];
         setTimeout(() => postChat(room, m, lines[Math.floor(Math.random() * lines.length)]), 600 + Math.random() * 1200).unref?.();
@@ -762,6 +793,24 @@ function handle(ws, msg) {
       if (ws.ctx && rooms.get(ws.ctx.code)) return err('Leave your current table first.');
       const room = findOpenTable(ws) || Object.assign(newRoom(), { public: true });
       return joinRoom(ws, room, msg.name, null, msg.avatar);
+    }
+    case 'setTeam': {
+      // The host moves a player to the other team (teams games, between rounds).
+      if (!me) return err('You are not in a game.');
+      if (ctxRoom.hostId !== me.id) return err('Only the host can change the teams.');
+      if (!ctxRoom.settings.teams) return err('Turn on teams first.');
+      if (ctxRoom.status === 'playing') return err('Change teams between rounds.');
+      const who = ctxRoom.members.find((x) => x.id === msg.id);
+      if (!who) return err('That player has left.');
+      assignTeams(ctxRoom);
+      const to = msg.team === 1 ? 1 : 0;
+      if (ctxRoom.teamOf[who.id] !== to) {
+        // Swap with someone on the other team if it's full, so both stay at two.
+        const full = ctxRoom.members.filter((x) => ctxRoom.teamOf[x.id] === to);
+        if (full.length >= 2) ctxRoom.teamOf[full[full.length - 1].id] = ctxRoom.teamOf[who.id];
+        ctxRoom.teamOf[who.id] = to;
+      }
+      return broadcastRoom(ctxRoom);
     }
     case 'setPublic': {
       if (!me) return err('You are not in a game.');
