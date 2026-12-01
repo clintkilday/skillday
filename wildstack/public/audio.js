@@ -129,10 +129,24 @@
       tone(t, 60, { dur: 0.9, type: 'triangle', vol: 0.35, slideTo: 28 });
       for (let i = 0; i < 6; i++) noise(t + 0.25 + i * 0.07 + Math.random() * 0.05, { dur: 0.05, freq: 2500 + Math.random() * 2500, q: 1.2, vol: 0.12 });
     },
+    // Hot streaks: a rising run of chimes, one note higher (and longer) for each level.
+    streak2(t) { streakRun(t, 2); },
+    streak3(t) { streakRun(t, 3); },
+    streak4(t) { streakRun(t, 4); },
+    streak5(t) { streakRun(t, 5); },
     lose(t) {
       [67, 64, 60].forEach((n, i) => tone(t + i * 0.22, midi(n), { dur: 0.35, type: 'triangle', vol: 0.15 }));
     },
   };
+
+  function streakRun(t, level) {
+    const notes = [72, 76, 79, 84, 88, 91];
+    for (let i = 0; i <= level; i++) {
+      tone(t + i * 0.07, midi(notes[i]), { dur: i === level ? 0.45 : 0.12, type: 'triangle', vol: 0.16 });
+      tone(t + i * 0.07, midi(notes[i] + 12), { dur: 0.1, vol: 0.05 });
+    }
+    noise(t + level * 0.07, { dur: 0.3, freq: 7000, type: 'highpass', vol: 0.08 }); // sparkle
+  }
 
   function play(name) {
     if (!sfxOn || !SFX[name] || !ensure() || ctx.state !== 'running') return;

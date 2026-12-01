@@ -129,6 +129,7 @@
     prev = null;
     bombPrimed = false;
     seenBomb = 0;
+    seenStreak = 0;
     selected = null;
     history.replaceState(null, '', '/');
     $('roomInfo').classList.add('hidden');
@@ -194,6 +195,43 @@
     <circle class="bomb-body" cx="44" cy="60" r="29"/>
     <ellipse class="bomb-shine" cx="33" cy="48" rx="9" ry="6" transform="rotate(-35 33 48)"/>
   </svg>`;
+  // Hot streaks: several stockpile cards in one turn.
+  const STREAK_STYLE = {
+    2: { icon: '🔥', tier: 'hot' },
+    3: { icon: '⚡', tier: 'fire' },
+    4: { icon: '🚀', tier: 'unstoppable' },
+    5: { icon: '👑', tier: 'legendary' },
+  };
+  let streakTimer = null;
+  function showStreak(room, st) {
+    const level = Math.min(st.count, 5);
+    const style = STREAK_STYLE[level];
+    const mine = st.by === me.playerId;
+    const who = room.members.find((m) => m.id === st.by);
+    document.querySelector('.streak-fx')?.remove();
+    const fx = el('div', `streak-fx tier-${style.tier}${mine ? ' mine' : ''}`);
+    fx.setAttribute('role', 'status');
+    const title = el('div', 'streak-head');
+    title.append(el('span', 'streak-icon', style.icon), el('span', 'streak-title', `${st.name}!`));
+    const sub = el('div', 'streak-sub', `${mine ? 'You' : (who ? who.name : 'Someone')} · ${st.count} stockpile cards this turn`);
+    fx.append(title, sub);
+    for (let i = 0; i < 10 + level * 4; i++) {
+      const e = el('i', 'ember');
+      e.style.setProperty('--x', (Math.random() * 100).toFixed(1) + '%');
+      e.style.setProperty('--d', (0.6 + Math.random() * 0.9).toFixed(2) + 's');
+      e.style.setProperty('--delay', (Math.random() * 0.4).toFixed(2) + 's');
+      fx.appendChild(e);
+    }
+    document.body.appendChild(fx);
+    sfx('streak' + level);
+    if (mine && navigator.vibrate) navigator.vibrate(level >= 4 ? [30, 40, 30, 40, 60] : [30, 40, 30]);
+    // Flash the player's seat too.
+    const seat = mine ? document.querySelector('.me') : document.querySelector(`.opp[data-id="${CSS.escape(st.by)}"]`);
+    if (seat) { seat.classList.remove('streak-glow'); void seat.offsetWidth; seat.classList.add('streak-glow'); }
+    clearTimeout(streakTimer);
+    streakTimer = setTimeout(() => fx.remove(), 2200);
+  }
+
   /** Show the explosion over the build pile that was just bombed. */
   function explode(b) {
     sfx('boom');
@@ -361,6 +399,7 @@
   // Remember what was on the table last render so new cards can animate in.
   let prev = null;
   let seenBomb = 0; // last bomb explosion shown (game.lastBomb.seq)
+  let seenStreak = 0; // last hot-streak banner shown (game.streak.seq)
   let bombPrimed = false;
   function snapshot(game) {
     return {
@@ -857,6 +896,11 @@
     log.scrollTop = log.scrollHeight;
 
     prev = snapshot(game);
+    if (game.streak && game.streak.seq > seenStreak) {
+      // Don't replay old streaks when joining or reconnecting mid-game.
+      if (bombPrimed && !game.over) showStreak(room, game.streak);
+      seenStreak = game.streak.seq;
+    }
     if (game.lastBomb && game.lastBomb.seq > seenBomb) {
       // Only play the explosion if we saw it happen (not when joining or reconnecting mid-game).
       if (bombPrimed) {

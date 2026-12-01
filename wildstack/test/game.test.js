@@ -335,3 +335,26 @@ test('bomb options: how many, and one-use bombs are removed from play', () => {
   g.applyMove(g2, q.id, { type: 'hand', index: 0 }, { type: 'build', index: 0 });
   assert.strictEqual(all(g2).length, n2, 'nothing leaves the game');
 });
+
+test('hot streaks: several stockpile cards in one turn', () => {
+  const game = g.createGame([{ id: 'a', name: 'Ann' }, { id: 'b', name: 'Ben' }]);
+  const p = game.players[game.turn];
+  game.build = [[], [], [], []];
+  p.stock = [12, 4, 3, 2, 1];
+  g.applyMove(game, p.id, { type: 'stock' }, { type: 'build', index: 0 });
+  assert.strictEqual(g.viewFor(game, p.id).streak, null, 'one card is not a streak');
+  g.applyMove(game, p.id, { type: 'stock' }, { type: 'build', index: 0 });
+  assert.deepStrictEqual(g.viewFor(game, p.id).streak, { seq: 1, by: p.id, count: 2, name: 'Hot Streak' });
+  g.applyMove(game, p.id, { type: 'stock' }, { type: 'build', index: 0 });
+  g.applyMove(game, p.id, { type: 'stock' }, { type: 'build', index: 0 });
+  assert.strictEqual(g.viewFor(game, p.id).streak.name, 'Unstoppable');
+  assert.ok(game.log.some((l) => /Ann: On Fire! 3 stockpile cards/.test(l)));
+  assert.deepStrictEqual([2, 3, 4, 5, 9].map(g.streakName), ['Hot Streak', 'On Fire', 'Unstoppable', 'Legendary', 'Legendary']);
+  // Hand plays don't count, and the count resets each turn.
+  p.hand = [5];
+  g.applyMove(game, p.id, { type: 'hand', index: 0 }, { type: 'build', index: 0 });
+  assert.strictEqual(game.turnStock, 4);
+  p.hand.push(9);
+  g.applyMove(game, p.id, { type: 'hand', index: p.hand.length - 1 }, { type: 'discard', index: 0 });
+  assert.strictEqual(game.turnStock, 0);
+});

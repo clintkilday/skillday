@@ -153,6 +153,7 @@ function drawCards(game, player, n) {
 function startTurn(game) {
   const p = currentPlayer(game);
   game.bombsThisTurn = 0;
+  game.turnStock = 0; // stockpile cards played this turn (for hot streaks)
   drawCards(game, p, game.settings.handSize - p.hand.length);
   addLog(game, `${p.name}'s turn.`);
 }
@@ -253,6 +254,19 @@ function removeSourceCard(player, source) {
   return player.discards[source.index].pop();
 }
 
+const STREAK_NAMES = ['', '', 'Hot Streak', 'On Fire', 'Unstoppable', 'Legendary'];
+/** Several stockpile cards in one turn is a hot streak: 2 = Hot Streak, 3 = On Fire, 4 = Unstoppable, 5+ = Legendary. */
+function streakName(count) {
+  return STREAK_NAMES[Math.min(count, STREAK_NAMES.length - 1)];
+}
+function noteStockPlay(game, p) {
+  game.turnStock = (game.turnStock || 0) + 1;
+  if (game.turnStock < 2) return;
+  game.streakSeq = (game.streakSeq || 0) + 1;
+  game.streak = { seq: game.streakSeq, by: p.id, count: game.turnStock, name: streakName(game.turnStock) };
+  p.bestStreakTurn = Math.max(p.bestStreakTurn || 0, game.turnStock);
+}
+
 function cardLabel(c) {
   return c === WILD ? 'Wild' : c === BOMB ? 'Bomb' : String(c);
 }
@@ -291,7 +305,7 @@ function applyMove(game, playerId, source, target) {
       shuffle(game.draw, game.rng);
       game.passStreak = 0;
       p.cardsPlayed += 1;
-      if (source.type === 'stock') p.stockPlayed += 1;
+      if (source.type === 'stock') { p.stockPlayed += 1; noteStockPlay(game, p); }
       game.bombSeq = (game.bombSeq || 0) + 1;
       game.bombsThisTurn = (game.bombsThisTurn || 0) + 1;
       game.lastBomb = { seq: game.bombSeq, pile: target.index, cards: blown.length, by: p.id };
@@ -308,9 +322,10 @@ function applyMove(game, playerId, source, target) {
     game.passStreak = 0;
     game.reshufflesSinceBuild = 0;
     p.cardsPlayed += 1;
-    if (source.type === 'stock') p.stockPlayed += 1;
+    if (source.type === 'stock') { p.stockPlayed += 1; noteStockPlay(game, p); }
     const shown = card === WILD ? `Wild (as ${pile.length})` : cardLabel(card);
     addLog(game, `${p.name} played ${shown}${source.type === 'stock' ? ' from their stockpile' : ''}.`);
+    if (source.type === 'stock' && game.turnStock >= 2) addLog(game, `🔥 ${p.name}: ${game.streak.name}! ${game.turnStock} stockpile cards this turn.`);
 
     if (pile.length === MAX_VALUE) {
       game.completed.push(...pile.splice(0));
@@ -441,6 +456,7 @@ function viewFor(game, playerId) {
     places: game.places.map((x, i) => ({ ...x, place: i + 1 })),
     settings: game.settings,
     lastBomb: game.lastBomb || null,
+    streak: game.streak || null,
     bombsUsed: game.bombsUsed || 0,
     log: game.log.slice(-15),
     logTotal: game.logTotal || 0,
@@ -466,5 +482,6 @@ module.exports = {
   removePlayer,
   viewFor,
   canPlayOn,
+  streakName,
   stockSizeFor,
 };

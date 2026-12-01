@@ -2,6 +2,9 @@
 
 The version shows next to the Wildstack logo. Tap it to see what's new (and the exact build code). After an update, players see the new entries in a **What's new** popup. Each `- ` line under a `## x.y.z` heading becomes one bullet in that popup, so write them for players.
 
+## 2.14.0
+- **Hot streaks:** play more than one card from your stockpile in a turn and everyone sees it! 2 cards is a 🔥 **Hot Streak**, 3 is ⚡ **On Fire**, 4 is 🚀 **Unstoppable** and 5 or more is 👑 **Legendary**, each with its own banner, sparks and a rising chime. The player's seat lights up too, and the game log records it.
+
 ## 2.13.0
 - **What's new:** after an update, a popup like this one shows what's changed since you last played. Tap the version number next to the Wildstack logo to see it again any time.
 - **Tidier game setup:** the rules are grouped into sections (🃏 Deck, ✋ Players' cards, 🏆 Winning, 💣 Bombs). Each section shows a one-line summary of its rules, so you can see the whole setup at a glance and open just the part you want to change.
