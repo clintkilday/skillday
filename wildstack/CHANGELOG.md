@@ -2,6 +2,11 @@
 
 The version shows next to the Wildstack logo. Tap it to see what's new (and the exact build code). After an update, players see the new entries in a **What's new** popup. Each `- ` line under a `## x.y.z` heading becomes one bullet in that popup, so write them for players.
 
+## 2.31.0
+
+- ⏳ **Turn-based games!** Challenge a friend from your Friends list (or switch on Turn-based in the waiting room) and play over a day or more: take your turn whenever suits, and get a notification when it's your turn.
+- Your turn-based games show on the home screen, with whose turn it is and how long is left. You can carry on from any device.
+
 ## 2.30.0
 
 - 🤝 **Teams (2v2)!** Switch on Teams in the game setup for four players in two teams. Play from your partner's stockpile and discard piles too, and win together when both stockpiles are empty. Computer players make good teammates.

@@ -294,6 +294,10 @@ async function handleApi(req, res, store, hooks = {}) {
         store.unblock(user.id, String(userId || ''));
         return json(res, 200, { ok: true, profile: profileOut(store.getUser(user.id)) });
       }
+      case 'GET /api/games': {
+        // Your turn-based games, your turn first.
+        return json(res, 200, { games: hooks.asyncGamesFor ? hooks.asyncGamesFor(user.id) : [] });
+      }
       case 'GET /api/recent': {
         // People you've finished a round with (signed-in players only), with who's online now.
         const presence = hooks.presence ? hooks.presence() : new Map();

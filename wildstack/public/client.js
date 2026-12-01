@@ -84,6 +84,12 @@
         if (!me.playerId && me.code) goHome();
         break;
       case 'left':
+        if (msg.async) {
+          // Turn-based game: back home, seat kept. It's in "Your games".
+          goHome({ keepSeat: true });
+          setTimeout(() => fetchRecent(true), 0);
+          break;
+        }
         if (msg.seatKept) {
           // Your seat is kept (a computer plays for you) so you can come back to this round.
           store.set('ws-rejoin', JSON.stringify({ code: msg.code, at: Date.now() }));
@@ -622,6 +628,7 @@
     $('roomInfo').classList.remove('hidden');
     $('chatFab').classList.remove('hidden');
     $('reactFab').classList.toggle('hidden', !game);
+    $('awayBtn').classList.toggle('hidden', !room.async);
     $('logBtn').classList.toggle('hidden', !game);
     $('roomCode').textContent = room.code;
     const mem = room.members.find((m) => m.id === me.playerId);
@@ -640,6 +647,7 @@
   function renderLobby(room) {
     showScreen('lobby');
     renderPublicBar();
+    renderAsyncLobby(room);
     setTimeout(() => fetchRecent(), 0);
     $('lobbyCode').textContent = room.code;
     const list = $('memberList');
@@ -952,6 +960,9 @@
         : 'Your turn — pick a card.';
     } else {
       statusText = `${cur.name}'s turn…`;
+    }
+    if (room.async && !game.over && room.async.deadline) {
+      statusText += myTurn ? ` ⏳ ${timeLeft(room.async.deadline)}` : ` (${timeLeft(room.async.deadline)}). You can close the app: we'll tell you when it's your turn.`;
     }
     status.innerHTML = '';
     if (statusText) {
@@ -2699,9 +2710,11 @@
     if (!profile) { recentPlayers = []; return renderRecent(); }
     if (!force && Date.now() - recentLoaded < 15_000) return renderRecent();
     try {
-      const [r, f] = await Promise.all([api('/api/recent'), api('/api/friends')]);
+      const [r, f, g] = await Promise.all([api('/api/recent'), api('/api/friends'), api('/api/games').catch(() => ({ games: [] }))]);
       recentPlayers = r.players || [];
       friendsData = f;
+      asyncGames = g.games || [];
+      renderGames();
       recentLoaded = Date.now();
     } catch { /* keep the last lists */ }
     renderRecent();
@@ -2824,9 +2837,11 @@
     pendingGameInvite = null;
     inviteFor = msg.code;
     $('gameInviteAvatar').replaceChildren(avatarEl(msg.from.avatar));
-    $('gameInviteTitle').textContent = `${msg.from.name} invited you to play!`;
+    $('gameInviteTitle').textContent = msg.async ? `${msg.from.name} challenged you to a turn-based game!` : `${msg.from.name} invited you to play!`;
     const busy = state && state.room && state.room.status === 'playing' && state.game && state.game.players.some((p) => p.id === me.playerId && !p.place);
-    $('gameInviteNote').textContent = busy
+    $('gameInviteNote').textContent = msg.async
+      ? `${msg.async.hours} hours per turn: play whenever suits you, and we'll tell you when it's your turn.${busy ? ' Joining leaves your current round to a computer player.' : ''}`
+      : busy
       ? "You're in a round right now. If you join, a computer player will take over your current seat."
       : msg.playing ? 'Their round has already started: you can watch and join the next one.' : 'Tap Join to sit down at their table.';
     $('gameInviteDlg').classList.remove('hidden');
@@ -2939,6 +2954,11 @@
           };
           li.appendChild(inv);
         }
+        const ch = el('button', 'btn small ghost', '⏳');
+        ch.title = `Challenge ${f.name} to a turn-based game (24 hours a turn)`;
+        ch.setAttribute('aria-label', ch.title);
+        ch.onclick = () => { closeFriends(); challengeFriend(f.id); };
+        if (!me.code) li.appendChild(ch);
         const bl = el('button', 'btn small ghost', '⛔');
         bl.title = `Block ${f.name}`;
         bl.setAttribute('aria-label', bl.title);
@@ -3494,6 +3514,75 @@
     if (!requireName()) return;
     sendMsg({ type: 'create', name: playerName(), avatar: guestAvatar() });
   };
+  // ---------- turn-based games ----------
+  let asyncGames = [];
+  $('awayBtn').onclick = () => sendMsg({ type: 'away' });
+  $('asyncToggle').addEventListener('change', (e) => sendMsg({ type: 'setAsync', on: e.target.checked, hours: Number($('asyncHours').value) }));
+  $('asyncHours').addEventListener('change', () => { if ($('asyncToggle').checked) sendMsg({ type: 'setAsync', on: true, hours: Number($('asyncHours').value) }); });
+  function timeLeft(deadline) {
+    const ms = deadline - serverNow();
+    if (ms <= 0) return 'time is up';
+    const h = Math.floor(ms / 3600_000);
+    const m = Math.floor((ms % 3600_000) / 60_000);
+    return h >= 1 ? `${h}h ${m}m left` : `${Math.max(1, m)}m left`;
+  }
+  function renderAsyncLobby(room) {
+    const isHost = room.hostId === me.playerId;
+    $('asyncRow').classList.toggle('hidden', !isHost || !profile || room.tutorial);
+    $('asyncToggle').checked = !!room.async;
+    if (room.async) $('asyncHours').value = String(room.async.hours);
+    $('asyncBar').classList.toggle('hidden', !room.async);
+    if (room.async) {
+      $('asyncBar').replaceChildren(el('b', null, '⏳ Turn-based game'),
+        el('span', null, `${room.async.hours} hours per turn. Invite friends, then ${isHost ? 'start when everyone is here' : 'wait for the host to start'}. You can leave this screen: we'll keep your seat.`));
+    }
+    $('awayBtn').classList.toggle('hidden', !room.async);
+  }
+  function challengeFriend(id) {
+    if (!profile) return openAccount();
+    if (me.code) return toast('Leave your current table first.');
+    pendingInvites.push(id);
+    sendMsg({ type: 'createAsync', name: playerName(), avatar: guestAvatar(), hours: 24 });
+  }
+  function openAsyncGame(code) {
+    me.code = code;
+    rejoin(code);
+  }
+  function renderGames() {
+    const box = $('gamesHome');
+    const show = profile && !me.code && asyncGames.length;
+    box.classList.toggle('hidden', !show);
+    if (!show) return;
+    const mine = asyncGames.filter((g) => g.yourTurn).length;
+    box.replaceChildren(el('h3', null, `⏳ Your turn-based games${mine ? ` · ${mine} waiting for you` : ''}`));
+    const ul = el('ul', 'recent-list');
+    for (const g of asyncGames) {
+      const li = el('li', 'recent-row' + (g.yourTurn ? ' your-turn' : ''));
+      const who = el('div', 'recent-who');
+      const names = g.players.map((p) => p.name).join(', ') || 'Waiting for players';
+      let line;
+      if (g.status === 'lobby') line = g.isHost ? 'Waiting room: start when everyone is here' : 'Waiting for the host to start';
+      else if (g.status === 'finished') line = `${g.result === 'won' ? '🏆 You won!' : 'Finished'}${g.answered ? ' · waiting for the others' : ' · play again?'}`;
+      else if (g.yourTurn) line = `🃏 Your turn${g.deadline ? ' · ' + timeLeft(g.deadline) : ''}`;
+      else line = `Waiting for ${g.waitingFor}${g.deadline && !g.waitingIsBot ? ' · ' + timeLeft(g.deadline) : ''}`;
+      who.append(el('b', null, names), el('small', null, line));
+      const first = g.players.find((p) => !p.isBot) || g.players[0];
+      li.append(avatarEl(first && first.avatar), who);
+      const btn = el('button', 'btn small' + (g.yourTurn || (g.status === 'finished' && !g.answered) ? ' primary' : ''), g.yourTurn ? 'Play' : 'Open');
+      btn.onclick = () => openAsyncGame(g.code);
+      li.appendChild(btn);
+      ul.appendChild(li);
+    }
+    box.appendChild(ul);
+  }
+
+  // Keep turn clocks fresh while the screen is open.
+  setInterval(() => {
+    if (document.hidden) return;
+    if (state && state.room && state.room.async && state.room.status === 'playing') render();
+    else if (!me.code && asyncGames.length) renderGames();
+  }, 30_000);
+
   // ---------- quick match ----------
   $('quickBtn').onclick = () => {
     if (!requireName()) return;
@@ -3516,7 +3605,7 @@
     const bar = $('publicBar');
     if (!room || room.status !== 'lobby') return;
     const isHost = room.hostId === me.playerId;
-    $('publicRow').classList.toggle('hidden', !isHost || room.tutorial);
+    $('publicRow').classList.toggle('hidden', !isHost || room.tutorial || !!room.async);
     $('publicToggle').checked = !!room.public;
     bar.classList.toggle('hidden', !room.public);
     if (!room.public) return;
@@ -3549,7 +3638,9 @@
   $('leaveBtn').onclick = () => {
     const g = state && state.game;
     const playing = state && state.room.status === 'playing' && g && !g.over && g.players.some((p) => p.id === me.playerId && !p.place);
-    const msg = playing
+    const msg = state && state.room.async
+      ? 'Leave this turn-based game for good? A computer player will take your seat. (To come back later instead, tap 🏠 Your games.)'
+      : playing
       ? 'Leave this game? A computer player will play your cards until you come back. You can rejoin from the home screen.'
       : 'Leave this game?';
     if (confirm(msg)) sendMsg({ type: 'leave' });

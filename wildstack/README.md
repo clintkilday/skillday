@@ -132,6 +132,14 @@ From 1 December to 6 January (game time zone), Wildstack dresses up: snow falls 
 
 **Presents:** during the festive season, signed-in players get a wrapped present after every round they finish (not the tutorial, and not rounds a computer player finished for them). Tap it to unwrap it for bonus XP. The server picks the tier at random when the round ends: a red **Small present** (60%, 20–35 XP), a green **Big present** (30%, 60–90 XP) or a glowing **Golden present** (10%, 150–220 XP). The XP is added when the present is opened. An unopened present waits on the home screen, and if it's still wrapped when the next round ends, its XP is added automatically so it's never lost.
 
+## Turn-based games
+
+Play over hours or days. Start one with **⏳** next to a friend in the Friends screen (it opens a turn-based table and invites them), or switch on **⏳ Turn-based** in any waiting room and invite people as usual. Everyone needs to be signed in. The host picks 12, 24 or 48 hours per turn and starts when everyone's there.
+
+Take your turn whenever suits, then tap **🏠 Your games** to go back to the home screen without giving up your seat. Each player's turns show under **⏳ Your turn-based games** on the home screen (your turn first, with the time left), and you get a notification when it's your turn, a reminder 4 hours before time runs out, and the result at the end. If time runs out, a computer player takes that one turn; miss 3 turns in a row and it keeps your seat (you can still come back and take over, but that round earns no XP). Your seat follows your account, so you can carry on from any device. There's no nudging in turn-based games.
+
+Turn-based games are saved in `turn-games.json` in the data folder (so they survive restarts and updates, and are in the backups). A player can be in 10 at once. Waiting rooms and finished games are cleared after 3 quiet days, games in play after 14.
+
 ## Teams (2v2)
 
 Turn on **🤝 Teams (2v2)** under 🏆 Winning in the game setup (it needs exactly 4 players; computer players can fill seats). Players are split into 🔵 Blue and 🟠 Orange automatically, and the host taps a player's team badge to move them (someone swaps back so it stays two v two). Partners sit opposite, so turns alternate between the teams.

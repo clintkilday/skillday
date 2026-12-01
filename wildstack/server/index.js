@@ -127,6 +127,7 @@ function broadcastRoom(room) {
   trackTurn(room);
   scheduleBot(room);
   updateAutoStart(room);
+  if (room.async) saveAsyncRooms();
   if (room.settings.teams && room.status !== 'playing') assignTeams(room);
   for (const m of room.members) {
     if (!m.connected) continue;
@@ -143,6 +144,7 @@ function broadcastRoom(room) {
         tutorial: !!room.tutorial,
         public: !!room.public,
         autoStartAt: room.autoStartAt,
+        async: room.async ? { hours: room.async.hours, deadline: room.async.deadline, missed: room.async.missed || {} } : null,
         serverNow: Date.now(),
         turnInfo: room.status === 'playing' ? {
           idleSince: room.turnIdleSince || Date.now(),
@@ -158,6 +160,7 @@ function broadcastRoom(room) {
           autoplay: !!x.autoplay,
           isBot: !!x.isBot, level: x.level || null,
           team: room.settings.teams && room.teamOf ? room.teamOf[x.id] ?? null : null,
+          dropped: !!x.dropped,
         })),
       },
       game: room.game ? game.viewFor(room.game, m.id) : null,
@@ -173,14 +176,22 @@ function avatarFor(ws, requested) {
 }
 
 function joinRoom(ws, room, name, token, avatar) {
-  // Reconnect with an existing seat?
-  let member = token && room.members.find((m) => m.token === token);
+  // Reconnect with an existing seat? (Turn-based games: a signed-in player's seat follows their
+  // account, so they can carry on from any device.)
+  let member = (token && room.members.find((m) => m.token === token)) ||
+    (room.async && ws.userId && room.members.find((m) => m.accountId === ws.userId)) || null;
+  if (!member && room.async) {
+    if (!ws.userId) return send(ws, { type: 'error', error: 'Sign in to play turn-based games.' });
+    if (room.status !== 'lobby') return send(ws, { type: 'error', error: 'That turn-based game has already started.' });
+    if (asyncCountFor(ws.userId) >= ASYNC_MAX) return send(ws, { type: 'error', error: `You're already in ${ASYNC_MAX} turn-based games. Finish one first.` });
+  }
   if (member) {
     if (member.ws && member.ws !== ws) member.ws.close(4000, 'Replaced by new connection');
     member.ws = ws;
     member.connected = true;
     member.left = false;
     if (member.autoplay) stopAutoplay(room, member); // they're back: hand control back
+    if (room.async) { member.asyncTurnOnly = false; member.dropped = false; if (room.async.missed) room.async.missed[member.id] = 0; }
     if (ws.userId) member.accountId = ws.userId;
     member.avatar = member.accountId ? avatarFor(ws, avatar) : cleanAvatar(avatar) || member.avatar;
   } else {
@@ -330,6 +341,18 @@ function checkRoundOver(room) {
         levelUp: levelAfter > levelBefore ? levelAfter : null, unlocked, profile: user ? profileOut(user) : null,
       });
     }
+    // Turn-based games: tell everyone who's away how it ended.
+    if (room.async) {
+      const names = winners.map((x) => x.name).join(' & ');
+      for (const m of room.members) {
+        if (m.isBot || !m.accountId || m.left) continue;
+        const iWon = winners.some((x) => x.id === m.id);
+        pushIfAway(m.accountId, 'turn', {
+          title: iWon ? '🏆 You won your turn-based game!' : `🏁 ${names} won your turn-based game`,
+          body: 'Tap to see the result and play again.', url: '/join/' + room.code, tag: 'turn-' + room.code, ttl: 3 * 86400,
+        });
+      }
+    }
     // Remember who finished this round together, for everyone's "Recent players" list.
     store.notePlayedWith(room.game.players
       .map((p) => room.members.find((x) => x.id === p.id))
@@ -458,6 +481,7 @@ function trackTurn(room) {
     room.nudges = 0;
     room.lastNudgeAt = 0;
     room.turnSeq = (room.turnSeq || 0) + 1;
+    if (room.async) asyncNewTurn(room, cur.id);
     maybePushTurn(room, cur.id);
   }
 }
@@ -478,20 +502,29 @@ function maybePushTurn(room, playerId) {
   const m = room.members.find((x) => x.id === playerId);
   if (!m || m.isBot || !m.accountId || m.autoplay || m.left) return;
   const seq = room.turnSeq;
+  if (room.async && m.dropped) return;
   setTimeout(() => {
     const g = room.game;
     // Still the same turn (not a later one), and nobody has taken over.
     if (room.turnSeq !== seq || room.status !== 'playing' || !g || g.over || g.players[g.turn]?.id !== playerId || m.autoplay) return;
     const now = Date.now();
-    if (now - (m.lastTurnPush || 0) < 120_000) return; // at most every 2 minutes
+    if (!room.async && now - (m.lastTurnPush || 0) < 120_000) return; // at most every 2 minutes
     if (!isAway(m.accountId)) return;
     m.lastTurnPush = now;
+    if (room.async) {
+      const others = room.members.filter((x) => x.id !== m.id && !x.isBot).map((x) => x.name);
+      pushIfAway(m.accountId, 'turn', {
+        title: "⏳ It's your turn", body: `Your turn-based game${others.length ? ` with ${others.slice(0, 2).join(' and ')}` : ''}: you have ${room.async.hours} hours.`,
+        url: '/join/' + room.code, tag: 'turn-' + room.code, ttl: room.async.hours * 3600, urgency: 'normal',
+      });
+      return;
+    }
     const others = room.members.filter((x) => x.id !== m.id && !x.isBot).map((x) => x.name);
     pushIfAway(m.accountId, 'turn', {
       title: "🃏 It's your turn!", body: others.length ? `${others.slice(0, 2).join(' and ')} ${others.length > 1 ? 'are' : 'is'} waiting for you in game ${room.code}.` : `Your game ${room.code} is waiting for you.`,
       url: '/join/' + room.code, tag: 'turn-' + room.code, ttl: 120, urgency: 'high',
     });
-  }, TURN_PUSH_DELAY_MS).unref?.();
+  }, room.async ? 0 : TURN_PUSH_DELAY_MS).unref?.();
 }
 /** When someone starts playing, let friends who asked for it know (at most every 30 minutes per pair). */
 function pushFriendGame(room) {
@@ -543,7 +576,7 @@ function stopAutoplay(room, member) {
 function checkIdlePlayers() {
   const now = Date.now();
   for (const room of rooms.values()) {
-    if (room.status !== 'playing' || !room.game || room.game.over || room.tutorial) continue;
+    if (room.status !== 'playing' || !room.game || room.game.over || room.tutorial || room.async) continue;
     const cur = room.game.players[room.game.turn];
     const m = cur && room.members.find((x) => x.id === cur.id);
     if (!m || m.isBot || m.autoplay) continue;
@@ -578,6 +611,116 @@ function newRoom() {
   };
   rooms.set(code, room);
   return room;
+}
+
+// ---------- turn-based games (played over hours or days) ----------
+const ASYNC_HOURS = [12, 24, 48];
+const ASYNC_MAX = 10; // turn-based games one player can be in at once
+const ASYNC_MISSES = 3; // missed turns in a row before a computer player keeps the seat
+const ASYNC_FILE = path.join(store.dir, 'turn-games.json');
+const ASYNC_REMIND_MS = Number(process.env.ASYNC_REMIND_MS ?? 4 * 3600_000);
+const asyncHoursMs = (room) => Number(process.env.ASYNC_TURN_MS) || room.async.hours * 3600_000;
+function asyncCountFor(userId) {
+  let n = 0;
+  for (const r of rooms.values()) if (r.async && r.status !== 'finished' && r.members.some((m) => m.accountId === userId && !m.left)) n++;
+  return n;
+}
+/** A new turn in a turn-based game: start its clock, and hand back a seat a computer filled in for one turn. */
+function asyncNewTurn(room, playerId) {
+  for (const m of room.members) if (m.asyncTurnOnly && m.id !== playerId) { m.autoplay = false; m.asyncTurnOnly = false; }
+  const m = room.members.find((x) => x.id === playerId);
+  room.async.deadline = m && !m.isBot && !m.dropped ? Date.now() + asyncHoursMs(room) : null;
+  room.async.reminded = false;
+}
+/** Checked every 30 seconds: reminders, and a computer player takes a turn that ran out of time. */
+function checkAsyncDeadlines() {
+  const now = Date.now();
+  for (const room of rooms.values()) {
+    if (!room.async || room.status !== 'playing' || !room.game || room.game.over || !room.async.deadline) continue;
+    const cur = room.game.players[room.game.turn];
+    const m = cur && room.members.find((x) => x.id === cur.id);
+    if (!m || m.isBot || m.autoplay) continue;
+    const left = room.async.deadline - now;
+    if (left > 0) {
+      if (!room.async.reminded && left <= ASYNC_REMIND_MS && asyncHoursMs(room) > ASYNC_REMIND_MS) {
+        room.async.reminded = true;
+        pushIfAway(m.accountId, 'turn', { title: '⏳ Your turn is running out', body: `About ${Math.max(1, Math.round(left / 3600_000))} hours left to play your turn, or a computer player will take it.`, url: '/join/' + room.code, tag: 'turn-' + room.code, ttl: Math.round(left / 1000) });
+        saveAsyncRooms();
+      }
+      continue;
+    }
+    // Out of time.
+    room.async.missed[m.id] = (room.async.missed[m.id] || 0) + 1;
+    m.autoplay = true;
+    if (room.async.missed[m.id] >= ASYNC_MISSES) {
+      m.dropped = true;
+      m.autoplayUsed = true; // no XP for a round a computer finished
+      game.addLog(room.game, `${m.name} missed ${ASYNC_MISSES} turns in a row, so a computer player has taken their seat.`);
+    } else {
+      m.asyncTurnOnly = true;
+      game.addLog(room.game, `${m.name} ran out of time, so a computer player took this turn.`);
+    }
+    room.async.deadline = null;
+    broadcastRoom(room);
+  }
+}
+/** Save every turn-based game, so they survive restarts and updates (written at most twice a second). */
+let asyncSaveTimer = null;
+function saveAsyncRooms() {
+  if (asyncSaveTimer) return;
+  asyncSaveTimer = setTimeout(() => {
+    asyncSaveTimer = null;
+    const list = [...rooms.values()].filter((r) => r.async).map(serializeRoom);
+    try {
+      const tmp = ASYNC_FILE + '.tmp';
+      fs.writeFileSync(tmp, JSON.stringify(list));
+      fs.renameSync(tmp, ASYNC_FILE);
+    } catch (e) { health.recordError('save turn-based games', e); }
+  }, 500);
+  asyncSaveTimer.unref?.();
+}
+const SKIP_KEYS = new Set(['ws', 'botTimer', 'rng']);
+function serializeRoom(room) {
+  return JSON.parse(JSON.stringify(room, (k, v) => (SKIP_KEYS.has(k) || typeof v === 'function' ? undefined : v)));
+}
+function loadAsyncRooms() {
+  let list = [];
+  try { list = JSON.parse(fs.readFileSync(ASYNC_FILE, 'utf8')); } catch { return; }
+  for (const r of list) {
+    if (!r || !r.code || rooms.has(r.code)) continue;
+    r.botTimer = null;
+    r.autoStartAt = null;
+    for (const m of r.members) { m.ws = null; m.connected = !!m.isBot; }
+    if (r.game) r.game.rng = Math.random;
+    rooms.set(r.code, r);
+    scheduleBot(r);
+  }
+  if (list.length) console.log(`Loaded ${list.length} turn-based game${list.length === 1 ? '' : 's'}.`);
+}
+/** A signed-in player's turn-based games, for their home screen. */
+function asyncGamesFor(userId) {
+  const out = [];
+  for (const r of rooms.values()) {
+    if (!r.async) continue;
+    const meM = r.members.find((m) => m.accountId === userId && !m.left);
+    if (!meM) continue;
+    const g = r.game;
+    const cur = g && !g.over && r.status === 'playing' ? g.players[g.turn] : null;
+    const curM = cur && r.members.find((m) => m.id === cur.id);
+    const won = g && g.over ? game.placeOf(g, meM.id) === 1 : null;
+    out.push({
+      code: r.code, status: r.status, round: r.round, hours: r.async.hours,
+      players: r.members.filter((m) => m.id !== meM.id).map((m) => ({ name: m.name, avatar: m.avatar, isBot: !!m.isBot })),
+      yourTurn: !!(cur && cur.id === meM.id),
+      waitingFor: cur && cur.id !== meM.id ? cur.name : null,
+      waitingIsBot: !!(curM && (curM.isBot || curM.autoplay)),
+      deadline: r.async.deadline, result: won === null ? null : won ? 'won' : 'lost',
+      answered: r.status === 'finished' ? !!r.rematch[meM.id] : null,
+      isHost: r.hostId === meM.id, updatedAt: r.lastActive,
+    });
+  }
+  const rank = (x) => (x.yourTurn ? 0 : x.status === 'lobby' ? 1 : x.status === 'playing' ? 2 : 3);
+  return out.sort((a, b) => rank(a) - rank(b) || b.updatedAt - a.updatedAt);
 }
 
 // ---------- quick match ----------
@@ -692,7 +835,10 @@ function handle(ws, msg) {
       if (me.inviteTimes.length >= 8) return err('Slow down a little: too many invites. Try again in a minute.');
       const sockets = [...wss.clients].filter((c) => c.userId === target.id && c.readyState === WebSocket.OPEN);
       const from = store.getUser(me.accountId);
-      const pushInvite = () => pushIfAway(target.id, 'invites', {
+      const pushInvite = () => pushIfAway(target.id, 'invites', ctxRoom.async ? {
+        title: `⏳ ${from.username} challenged you to a turn-based game`, body: `${ctxRoom.async.hours} hours per turn. Tap to join.`,
+        url: '/join/' + ctxRoom.code, tag: 'invite-' + ctxRoom.code, ttl: 2 * 86400,
+      } : {
         title: `📨 ${from.username} invited you to play`, body: `Tap to join their Wildstack table (game ${ctxRoom.code}).`,
         url: '/join/' + ctxRoom.code, tag: 'invite-' + ctxRoom.code, ttl: 600, urgency: 'high',
       });
@@ -706,7 +852,7 @@ function handle(ws, msg) {
       }
       me.inviteTimes.push(now);
       for (const c of sockets) {
-        send(c, { type: 'gameInvite', code: ctxRoom.code, from: { name: from.username, avatar: me.avatar }, playing: ctxRoom.status === 'playing' });
+        send(c, { type: 'gameInvite', code: ctxRoom.code, from: { name: from.username, avatar: me.avatar }, playing: ctxRoom.status === 'playing', async: ctxRoom.async ? { hours: ctxRoom.async.hours } : null });
       }
       pushInvite(); // also buzz their phone if the game isn't on their screen
       return send(ws, { type: 'inviteSent', name: target.username });
@@ -794,6 +940,40 @@ function handle(ws, msg) {
       const room = findOpenTable(ws) || Object.assign(newRoom(), { public: true });
       return joinRoom(ws, room, msg.name, null, msg.avatar);
     }
+    case 'createAsync': {
+      // A turn-based game: create the table, then the creator invites friends to it.
+      if (!ws.userId) return err('Sign in to play turn-based games.');
+      if (ws.ctx && rooms.get(ws.ctx.code)) return err('Leave your current table first.');
+      if (asyncCountFor(ws.userId) >= ASYNC_MAX) return err(`You're already in ${ASYNC_MAX} turn-based games. Finish one first.`);
+      const room = newRoom();
+      room.async = { hours: ASYNC_HOURS.includes(Number(msg.hours)) ? Number(msg.hours) : 24, deadline: null, missed: {} };
+      return joinRoom(ws, room, msg.name, null, msg.avatar);
+    }
+    case 'setAsync': {
+      if (!me) return err('You are not in a game.');
+      if (ctxRoom.hostId !== me.id) return err('Only the host can change this.');
+      if (ctxRoom.status !== 'lobby') return err('Choose this before the game starts.');
+      if (ctxRoom.tutorial) return err("The tutorial can't be turn-based.");
+      if (msg.on) {
+        if (ctxRoom.members.some((m) => !m.isBot && !m.accountId)) return err('Everyone needs to be signed in for a turn-based game.');
+        const hours = ASYNC_HOURS.includes(Number(msg.hours)) ? Number(msg.hours) : (ctxRoom.async ? ctxRoom.async.hours : 24);
+        ctxRoom.async = { hours, deadline: null, missed: {} };
+        ctxRoom.public = false;
+      } else {
+        ctxRoom.async = null;
+        saveAsyncRooms();
+      }
+      return broadcastRoom(ctxRoom);
+    }
+    case 'away': {
+      // Turn-based games: go back to the home screen without giving up your seat (no computer takeover).
+      if (!me || !ctxRoom.async) return err('This is not a turn-based game.');
+      me.connected = false;
+      me.ws = null;
+      ws.ctx = null;
+      send(ws, { type: 'left', seatKept: true, async: true, code: ctxRoom.code });
+      return broadcastRoom(ctxRoom);
+    }
     case 'setTeam': {
       // The host moves a player to the other team (teams games, between rounds).
       if (!me) return err('You are not in a game.');
@@ -816,6 +996,7 @@ function handle(ws, msg) {
       if (!me) return err('You are not in a game.');
       if (ctxRoom.hostId !== me.id) return err('Only the host can change this.');
       if (ctxRoom.tutorial) return err("The tutorial can't be public.");
+      if (ctxRoom.async && msg.public) return err("Turn-based games are for friends: they can't be public.");
       ctxRoom.public = !!msg.public;
       return broadcastRoom(ctxRoom);
     }
@@ -908,6 +1089,7 @@ function handle(ws, msg) {
       if (me.autoplay) return err('A computer player is playing for you. Tap "Take back control" first.');
       const res = game.applyMove(ctxRoom.game, me.id, msg.source, msg.target);
       if (!res.ok) return err(res.error);
+      if (ctxRoom.async && ctxRoom.async.missed) ctxRoom.async.missed[me.id] = 0; // they're playing their own turns
       ctxRoom.turnIdleSince = Date.now(); // they're active
       ctxRoom.nudges = 0;
       checkRoundOver(ctxRoom);
@@ -915,6 +1097,7 @@ function handle(ws, msg) {
     }
     case 'nudge': {
       if (!me || !ctxRoom.game || ctxRoom.status !== 'playing') return err('No game in progress.');
+      if (ctxRoom.async) return err(`This is a turn-based game: everyone has ${ctxRoom.async.hours} hours for their turn.`);
       const g = ctxRoom.game;
       const cur = g.players[g.turn];
       const target = cur && ctxRoom.members.find((x) => x.id === cur.id);
@@ -1224,7 +1407,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith('/api/')) {
     handleApi(req, res, store, {
       onProfileChange, onAccountDeleted, onlineInfo, presence, notifyUser,
-      onError: health.recordError, health: health.status, push, pushIfAway,
+      onError: health.recordError, health: health.status, push, pushIfAway, asyncGamesFor,
     }).catch((e) => {
       health.recordError('api', e);
       if (!res.headersSent) res.writeHead(500);
@@ -1320,7 +1503,7 @@ wss.on('connection', (ws) => {
     m.connected = false;
     m.ws = null;
     // In the lobby, drop disconnected players so seats free up; in a game, keep their seat for reconnects.
-    if (room.status === 'lobby') {
+    if (room.status === 'lobby' && !room.async) {
       setTimeout(() => {
         if (!m.connected && room.status === 'lobby') leaveRoom(room, m.id);
       }, 30_000);
@@ -1334,6 +1517,8 @@ wss.on('connection', (ws) => {
 // Heartbeat + idle room cleanup
 setInterval(checkIdlePlayers, 2000).unref();
 setInterval(checkAutoStarts, 1000).unref();
+setInterval(checkAsyncDeadlines, Number(process.env.ASYNC_CHECK_MS) || 30_000).unref();
+loadAsyncRooms();
 
 setInterval(() => {
   for (const ws of wss.clients) {
@@ -1346,6 +1531,12 @@ setInterval(() => {
   }
   const now = Date.now();
   for (const [code, room] of rooms) {
+    if (room.async) {
+      // Turn-based games wait much longer: a lobby or finished game for 3 days, a game in play for 14.
+      const keep = room.status === 'playing' ? 14 * 86400_000 : 3 * 86400_000;
+      if (now - room.lastActive > keep) { deleteRoom(room); saveAsyncRooms(); }
+      continue;
+    }
     if (now - room.lastActive > ROOM_IDLE_MS) deleteRoom(room);
   }
 }, 30_000).unref();
@@ -1356,4 +1547,4 @@ if (require.main === module) {
   server.listen(PORT, HOST, () => console.log(`Wildstack v${VERSION.version}${VERSION.commit ? ' (' + VERSION.commit + ')' : ''} running at http://${HOST}:${PORT} (data: ${store.dir})`));
 }
 
-module.exports = { server, wss, rooms, store, broadcastRoom, gifs, whatsNew, cmpVersion, health, push };
+module.exports = { server, wss, rooms, store, broadcastRoom, gifs, whatsNew, cmpVersion, health, push, loadAsyncRooms, saveAsyncRooms };

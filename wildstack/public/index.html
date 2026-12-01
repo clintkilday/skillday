@@ -24,6 +24,7 @@
         <span class="code-line">Code <strong id="roomCode"></strong></span>
         <button id="copyLink" class="btn small">📤 Invite friends</button>
         <button id="renameBtn" class="btn small" title="Change the name other players see">✏️ <span class="narrow-only">Name: </span><span id="myName" class="name-label"></span></button>
+        <button id="awayBtn" class="btn small hidden" title="Back to the home screen. You keep your seat, and we'll let you know when it's your turn.">🏠 <span class="narrow-only">Your games</span><span class="wide-only">Your games</span></button>
         <button id="leaveBtn" class="btn small ghost"><span class="narrow-only">🚪 </span>Leave game</button>
       </div>
       <button id="soundBtn" class="btn small icon-btn" title="Sound effects on/off" aria-label="Sound effects"><span id="soundIcon">🔊</span><span class="narrow-only"> Sound</span></button>
@@ -56,6 +57,7 @@
         <button id="pushPromptNo" class="btn small ghost" aria-label="Not now">✕</button>
       </div>
       <div id="progressBox" class="progress-box"></div>
+      <div id="gamesHome" class="recent-box hidden"></div>
       <div id="recentHome" class="recent-box hidden"></div>
       <button id="createBtn" class="btn primary">Create a game</button>
       <button id="quickBtn" class="btn quick-btn">🌍 Find a game <small id="quickInfo"></small></button>
@@ -107,6 +109,11 @@
     <section class="panel">
       <h2>Waiting room</h2>
       <div id="publicBar" class="public-bar hidden"></div>
+      <div id="asyncBar" class="public-bar async-bar hidden"></div>
+      <div id="asyncRow" class="field lb-toggle hidden"><span>⏳ Turn-based <small>Play over hours or days: take your turn whenever suits, and get a notification when it's your turn. Everyone needs to be signed in.</small>
+          <select id="asyncHours" aria-label="Time per turn"><option value="12">12 hours a turn</option><option value="24" selected>24 hours a turn</option><option value="48">48 hours a turn</option></select></span>
+        <label class="switch"><input id="asyncToggle" type="checkbox" role="switch" aria-label="Turn-based game" /><span class="slider"></span></label>
+      </div>
       <label id="publicRow" class="field lb-toggle hidden"><span>🌍 Public table <small>Let anyone using "Find a game" join this table. It starts by itself 30 seconds after a second person sits down.</small></span>
         <span class="switch"><input id="publicToggle" type="checkbox" role="switch" aria-label="Public table" /><span class="slider"></span></span>
       </label>

@@ -2604,3 +2604,8 @@ button.tag.team-tag:not(:disabled) { cursor: pointer; }
 .opp.partner { box-shadow: 0 0 0 2px rgba(111, 227, 161, 0.55), 0 10px 24px rgba(0, 0, 0, 0.28); }
 .opp.partner .card.clickable { cursor: pointer; outline: 2px solid rgba(111, 227, 161, 0.7); outline-offset: 1px; }
 .opp.partner .card.selected { outline-color: var(--sel); transform: translateY(-4px); }
+
+/* Turn-based games */
+.async-bar { background: rgba(255, 191, 71, 0.12); border-color: rgba(255, 191, 71, 0.45); }
+#asyncRow select { display: block; margin-top: 6px; max-width: 200px; }
+#gamesHome .recent-row.your-turn { background: rgba(255, 191, 71, 0.14); border-color: rgba(255, 191, 71, 0.5); }
