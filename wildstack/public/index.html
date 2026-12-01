@@ -50,6 +50,7 @@
       </div>
       <p id="signedInNote" class="muted hidden"></p>
       <div id="progressBox" class="progress-box"></div>
+      <div id="recentHome" class="recent-box hidden"></div>
       <button id="createBtn" class="btn primary">Create a game</button>
       <div class="divider"><span>or join with a code</span></div>
       <div class="row">
@@ -101,6 +102,7 @@
       <p>Share this code with friends: <span class="big-code" id="lobbyCode"></span></p>
       <button id="lobbyInviteBtn" class="btn invite-btn">📤 Invite friends</button>
       <p class="muted">Send the invite link by Messenger, WhatsApp, text or email. 2–6 players.</p>
+      <div id="recentLobby" class="recent-box hidden"></div>
       <ul id="memberList" class="members"></ul>
       <div id="botControls" class="bot-controls hidden">
         <select id="botLevel" aria-label="Computer player difficulty">
@@ -320,6 +322,18 @@
     </div>
   </div>
 
+  <div id="gameInviteDlg" class="overlay hidden">
+    <div class="panel game-invite" role="alertdialog" aria-labelledby="gameInviteTitle">
+      <div id="gameInviteAvatar" class="game-invite-avatar"></div>
+      <h2 id="gameInviteTitle"></h2>
+      <p id="gameInviteNote" class="muted"></p>
+      <div class="row gap game-invite-actions">
+        <button id="gameInviteNo" class="btn">Not now</button>
+        <button id="gameInviteYes" class="btn primary">Join the game</button>
+      </div>
+    </div>
+  </div>
+
   <div id="inviteDlg" class="overlay hidden">
     <div class="panel invite" role="dialog" aria-labelledby="inviteTitle">
       <div class="settings-head">
@@ -385,6 +399,9 @@
         <button id="openShopBtn" class="btn">🎁 Unlocks: level <span id="profilePoints">1</span></button>
         <label class="field lb-toggle"><span>Show me on the leaderboard <small>Your username, avatar and wins</small></span>
           <span class="switch"><input id="lbToggle" type="checkbox" role="switch" aria-label="Show me on the leaderboard" /><span class="slider"></span></span>
+        </label>
+        <label class="field lb-toggle"><span>Game invites <small>Let people you've played with invite you to their table</small></span>
+          <span class="switch"><input id="invitesToggle" type="checkbox" role="switch" aria-label="Allow game invites" /><span class="slider"></span></span>
         </label>
         <a id="adminLink" class="btn hidden" href="/admin">🛠 Admin dashboard</a>
         <h3>Stats</h3>

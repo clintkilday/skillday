@@ -156,6 +156,7 @@ async function handleApi(req, res, store, hooks = {}) {
         if (body.firstName !== undefined) patch.firstName = String(body.firstName);
         if (body.showName !== undefined) patch.showName = String(body.showName);
         if (body.showcase !== undefined) patch.showcase = body.showcase ? String(body.showcase) : null;
+        if (body.allowInvites !== undefined) patch.allowInvites = !!body.allowInvites;
         if (body.avatar !== undefined) {
           const a = cleanAvatar(body.avatar, shop.ownedIds(user));
           if (!a) return json(res, 400, { error: 'That avatar is not valid (or not unlocked yet).' });
@@ -193,6 +194,21 @@ async function handleApi(req, res, store, hooks = {}) {
         store.deleteUser(user.id, password);
         hooks.onAccountDeleted?.(user.id);
         return json(res, 200, { ok: true });
+      }
+      case 'GET /api/recent': {
+        // People you've finished a round with (signed-in players only), with who's online now.
+        const presence = hooks.presence ? hooks.presence() : new Map();
+        const players = (user.recent || []).map((r) => {
+          const u = store.getUser(r.id);
+          if (!u) return null;
+          const p = presence.get(u.id);
+          return {
+            id: u.id, name: u.username, avatar: u.avatar, badge: progress.badgeFor(u), level: shop.progress(u).level,
+            lastPlayed: r.at, rounds: r.rounds, online: !!p, inGame: !!(p && p.playing),
+            invitable: u.allowInvites !== false,
+          };
+        }).filter(Boolean);
+        return json(res, 200, { players });
       }
       case 'POST /api/buy':
         return json(res, 410, { error: 'Items now unlock as you level up by playing.' });

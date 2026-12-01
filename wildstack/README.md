@@ -110,6 +110,10 @@ Signed-in players also get:
 
 Days and weeks follow `GAME_TIMEZONE` in `.env` (default `Australia/Sydney`). Rounds a computer player had to finish for you don't count.
 
+## Recent players and invites
+
+Signed-in players who finish a round together appear in each other's **👥 Recent players** list (on the home screen, and in the waiting room as **Invite recent players**). It shows who's online or in a game. Tap **Invite** and, if they're online, they get a pop-up to join your table with one tap (from the home screen this starts a new table for you first). If they're offline, **Send link** opens the usual invite options. You can only invite people you've finished a round with, at most 8 invites a minute, and anyone can turn invites off in their profile (**Game invites**). Guests aren't listed.
+
 ## Levels and unlocks
 
 There's nothing to buy. Signed-in players earn XP at the end of every round they finish, and new things unlock automatically as they level up:

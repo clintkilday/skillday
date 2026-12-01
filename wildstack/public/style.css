@@ -2218,3 +2218,21 @@ body.zoom-on .hand .card.selected { transform: rotate(0deg) translateY(-34px) ro
     radial-gradient(ellipse at 50% 30%, #3d2a4f 0%, #24182f 55%, #0d0812 100%);
   --rim: linear-gradient(180deg, #ff8a1a, #3a1a00);
 }
+
+/* Recent players */
+.recent-box { margin: 12px 0; }
+.recent-box.hidden { display: none; }
+.recent-box h3 { margin: 0 0 8px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.recent-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.recent-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(0, 0, 0, 0.2); border: 1px solid var(--glass-line); }
+.recent-row .avatar { --size: 34px; flex: none; }
+.recent-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.recent-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-who small { color: var(--muted); }
+.recent-row .btn { width: auto; flex: none; }
+/* Game invite pop-up */
+.game-invite { text-align: center; width: min(380px, 100%); }
+.game-invite-avatar { display: flex; justify-content: center; margin-bottom: 6px; }
+.game-invite-avatar .avatar { --size: 64px; }
+.game-invite-actions { justify-content: center; margin-top: 12px; }
+.game-invite-actions .btn { flex: 1; }

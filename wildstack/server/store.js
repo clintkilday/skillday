@@ -160,7 +160,7 @@ class Store {
     return n;
   }
 
-  updateProfile(userId, { displayName, avatar, showOnLeaderboard, firstName, showName, showcase }) {
+  updateProfile(userId, { displayName, avatar, showOnLeaderboard, firstName, showName, showcase, allowInvites }) {
     const user = this.getUser(userId);
     if (!user) throw new Error('No such user.');
     if (displayName !== undefined) user.displayName = displayName;
@@ -172,6 +172,7 @@ class Store {
     }
     if (avatar !== undefined) user.avatar = avatar;
     if (showOnLeaderboard !== undefined) user.showOnLeaderboard = !!showOnLeaderboard;
+    if (allowInvites !== undefined) user.allowInvites = !!allowInvites;
     this.save();
     return user;
   }
@@ -329,6 +330,31 @@ class Store {
     fs.appendFileSync(path.join(this.dir, 'reports.jsonl'), JSON.stringify(report) + '\n');
   }
 
+  // ---------- recent players ----------
+  /** Remember that these signed-in players finished a round together (newest first, up to 20 each). */
+  notePlayedWith(userIds) {
+    const ids = [...new Set(userIds)].filter((id) => this.getUser(id));
+    if (ids.length < 2) return;
+    const at = new Date().toISOString();
+    for (const id of ids) {
+      const u = this.getUser(id);
+      const list = (u.recent || []).filter((r) => !ids.includes(r.id) || r.id === id);
+      for (const other of ids) {
+        if (other === id) continue;
+        const prev = (u.recent || []).find((r) => r.id === other);
+        list.unshift({ id: other, at, rounds: (prev ? prev.rounds : 0) + 1 });
+      }
+      u.recent = list.filter((r) => r.id !== id && this.getUser(r.id)).slice(0, 20);
+    }
+    this.save();
+  }
+
+  /** Have these two finished a round together? */
+  playedWith(a, b) {
+    const u = this.getUser(a);
+    return !!(u && (u.recent || []).some((r) => r.id === b));
+  }
+
   /** Mark the tutorial as finished; returns true the first time only. */
   completeTutorial(userId) {
     const user = this.getUser(userId);
@@ -374,6 +400,7 @@ function publicProfile(user) {
     owned: shop.ownedIds(user),
     progress: progress.progressFor(user),
     showOnLeaderboard: user.showOnLeaderboard !== false,
+    allowInvites: user.allowInvites !== false,
   };
 }
 

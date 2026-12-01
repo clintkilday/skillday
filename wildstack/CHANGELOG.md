@@ -2,6 +2,10 @@
 
 The version shows next to the Wildstack logo. Tap it to see what's new (and the exact build code). After an update, players see the new entries in a **What's new** popup. Each `- ` line under a `## x.y.z` heading becomes one bullet in that popup, so write them for players.
 
+## 2.16.0
+- 👥 **Recent players:** the people you've played with now show on your home screen and in the waiting room, with who's online right now. Tap **Invite** and they get a pop-up to join your table straight away (or send them the link if they're offline).
+- Don't want invites? Switch off **Game invites** in your profile.
+
 ## 2.15.0
 - 📅 **Daily challenge:** a new challenge every day, the same for everyone, worth +75 XP. Check the home screen to see today's.
 - 🌅 **First win of the day:** your first win each day earns double win XP.

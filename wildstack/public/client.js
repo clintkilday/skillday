@@ -59,6 +59,8 @@
         store.set('ws-token-' + msg.code, msg.token);
         store.del('ws-rejoin');
         $('rejoinBox').classList.add('hidden');
+        // Invites queued from the home screen go out once the new table exists.
+        for (const id of pendingInvites.splice(0)) sendMsg({ type: 'inviteUser', userId: id });
         store.set('ws-last-room', msg.code);
         $('toast').classList.add('hidden');
         history.replaceState(null, '', '/join/' + msg.code);
@@ -97,6 +99,12 @@
         toast(msg.on
           ? '🤖 You were away, so a computer player is taking your turns. Tap "Take back control" when you\'re ready.'
           : "You're back in control. Welcome back!", 'info');
+        break;
+      case 'gameInvite':
+        showGameInvite(msg);
+        break;
+      case 'inviteSent':
+        toast(`📨 Invite sent to ${msg.name}.`, 'info');
         break;
       case 'reported':
         toast('Thanks: that message has been reported for review.', 'info');
@@ -142,6 +150,7 @@
     lastRoundKey = null;
     showScreen('home');
     renderRejoin();
+    setTimeout(() => fetchRecent(), 0);
     if (typeof maybeShowWhatsNew === 'function') setTimeout(maybeShowWhatsNew, 400);
   }
 
@@ -563,6 +572,7 @@
 
   function renderLobby(room) {
     showScreen('lobby');
+    setTimeout(() => fetchRecent(), 0);
     $('lobbyCode').textContent = room.code;
     const list = $('memberList');
     list.innerHTML = '';
@@ -1230,7 +1240,7 @@
     $('signedInNote').classList.toggle('hidden', !profile);
     $('menuAdminLink').classList.toggle('hidden', !(profile && profile.isAdmin));
     // Runs after start-up finishes (the catalog these use is set up further down this file).
-    setTimeout(() => { renderProgressBox(); renderAchievements(); }, 0);
+    setTimeout(() => { renderProgressBox(); renderAchievements(); fetchRecent(true); }, 0);
     if (profile) $('signedInNote').textContent = `Signed in as ${profile.username}. Your stats and XP are saved after each round.`;
     if (typeof renderPoints === 'function') renderPoints();
   }
@@ -1255,6 +1265,7 @@
       $('profileUsername').textContent = profile.username;
       renderAchievements();
       $('lbToggle').checked = profile.showOnLeaderboard !== false;
+      $('invitesToggle').checked = profile.allowInvites !== false;
       $('adminLink').classList.toggle('hidden', !profile.isAdmin);
       if (document.activeElement !== $('profileFirst')) $('profileFirst').value = profile.firstName || '';
       $('showNameSelect').value = profile.showName === 'first' ? 'first' : 'username';
@@ -2202,6 +2213,108 @@
       return b;
     }));
   }
+
+  // ---------- recent players & game invites ----------
+  let recentPlayers = [];
+  const pendingInvites = [];
+  let recentLoaded = 0;
+  async function fetchRecent(force) {
+    if (!profile) { recentPlayers = []; return renderRecent(); }
+    if (!force && Date.now() - recentLoaded < 15_000) return renderRecent();
+    try {
+      recentPlayers = (await api('/api/recent')).players || [];
+      recentLoaded = Date.now();
+    } catch { /* keep the last list */ }
+    renderRecent();
+  }
+  function ago(iso) {
+    const mins = Math.round((Date.now() - new Date(iso)) / 60000);
+    if (mins < 60) return 'just now';
+    const h = Math.round(mins / 60);
+    if (h < 24) return `${h} hour${h === 1 ? '' : 's'} ago`;
+    const d = Math.round(h / 24);
+    return d === 1 ? 'yesterday' : `${d} days ago`;
+  }
+  function recentRow(p, where) {
+    const li = el('li', 'recent-row');
+    const who = el('div', 'recent-who');
+    who.append(el('b', null, p.name + (p.badge ? ' ' + p.badge : '')),
+      el('small', null, (p.online ? (p.inGame ? '🎮 In a game' : '🟢 Online') : `Last played ${ago(p.lastPlayed)}`) + ` · Lv ${p.level}`));
+    let btn = null;
+    if (p.online && p.invitable) {
+      btn = el('button', 'btn small primary', 'Invite');
+      btn.onclick = () => {
+        if (where === 'lobby') return sendMsg({ type: 'inviteUser', userId: p.id });
+        // From the home screen: start a new table, then invite them to it.
+        if (!requireName()) return;
+        pendingInvites.push(p.id);
+        sendMsg({ type: 'create', name: playerName(), avatar: guestAvatar() });
+      };
+    } else if (where === 'lobby') {
+      btn = el('button', 'btn small', 'Send link');
+      btn.title = p.invitable ? `${p.name} is offline: send them the invite link` : `${p.name} isn't taking invites: send them the invite link`;
+      btn.onclick = openInvite;
+    }
+    li.append(avatarEl(p.avatar), who);
+    if (btn) li.appendChild(btn);
+    return li;
+  }
+  function renderRecent() {
+    const sorted = [...recentPlayers].sort((a, b) => (b.online - a.online) || (new Date(b.lastPlayed) - new Date(a.lastPlayed)));
+    // Home: when you're not at a table.
+    const home = $('recentHome');
+    const showHome = profile && !me.code && sorted.length;
+    home.classList.toggle('hidden', !showHome);
+    if (showHome) {
+      home.replaceChildren(el('h3', null, '👥 Recent players'), Object.assign(el('ul', 'recent-list'), {}));
+      sorted.slice(0, 6).forEach((p) => home.lastChild.appendChild(recentRow(p, 'home')));
+    }
+    // Waiting room / between rounds: invite people who aren't already here.
+    const lobby = $('recentLobby');
+    const here = new Set(state ? state.room.members.map((m) => m.name) : []);
+    const list = sorted.filter((p) => !here.has(p.name));
+    const showLobby = profile && me.code && state && state.room.status !== 'playing' && list.length;
+    lobby.classList.toggle('hidden', !showLobby);
+    if (showLobby) {
+      lobby.replaceChildren(el('h3', null, '👥 Invite recent players'), el('ul', 'recent-list'));
+      list.slice(0, 8).forEach((p) => lobby.lastChild.appendChild(recentRow(p, 'lobby')));
+    }
+  }
+  setInterval(() => {
+    const visible = !$('home').classList.contains('hidden') || !$('lobby').classList.contains('hidden');
+    if (profile && visible && !document.hidden) fetchRecent();
+  }, 20_000);
+
+  let inviteFor = null;
+  function showGameInvite(msg) {
+    if (me.code === msg.code) return; // already at that table
+    inviteFor = msg.code;
+    $('gameInviteAvatar').replaceChildren(avatarEl(msg.from.avatar));
+    $('gameInviteTitle').textContent = `${msg.from.name} invited you to play!`;
+    const busy = state && state.room && state.room.status === 'playing' && state.game && state.game.players.some((p) => p.id === me.playerId && !p.place);
+    $('gameInviteNote').textContent = busy
+      ? "You're in a round right now. If you join, a computer player will take over your current seat."
+      : msg.playing ? 'Their round has already started: you can watch and join the next one.' : 'Tap Join to sit down at their table.';
+    $('gameInviteDlg').classList.remove('hidden');
+    sfx('nudge');
+    if (navigator.vibrate) navigator.vibrate([60, 60, 60]);
+  }
+  $('gameInviteNo').onclick = () => { $('gameInviteDlg').classList.add('hidden'); inviteFor = null; };
+  $('gameInviteYes').onclick = () => {
+    $('gameInviteDlg').classList.add('hidden');
+    const code = inviteFor;
+    inviteFor = null;
+    if (!code) return;
+    if (me.code) sendMsg({ type: 'leave' });
+    sendMsg({ type: 'join', code, name: playerName(), token: store.get('ws-token-' + code), avatar: guestAvatar() });
+  };
+  $('invitesToggle').addEventListener('change', async (e) => {
+    try {
+      const { profile: p } = await api('/api/profile', { allowInvites: e.target.checked });
+      setProfile(p);
+      toast(e.target.checked ? 'People you\'ve played with can invite you to games.' : "You won't get game invites. You can still join with a code or link.", 'info');
+    } catch (err) { e.target.checked = !e.target.checked; toast(err.message); }
+  });
 
   // ---------- level chip & unlocks ----------
   function levelInfo() {

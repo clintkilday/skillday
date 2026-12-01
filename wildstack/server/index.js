@@ -3,7 +3,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { WebSocketServer } = require('ws');
+const { WebSocketServer, WebSocket } = require('ws');
 const game = require('./game');
 const { Store, publicProfile } = require('./store');
 const { handleApi, cleanAvatar, cleanName, profileOut, clientIp } = require('./accounts');
@@ -284,6 +284,11 @@ function checkRoundOver(room) {
         levelUp: levelAfter > levelBefore ? levelAfter : null, unlocked, profile: user ? profileOut(user) : null,
       });
     }
+    // Remember who finished this round together, for everyone's "Recent players" list.
+    store.notePlayedWith(room.game.players
+      .map((p) => room.members.find((x) => x.id === p.id))
+      .filter((m) => m && m.accountId && !m.isBot && !m.left)
+      .map((m) => m.accountId));
     // Computer players are good sports.
     for (const m of room.members) {
       if (!m.isBot) continue;
@@ -506,6 +511,26 @@ function handle(ws, msg) {
         broadcastRoom(ctxRoom);
       }
       return send(ws, { type: 'auth', ok: !!user, profile: user ? profileOut(user) : null });
+    }
+    case 'inviteUser': {
+      // Invite someone you've played with to this table. They get a pop-up if they're online.
+      if (!me) return err('You are not in a game.');
+      if (!me.accountId || !store.getUser(me.accountId)) return err('Sign in to invite people.');
+      const target = store.getUser(String(msg.userId || ''));
+      if (!target || !store.playedWith(me.accountId, target.id)) return err('You can only invite people you have played with.');
+      if (target.allowInvites === false) return err(`${target.username} isn't taking game invites. Send them the invite link instead.`);
+      if (ctxRoom.members.some((m) => m.accountId === target.id && !m.left)) return err(`${target.username} is already at this table.`);
+      const now = Date.now();
+      me.inviteTimes = (me.inviteTimes || []).filter((t) => now - t < 60_000);
+      if (me.inviteTimes.length >= 8) return err('Slow down a little: too many invites. Try again in a minute.');
+      const sockets = [...wss.clients].filter((c) => c.userId === target.id && c.readyState === WebSocket.OPEN);
+      if (!sockets.length) return err(`${target.username} isn't online right now. Send them the invite link instead.`);
+      me.inviteTimes.push(now);
+      const from = store.getUser(me.accountId);
+      for (const c of sockets) {
+        send(c, { type: 'gameInvite', code: ctxRoom.code, from: { name: from.username, avatar: me.avatar }, playing: ctxRoom.status === 'playing' });
+      }
+      return send(ws, { type: 'inviteSent', name: target.username });
     }
     case 'chat': {
       if (!me) return err('You are not in a game.');
@@ -763,6 +788,19 @@ const MIME = {
   '.json': 'application/json',
 };
 
+/** Signed-in players who are connected right now: userId -> { playing } (in a round in progress). */
+function presence() {
+  const out = new Map();
+  for (const ws of wss.clients) {
+    if (!ws.userId || ws.readyState !== WebSocket.OPEN) continue;
+    const room = ws.ctx && rooms.get(ws.ctx.code);
+    const playing = !!(room && room.status === 'playing' && room.game && room.game.players.some((p) => p.id === ws.ctx.memberId));
+    const prev = out.get(ws.userId);
+    out.set(ws.userId, { playing: playing || !!(prev && prev.playing) });
+  }
+  return out;
+}
+
 /** When a profile changes (avatar/name via the API), refresh it at any table that player sits at. */
 function onProfileChange(user) {
   for (const room of rooms.values()) {
@@ -922,7 +960,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (url.pathname.startsWith('/api/')) {
-    handleApi(req, res, store, { onProfileChange, onAccountDeleted, onlineInfo }).catch((e) => {
+    handleApi(req, res, store, { onProfileChange, onAccountDeleted, onlineInfo, presence }).catch((e) => {
       console.error(e);
       if (!res.headersSent) res.writeHead(500);
       res.end();
