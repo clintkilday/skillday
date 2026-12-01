@@ -120,7 +120,9 @@
         <button class="btn small" data-preset="long">Long game</button>
         <button class="btn small" data-preset="chaos">Wild chaos</button>
       </div>
-      <div class="setup-grid">
+      <details class="setup-section" data-section="deck">
+        <summary><span class="sec-title">🃏 Deck</span><span class="sec-sum" id="sum-deck"></span></summary>
+        <div class="setup-grid">
         <div class="field">
           <span>Wild cards <small>in the deck</small></span>
           <span class="stepper"><button data-step="wilds:-2">−</button><input id="setWilds" data-key="wilds" type="number" inputmode="numeric" /><button data-step="wilds:2">+</button></span>
@@ -129,6 +131,11 @@
           <span>Copies of each number <small>1–12</small></span>
           <span class="stepper"><button data-step="copies:-1">−</button><input id="setCopies" data-key="copies" type="number" inputmode="numeric" /><button data-step="copies:1">+</button></span>
         </div>
+        </div>
+      </details>
+      <details class="setup-section" data-section="cards">
+        <summary><span class="sec-title">✋ Players' cards</span><span class="sec-sum" id="sum-cards"></span></summary>
+        <div class="setup-grid">
         <div class="field">
           <span>Hand size <small>cards drawn up to</small></span>
           <span class="stepper"><button data-step="handSize:-1">−</button><input id="setHand" data-key="handSize" type="number" inputmode="numeric" /><button data-step="handSize:1">+</button></span>
@@ -141,6 +148,11 @@
           <span>Discard piles <small>per player</small></span>
           <span class="stepper"><button data-step="discardPiles:-1">−</button><input id="setDiscards" data-key="discardPiles" type="number" inputmode="numeric" /><button data-step="discardPiles:1">+</button></span>
         </div>
+        </div>
+      </details>
+      <details class="setup-section" data-section="winning">
+        <summary><span class="sec-title">🏆 Winning</span><span class="sec-sum" id="sum-winning"></span></summary>
+        <div class="setup-grid">
         <div class="field">
           <span>Keep playing after a winner <small>Others play on for 2nd, 3rd… places</small></span>
           <label class="switch" title="Keep playing after the first player wins">
@@ -148,6 +160,11 @@
             <span class="slider"></span>
           </label>
         </div>
+        </div>
+      </details>
+      <details class="setup-section" data-section="bombs">
+        <summary><span class="sec-title">💣 Bombs</span><span class="sec-sum" id="sum-bombs"></span></summary>
+        <div class="setup-grid">
         <div class="field">
           <span>💣 Bomb cards <small>Play a bomb on a build pile to blow it up: its cards go back into the draw pile</small></span>
           <label class="switch" title="Add bomb cards to the deck">
@@ -166,7 +183,8 @@
             <span class="slider"></span>
           </label>
         </div>
-      </div>
+        </div>
+      </details>
       <div id="deckSummary" class="deck-summary"></div>
     </section>
   </main>
@@ -286,6 +304,17 @@
         <div id="musicChoices" class="music-choices"></div>
       </div>
       <p class="muted">Only you see and hear your settings and style choices. Each player can pick their own. Unlock more by playing: see 🎁 Unlocks.</p>
+    </div>
+  </div>
+
+  <div id="whatsNewDlg" class="overlay hidden">
+    <div class="panel whats-new" role="dialog" aria-labelledby="whatsNewTitle">
+      <div class="settings-head">
+        <h2 id="whatsNewTitle">✨ What's new</h2>
+        <button id="whatsNewClose" class="btn small">Got it</button>
+      </div>
+      <div id="whatsNewList" class="whats-new-list"></div>
+      <p id="whatsNewBuild" class="muted small-print"></p>
     </div>
   </div>
 

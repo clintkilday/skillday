@@ -218,3 +218,24 @@ test('play another round: opt in, quit, auto-start, host start-now, join between
     await new Promise((r) => server.close(r));
   }
 });
+
+test("what's new: changelog entries newer than the version you last saw", async () => {
+  const { whatsNew, cmpVersion } = require('../server/index');
+  const version = require('../package.json').version;
+  assert.ok(cmpVersion('2.10.0', '2.9.0') > 0 && cmpVersion('2.9.0', '2.10.0') < 0 && cmpVersion('1.2.3', '1.2.3') === 0);
+  const latest = whatsNew();
+  assert.strictEqual(latest[0].version, version, 'the changelog has an entry for this version');
+  assert.ok(latest[0].items.length > 0);
+  assert.deepStrictEqual(whatsNew(version), [], 'nothing new if you are up to date');
+  const since = whatsNew('2.11.0').map((e) => e.version);
+  assert.ok(since.includes('2.12.0') && !since.includes('2.11.0'));
+  assert.ok(whatsNew('not-a-version').length <= 3);
+  await new Promise((r) => server.listen(0, r));
+  try {
+    const body = await (await fetch(`http://localhost:${server.address().port}/api/whats-new?since=2.12.0`)).json();
+    assert.strictEqual(body.version, version);
+    assert.ok(body.entries.every((e) => cmpVersion(e.version, '2.12.0') > 0));
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+});

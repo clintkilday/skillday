@@ -22,6 +22,33 @@ const VERSION = {
   version: require('../package.json').version,
   commit: (process.env.APP_COMMIT || '').trim().slice(0, 12) || null,
 };
+// "What's new": the changelog, read once at start-up and served to the game's What's New popup.
+function cmpVersion(a, b) {
+  const pa = String(a).split('.').map(Number);
+  const pb = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+  return 0;
+}
+function loadChangelog() {
+  try {
+    const text = fs.readFileSync(path.join(__dirname, '..', 'CHANGELOG.md'), 'utf8');
+    const entries = [];
+    for (const line of text.split('\n')) {
+      const h = /^##\s+(\d+\.\d+\.\d+)/.exec(line);
+      if (h) entries.push({ version: h[1], items: [] });
+      else if (entries.length && /^\s*-\s+/.test(line)) entries[entries.length - 1].items.push(line.replace(/^\s*-\s+/, '').trim());
+    }
+    return entries.filter((e) => e.items.length);
+  } catch {
+    return [];
+  }
+}
+const CHANGELOG = loadChangelog();
+/** Changelog entries newer than `since` (most recent first), or the latest few if `since` is unknown. */
+function whatsNew(since) {
+  const newer = since && /^\d+\.\d+\.\d+$/.test(since) ? CHANGELOG.filter((e) => cmpVersion(e.version, since) > 0) : CHANGELOG.slice(0, 3);
+  return newer.slice(0, 6);
+}
 const DEFAULT_AVATAR = { type: 'emoji', emoji: '🙂', bg: '#4d96ff' };
 // How long a computer player "thinks" before each card (ms). BOT_SPEED=0 in tests.
 const BOT_DELAY = Number(process.env.BOT_DELAY ?? 850);
@@ -826,6 +853,10 @@ const AVATAR_RE = /^\/avatars\/([0-9a-f-]{36})\.jpg$/;
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (url.pathname === '/api/whats-new') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    return res.end(JSON.stringify({ version: VERSION.version, entries: whatsNew(url.searchParams.get('since')) }));
+  }
   if (url.pathname === '/api/gifs/config') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
     return res.end(JSON.stringify({ enabled: gifs.enabled }));
@@ -977,4 +1008,4 @@ if (require.main === module) {
   server.listen(PORT, HOST, () => console.log(`Wildstack v${VERSION.version}${VERSION.commit ? ' (' + VERSION.commit + ')' : ''} running at http://${HOST}:${PORT} (data: ${store.dir})`));
 }
 
-module.exports = { server, wss, rooms, store, broadcastRoom, gifs };
+module.exports = { server, wss, rooms, store, broadcastRoom, gifs, whatsNew, cmpVersion };

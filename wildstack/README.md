@@ -93,6 +93,10 @@ Open **⚙️ Settings** (in the header, or the ☰ menu on phones). Quick play 
 - **✋ Drag and drop:** drag a card onto a glowing pile instead of tapping card then pile. Works with a mouse or a finger; tapping still works too.
 - **🔍 Zoom cards:** the selected card (and, with a mouse, the card you point at) gets bigger so it's easier to read.
 
+## What's new popup
+
+After you update the server, players see a **✨ What's new** popup the next time they open the game, listing every changelog entry since the version they last played (never shown to first-time visitors, and never in the middle of a game). Tapping the version number next to the logo shows it again. The text comes straight from `CHANGELOG.md`: each `- ` line under a `## x.y.z` heading is one bullet, and `**bold**`, `*italics*` and `` `code` `` are supported. Remember to bump the version in `package.json` and add a matching changelog entry with each update.
+
 ## Levels and unlocks
 
 There's nothing to buy. Signed-in players earn XP at the end of every round they finish, and new things unlock automatically as they level up:

@@ -13,6 +13,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY server ./server
 COPY public ./public
+COPY CHANGELOG.md ./CHANGELOG.md
 
 # Run as the unprivileged "node" user; /data holds accounts + avatar photos (mount a volume here).
 RUN mkdir -p /data && chown node:node /data

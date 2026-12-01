@@ -2063,3 +2063,30 @@ body.zoom-on .hand .card.selected { transform: rotate(0deg) translateY(-34px) ro
 .gif-picker input, .giphy-credit { flex: none; }
 .gif-results { flex: 1 1 auto; min-height: 0; grid-auto-rows: 130px; }
 .gif-opt img { height: 100%; }
+
+/* Game setup sections: collapsed by default, with a summary of each section's rules */
+.setup-section { border: 1px solid var(--glass-line); border-radius: 14px; background: rgba(0, 0, 0, 0.18); margin: 10px 0; overflow: hidden; }
+.setup-section > summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+  font-weight: 700; user-select: none;
+}
+.setup-section > summary::-webkit-details-marker { display: none; }
+.setup-section > summary::after { content: '▾'; margin-left: 4px; color: var(--muted); transition: transform 0.2s; }
+.setup-section[open] > summary::after { transform: rotate(180deg); }
+.setup-section > summary:hover { background: rgba(255, 255, 255, 0.04); }
+.setup-section .sec-title { flex: none; }
+.setup-section .sec-sum { flex: 1; text-align: right; font-weight: 500; font-size: 0.85rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.setup-section .setup-grid { padding: 0 12px 12px; margin: 0; }
+
+/* What's new */
+.whats-new { width: min(520px, 100%); max-height: calc(100vh - 32px); overflow: auto; text-align: left !important; }
+.whats-new-list { display: flex; flex-direction: column; gap: 14px; }
+.wn-entry h3 { margin: 0 0 6px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); }
+.wn-entry ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; line-height: 1.45; }
+.wn-entry code { background: rgba(255, 255, 255, 0.1); padding: 0 4px; border-radius: 4px; font-size: 0.85em; }
+.app-version { cursor: pointer; }
+@media (max-width: 600px) {
+  .setup-section > summary { flex-wrap: wrap; row-gap: 2px; position: relative; padding-right: 34px; }
+  .setup-section > summary::after { position: absolute; right: 14px; top: 13px; }
+  .setup-section .sec-sum { flex-basis: 100%; text-align: left; white-space: normal; }
+}

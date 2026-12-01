@@ -3,6 +3,7 @@ data
 test
 deploy
 *.md
+!CHANGELOG.md
 .git
 .gitignore
 Dockerfile

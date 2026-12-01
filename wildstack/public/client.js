@@ -140,6 +140,7 @@
     lastRoundKey = null;
     showScreen('home');
     renderRejoin();
+    if (typeof maybeShowWhatsNew === 'function') setTimeout(maybeShowWhatsNew, 400);
   }
 
   // ---------- rejoining a game you left ----------
@@ -611,6 +612,11 @@
     const stock = st.stockSize || (Math.max(2, players) <= 4 ? 30 : 20);
     const bombs = st.bombs ? st.bombCount || 2 : 0;
     const total = 12 * st.copies + st.wilds + bombs;
+    // One-line summaries in each section header, so the whole ruleset reads at a glance.
+    $('sum-deck').textContent = `${total} cards · ${st.wilds} wild${st.wilds === 1 ? '' : 's'}`;
+    $('sum-cards').textContent = `Stockpile ${stock}${st.stockSize ? '' : ' (auto)'} · hand ${st.handSize} · ${st.discardPiles} discard pile${st.discardPiles === 1 ? '' : 's'}`;
+    $('sum-winning').textContent = st.playOn ? 'Play on for every place' : 'First to finish wins';
+    $('sum-bombs').textContent = bombs ? `${bombs} bomb${bombs === 1 ? '' : 's'} · ${st.bombReuse !== false ? 'reused' : 'one use each'}` : 'Off';
     const sum = $('deckSummary');
     sum.classList.toggle('bad', !!problem);
     sum.textContent = problem ||
@@ -2347,15 +2353,72 @@
     setTimeout(openLeaderboard, 300);
   }
 
-  // ---------- version badge next to the logo ----------
+  // ---------- version badge & "What's new" ----------
+  function cmpVersion(a, b) {
+    const pa = String(a).split('.').map(Number);
+    const pb = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+    return 0;
+  }
+  /** Changelog text -> safe HTML: escape everything, then allow **bold**, *italics* and `code`. */
+  function miniMarkdown(text) {
+    const esc = text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    return esc
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1<i>$2</i>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>');
+  }
+  let appVersion = null;
+  let pendingWhatsNew = null;
+  function showWhatsNew(entries) {
+    if (!entries || !entries.length) return;
+    const list = $('whatsNewList');
+    list.replaceChildren(...entries.map((e) => {
+      const sec = el('section', 'wn-entry');
+      sec.appendChild(el('h3', null, 'Version ' + e.version));
+      const ul = el('ul');
+      for (const item of e.items) {
+        const li = el('li');
+        li.innerHTML = miniMarkdown(item);
+        ul.appendChild(li);
+      }
+      sec.appendChild(ul);
+      return sec;
+    }));
+    $('whatsNewBuild').textContent = appVersion ? `You're on Wildstack v${appVersion.version}${appVersion.commit ? ` · build ${appVersion.commit}` : ''}.` : '';
+    $('whatsNewDlg').classList.remove('hidden');
+  }
+  function closeWhatsNew() {
+    $('whatsNewDlg').classList.add('hidden');
+    if (appVersion) store.set('ws-seen-version', appVersion.version);
+  }
+  $('whatsNewClose').onclick = closeWhatsNew;
+  $('whatsNewDlg').addEventListener('click', (e) => e.target.id === 'whatsNewDlg' && closeWhatsNew());
+  /** After an update, show what changed, but never in the middle of a game. */
+  function maybeShowWhatsNew() {
+    if (!pendingWhatsNew || me.code || store.get('ws-last-room')) return;
+    const entries = pendingWhatsNew;
+    pendingWhatsNew = null;
+    showWhatsNew(entries);
+  }
   fetch('/version.json', { cache: 'no-store' }).then((r) => r.json()).then((v) => {
+    appVersion = v;
     const badge = $('appVersion');
     badge.textContent = 'v' + v.version;
-    const detail = `Wildstack v${v.version}` + (v.commit ? ` · build ${v.commit}` : '');
+    const detail = `Wildstack v${v.version}` + (v.commit ? ` · build ${v.commit}` : '') + ". Tap to see what's new.";
     badge.title = detail;
     badge.setAttribute('aria-label', detail);
-    // Tap/click shows the build code too (handy for checking an update went live).
-    badge.onclick = () => toast(detail, 'info');
+    badge.setAttribute('role', 'button');
+    badge.onclick = () => fetch('/api/whats-new').then((r) => r.json()).then((w) => showWhatsNew(w.entries)).catch(() => toast(detail, 'info'));
+    const seen = store.get('ws-seen-version');
+    if (!seen) store.set('ws-seen-version', v.version); // first visit: nothing is "new" yet
+    else if (cmpVersion(v.version, seen) > 0) {
+      fetch('/api/whats-new?since=' + encodeURIComponent(seen)).then((r) => r.json()).then((w) => {
+        if (!w.entries.length) return store.set('ws-seen-version', v.version);
+        pendingWhatsNew = w.entries;
+        setTimeout(maybeShowWhatsNew, 600);
+      }).catch(() => {});
+    }
   }).catch(() => {});
 
   // ---------- installable app (service worker) ----------
@@ -2393,6 +2456,18 @@
   }
   $('setPlayOn').addEventListener('change', (e) => sendSettings({ playOn: e.target.checked }));
   $('setBombs').addEventListener('change', (e) => sendSettings({ bombs: e.target.checked }));
+  // Setup sections: remember which ones are open on this device.
+  (() => {
+    let open = {};
+    try { open = JSON.parse(store.get('ws-setup-open') || '{}'); } catch {}
+    document.querySelectorAll('.setup-section').forEach((d) => {
+      if (open[d.dataset.section]) d.open = true;
+      d.addEventListener('toggle', () => {
+        open[d.dataset.section] = d.open;
+        store.set('ws-setup-open', JSON.stringify(open));
+      });
+    });
+  })();
   $('setBombReuse').addEventListener('change', (e) => sendSettings({ bombReuse: e.target.checked }));
   document.querySelectorAll('[data-step]').forEach((b) => {
     b.addEventListener('click', (e) => {
@@ -2544,6 +2619,7 @@
   $('inviteClose').onclick = closeInvite;
   $('inviteDlg').addEventListener('click', (e) => e.target.id === 'inviteDlg' && closeInvite());
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('whatsNewDlg').classList.contains('hidden')) return closeWhatsNew();
     if (e.key === 'Escape' && !$('inviteDlg').classList.contains('hidden')) return closeInvite();
     if (e.key === 'Escape' && !$('renameDlg').classList.contains('hidden')) return closeRename();
     if (e.key === 'Escape' && !$('accountDlg').classList.contains('hidden')) return closeAccount();

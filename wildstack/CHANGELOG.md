@@ -1,6 +1,10 @@
 # Changelog
 
-The version shows next to the Wildstack logo. Tap it to see the exact build code (git commit).
+The version shows next to the Wildstack logo. Tap it to see what's new (and the exact build code). After an update, players see the new entries in a **What's new** popup. Each `- ` line under a `## x.y.z` heading becomes one bullet in that popup, so write them for players.
+
+## 2.13.0
+- **What's new:** after an update, a popup like this one shows what's changed since you last played. Tap the version number next to the Wildstack logo to see it again any time.
+- **Tidier game setup:** the rules are grouped into sections (🃏 Deck, ✋ Players' cards, 🏆 Winning, 💣 Bombs). Each section shows a one-line summary of its rules, so you can see the whole setup at a glance and open just the part you want to change.
 
 ## 2.12.0
 - **Bomb options** in the game setup (shown when 💣 Bomb cards is on): **Number of bombs** (1–10, default 2) and **Reuse bombs**. With reuse on (the default), a used bomb is shuffled back into the draw pile. With it off, each bomb can only be used once and is removed from play (the game log says when the last one is gone).
