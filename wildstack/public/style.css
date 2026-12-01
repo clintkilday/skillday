@@ -2446,3 +2446,38 @@ body.festive .topbar::after {
 .push-kinds { display: grid; gap: 6px; margin-top: 10px; }
 .push-kinds .check-row { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .push-kinds input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+
+/* Quick reactions */
+.react-fab {
+  position: fixed; left: 18px; bottom: 82px; z-index: 26; width: 46px; height: 46px; border-radius: 50%;
+  border: 1px solid var(--glass-line); background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06)), var(--glass-strong);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  font-size: 1.35rem; cursor: pointer; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+.react-fab.hidden, .react-bar.hidden { display: none; }
+@media (min-width: 700px) { .react-bar { grid-template-columns: repeat(8, 42px); border-radius: 26px; } }
+.react-bar {
+  position: fixed; left: 72px; bottom: 80px; z-index: 27; display: grid; grid-template-columns: repeat(4, 42px); gap: 4px;
+  padding: 6px; border-radius: 22px; background: var(--glass-strong); border: 1px solid var(--glass-line);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+  animation: reactIn 0.18s ease-out;
+}
+.react-btn { width: 42px; height: 42px; border: 0; border-radius: 50%; background: transparent; font-size: 1.55rem; cursor: pointer; transition: transform 0.12s; }
+.react-btn:hover, .react-btn:focus-visible { background: rgba(255, 255, 255, 0.12); transform: scale(1.15); outline: none; }
+@keyframes reactIn { from { opacity: 0; transform: translateX(-8px) scale(0.9); } }
+.reaction-float {
+  position: fixed; z-index: 70; pointer-events: none; display: flex; flex-direction: column; align-items: center;
+  transform: translate(-50%, -50%); animation: reactFloat 2.1s cubic-bezier(.2, .7, .3, 1) forwards;
+}
+.reaction-emoji { font-size: 2.6rem; line-height: 1; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45)); }
+.reaction-float small { margin-top: 2px; padding: 1px 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.55); font-weight: 700; font-size: 0.75rem; }
+@keyframes reactFloat {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  15% { opacity: 1; transform: translate(-50%, -80%) scale(1.15); }
+  30% { transform: translate(-50%, -95%) scale(1); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--drift, 0px)), -260%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reaction-float { animation: reactFade 2s ease forwards; }
+  @keyframes reactFade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+}

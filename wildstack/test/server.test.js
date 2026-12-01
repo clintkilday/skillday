@@ -241,3 +241,36 @@ test("what's new: changelog entries newer than the version you last saw", async 
     await new Promise((r) => server.close(r));
   }
 });
+
+test('quick reactions: shared with the table, a fixed set, and spam is dropped', async () => {
+  await new Promise((r) => server.listen(0, r));
+  try {
+    const port = server.address().port;
+    const mk = () => {
+      const ws = new (require('ws'))(`ws://localhost:${port}/ws`);
+      const inbox = [];
+      ws.on('message', (raw) => inbox.push(JSON.parse(raw)));
+      return { ws, inbox, send: (m) => ws.send(JSON.stringify(m)), open: () => new Promise((r) => ws.on('open', r)) };
+    };
+    const a = mk(); const b = mk();
+    await Promise.all([a.open(), b.open()]);
+    a.send({ type: 'create', name: 'Rex' });
+    await new Promise((r) => setTimeout(r, 150));
+    const code = a.inbox.find((m) => m.type === 'joined').code;
+    const aid = a.inbox.find((m) => m.type === 'joined').playerId;
+    b.send({ type: 'join', code, name: 'Sol' }); // a guest can react too
+    await new Promise((r) => setTimeout(r, 150));
+    a.send({ type: 'react', emoji: '🔥' });
+    a.send({ type: 'react', emoji: '💩' });
+    for (let i = 0; i < 6; i++) a.send({ type: 'react', emoji: '👏' }); // too fast: dropped
+    await new Promise((r) => setTimeout(r, 200));
+    const got = b.inbox.filter((m) => m.type === 'reaction');
+    assert.deepStrictEqual(got.map((m) => [m.from, m.name, m.emoji]), [[aid, 'Rex', '🔥']]);
+    assert.ok(a.inbox.some((m) => m.type === 'error' && /Unknown reaction/.test(m.error)));
+    a.ws.close(); b.ws.close();
+  } finally {
+    for (const c of wss.clients) c.terminate();
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  }
+});

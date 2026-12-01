@@ -99,6 +99,9 @@
       case 'chat':
         onChat(msg.message);
         break;
+      case 'reaction':
+        showReaction(msg);
+        break;
       case 'nudged':
         onNudged(msg);
         break;
@@ -157,6 +160,8 @@
     history.replaceState(null, '', '/');
     $('roomInfo').classList.add('hidden');
     $('chatFab').classList.add('hidden');
+    $('reactFab').classList.add('hidden');
+    $('reactBar').classList.add('hidden');
     $('chatPanel').classList.add('hidden');
     $('logBtn').classList.add('hidden');
     $('logPanel').classList.add('hidden');
@@ -607,6 +612,7 @@
     const { room, game } = state;
     $('roomInfo').classList.remove('hidden');
     $('chatFab').classList.remove('hidden');
+    $('reactFab').classList.toggle('hidden', !game);
     $('logBtn').classList.toggle('hidden', !game);
     $('roomCode').textContent = room.code;
     const mem = room.members.find((m) => m.id === me.playerId);
@@ -2091,6 +2097,47 @@
   }
   // Muted players (by seat id, remembered on this device).
   const muted = new Set((() => { try { return JSON.parse(store.get('ws-muted') || '[]'); } catch { return []; } })());
+  // ---------- quick reactions ----------
+  const REACTIONS = ['👏', '😂', '😮', '😱', '🔥', '😤', '🎉', '👋'];
+  $('reactBar').replaceChildren(...REACTIONS.map((e) => {
+    const b = el('button', 'react-btn', e);
+    b.type = 'button';
+    b.setAttribute('aria-label', 'React ' + e);
+    b.onclick = () => { sendMsg({ type: 'react', emoji: e }); setReactOpen(false); };
+    return b;
+  }));
+  function setReactOpen(open) {
+    $('reactBar').classList.toggle('hidden', !open);
+    $('reactFab').setAttribute('aria-expanded', String(open));
+  }
+  $('reactFab').onclick = () => setReactOpen($('reactBar').classList.contains('hidden'));
+  document.addEventListener('pointerdown', (e) => {
+    if (!$('reactBar').classList.contains('hidden') && !e.target.closest('#reactBar, #reactFab')) setReactOpen(false);
+  });
+  /** Float an emoji up from the player's avatar (or the bottom of the screen for you and spectators). */
+  function showReaction(r) {
+    if (muted.has(r.from) || document.hidden) return;
+    const mine = r.from === me.playerId;
+    const anchor = mine ? $('status').querySelector('.avatar') : document.querySelector(`.opp[data-id="${CSS.escape(r.from)}"] .avatar`);
+    const fx = el('div', 'reaction-float');
+    fx.append(el('span', 'reaction-emoji', r.emoji));
+    let x; let y;
+    if (anchor && anchor.offsetParent) {
+      const b = anchor.getBoundingClientRect();
+      x = b.left + b.width / 2;
+      y = b.top + b.height / 2;
+    } else {
+      // Someone without a seat on screen (a spectator, say): show their name with it.
+      fx.append(el('small', null, r.name));
+      x = window.innerWidth / 2 + (Math.random() * 120 - 60);
+      y = window.innerHeight - 120;
+    }
+    fx.style.left = x + 'px';
+    fx.style.top = y + 'px';
+    fx.style.setProperty('--drift', `${Math.round(Math.random() * 40 - 20)}px`);
+    document.body.appendChild(fx);
+    setTimeout(() => fx.remove(), 2200);
+  }
   function saveMuted() { store.set('ws-muted', JSON.stringify([...muted].slice(-100))); }
   function muteMember(id, name) {
     muted.add(id);

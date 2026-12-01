@@ -65,6 +65,7 @@ const OFFLINE_GRACE_MS = Number(process.env.OFFLINE_GRACE_MS ?? 30_000); // offl
 const store = new Store(process.env.DATA_DIR || path.join(__dirname, '..', 'data'));
 const health = createHealth(store);
 const push = createPush(store, { onError: health.recordError });
+const REACTIONS = ['👏', '😂', '😮', '😱', '🔥', '😤', '🎉', '👋'];
 const TURN_PUSH_DELAY_MS = Number(process.env.TURN_PUSH_DELAY_MS ?? 5000);
 // Self-hosted Android app: drop a signed APK at DATA_DIR/downloads/wildstack.apk (see ANDROID.md).
 const DOWNLOAD_DIR = path.join(store.dir, 'downloads');
@@ -614,6 +615,18 @@ function handle(ws, msg) {
       }
       pushInvite(); // also buzz their phone if the game isn't on their screen
       return send(ws, { type: 'inviteSent', name: target.username });
+    }
+    case 'react': {
+      // A one-tap emoji reaction that floats up from your avatar (anyone at the table, guests too:
+      // it's a fixed set, so there's nothing to moderate).
+      if (!me) return err('You are not in a game.');
+      if (!REACTIONS.includes(msg.emoji)) return err('Unknown reaction.');
+      const now = Date.now();
+      me.reactTimes = (me.reactTimes || []).filter((t) => now - t < 10_000);
+      if (me.reactTimes.length >= 5 || now - (me.reactTimes[me.reactTimes.length - 1] || 0) < 700) return; // quietly drop spam
+      me.reactTimes.push(now);
+      for (const m of ctxRoom.members) if (m.connected) send(m.ws, { type: 'reaction', from: me.id, name: me.name, emoji: msg.emoji });
+      return;
     }
     case 'chat': {
       if (!me) return err('You are not in a game.');
