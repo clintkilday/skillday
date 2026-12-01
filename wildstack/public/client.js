@@ -1018,6 +1018,7 @@
   function renderRoundEnd(room) {
     const isHost = room.hostId === me.playerId;
     $('roundLabel').textContent = `Round ${room.round} complete`;
+    renderRecap(room, state.game);
 
     // Running tally of rounds won in this room
     const tallied = room.members
@@ -2107,6 +2108,153 @@
   }
   // Muted players (by seat id, remembered on this device).
   const muted = new Set((() => { try { return JSON.parse(store.get('ws-muted') || '[]'); } catch { return []; } })());
+  // ---------- end-of-round recap and share image ----------
+  let recapKey = null;
+  /** The round's highlights, best first (at most three). */
+  function recapHighlights(s) {
+    const out = [];
+    const ps = s.players;
+    const best = [...ps].sort((a, b) => b.bestTurn - a.bestTurn)[0];
+    if (best && best.bestTurn >= 2) out.push(`🔥 ${best.name} played ${best.bestTurn} stockpile cards in one turn`);
+    const winner = ps.find((p) => p.place === 1);
+    const close = ps.filter((p) => p !== winner && !p.place && p.stockLeft > 0).sort((a, b) => a.stockLeft - b.stockLeft)[0];
+    if (winner && close && close.stockLeft <= 3) out.push(`😮 ${close.name} was only ${close.stockLeft} card${close.stockLeft === 1 ? '' : 's'} away from winning`);
+    const boom = [...ps].sort((a, b) => b.biggestBomb - a.biggestBomb)[0];
+    if (boom && boom.biggestBomb >= 5) out.push(`💣 ${boom.name} blew up a pile of ${boom.biggestBomb} cards`);
+    const piles = [...ps].sort((a, b) => b.pilesCompleted - a.pilesCompleted)[0];
+    if (piles && piles.pilesCompleted >= 2) out.push(`🏗️ ${piles.name} finished ${piles.pilesCompleted} build piles`);
+    if (winner && winner.wildsPlayed === 0) out.push(`🎯 ${winner.name} won without a single wild`);
+    return out.slice(0, 3);
+  }
+  function recapPlayers(s) {
+    return [...s.players].sort((a, b) => (a.place || 99) - (b.place || 99) || a.stockLeft - b.stockLeft);
+  }
+  function renderRecap(room, game) {
+    const box = $('recap');
+    const s = game && game.summary;
+    if (!s) { box.classList.add('hidden'); recapKey = null; return; }
+    const key = room.code + ':' + room.round;
+    box.classList.remove('hidden');
+    if (recapKey === key) return;
+    recapKey = key;
+    box.innerHTML = '';
+    const head = el('div', 'recap-head');
+    head.append(el('h3', null, '📊 Round recap'), el('small', 'muted', [s.minutes ? `${s.minutes} min` : '', `${s.turns} turn${s.turns === 1 ? '' : 's'}`].filter(Boolean).join(' · ')));
+    const share = el('button', 'btn small recap-share', '📤 Share');
+    share.onclick = () => shareRecap(room, s);
+    head.appendChild(share);
+    box.appendChild(head);
+    const list = el('ul', 'recap-list');
+    for (const p of recapPlayers(s)) {
+      const m = room.members.find((x) => x.id === p.id);
+      const li = el('li', p.id === me.playerId ? 'mine' : '');
+      const cleared = s.stockSize - p.stockLeft;
+      const top = el('div', 'recap-top');
+      top.append(avatarEl(m && m.avatar), el('b', null, `${MEDAL[p.place] || ''} ${p.id === me.playerId ? 'You' : p.name}`.trim()),
+        el('small', null, p.stockLeft ? `${cleared}/${s.stockSize} cleared` : 'Stockpile cleared!'));
+      const bar = el('div', 'recap-bar');
+      const fill = el('span');
+      fill.style.width = Math.round((cleared / Math.max(1, s.stockSize)) * 100) + '%';
+      bar.appendChild(fill);
+      const chips = el('div', 'recap-chips');
+      chips.append(el('span', null, `🃏 ${p.cardsPlayed} played`));
+      if (p.bestTurn >= 2) chips.append(el('span', null, `🔥 best turn ${p.bestTurn}`));
+      if (p.pilesCompleted) chips.append(el('span', null, `🏗️ ${p.pilesCompleted} pile${p.pilesCompleted === 1 ? '' : 's'} to 12`));
+      if (p.wildsPlayed) chips.append(el('span', null, `🌈 ${p.wildsPlayed} wild${p.wildsPlayed === 1 ? '' : 's'}`));
+      if (p.bombsPlayed) chips.append(el('span', null, `💣 ${p.bombsPlayed}`));
+      li.append(top, bar, chips);
+      list.appendChild(li);
+    }
+    box.appendChild(list);
+    const hl = recapHighlights(s);
+    if (hl.length) {
+      const ul = el('ul', 'recap-highlights');
+      hl.forEach((h) => ul.appendChild(el('li', null, h)));
+      box.appendChild(ul);
+    }
+  }
+
+  /** Draw a shareable picture of the round (no photos: emoji avatars and names only). */
+  async function recapImage(room, s) {
+    try { await document.fonts.ready; } catch { /* ignore */ }
+    const W = 1080; const players = recapPlayers(s); const hl = recapHighlights(s);
+    const H = 400 + players.length * 150 + hl.length * 64 + (hl.length ? 40 : 0) + 110;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const font = (w, px) => `${w} ${px}px Outfit, system-ui, sans-serif`;
+    const bg = g.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#0f3d2a'); bg.addColorStop(1, '#071c14');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    // Logo: two fanned cards and the name.
+    const card = (x, y, rot, fill) => { g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = '#fff'; roundRect(g, -34, -46, 68, 92, 10); g.fill(); g.fillStyle = fill; roundRect(g, -28, -40, 56, 80, 7); g.fill(); g.restore(); };
+    card(110, 110, -0.25, '#2f6fd6'); card(140, 105, 0.12, '#f2542d');
+    g.fillStyle = '#fff'; g.font = font(800, 76); g.textBaseline = 'middle';
+    g.fillText('Wild', 200, 108); const wW = g.measureText('Wild').width;
+    g.fillStyle = '#ffbf47'; g.fillText('stack', 200 + wW, 108);
+    // Headline.
+    const winner = players.find((p) => p.place === 1);
+    g.fillStyle = '#fff'; g.font = font(800, 64);
+    g.fillText(winner ? `🏆 ${winner.name} won!` : 'Round complete', 80, 250);
+    g.fillStyle = 'rgba(255,255,255,0.7)'; g.font = font(500, 34);
+    g.fillText([`Round ${room.round}`, s.minutes ? `${s.minutes} min` : '', `${s.turns} turn${s.turns === 1 ? '' : 's'}`, `${players.length} players`].filter(Boolean).join('  ·  '), 80, 315);
+    // Players.
+    let y = 400;
+    for (const p of players) {
+      const m = room.members.find((x) => x.id === p.id);
+      const a = (m && m.avatar) || {};
+      g.fillStyle = 'rgba(0,0,0,0.28)'; roundRect(g, 60, y - 50, W - 120, 130, 26); g.fill();
+      g.fillStyle = /^#[0-9a-f]{6}$/i.test(a.bg || '') ? a.bg : '#4d96ff';
+      g.beginPath(); g.arc(130, y + 15, 44, 0, Math.PI * 2); g.fill();
+      g.font = font(400, 50); g.textAlign = 'center'; g.fillStyle = '#fff';
+      g.fillText(a.type === 'emoji' && a.emoji ? a.emoji : (m && m.isBot ? '🤖' : '🙂'), 130, y + 18);
+      g.textAlign = 'left';
+      g.font = font(700, 44); g.fillStyle = '#fff';
+      g.fillText(`${MEDAL[p.place] || ''} ${p.name}`.trim(), 200, y - 2);
+      g.font = font(500, 30); g.fillStyle = 'rgba(255,255,255,0.75)';
+      const bits = [`${p.cardsPlayed} cards`, p.bestTurn >= 2 ? `best turn ${p.bestTurn}` : '', p.bombsPlayed ? `${p.bombsPlayed} bomb${p.bombsPlayed === 1 ? '' : 's'}` : ''].filter(Boolean);
+      g.fillText(bits.join('  ·  '), 200, y + 46);
+      // Stockpile progress.
+      const cleared = (s.stockSize - p.stockLeft) / Math.max(1, s.stockSize);
+      g.fillStyle = 'rgba(255,255,255,0.15)'; roundRect(g, 700, y - 4, 300, 26, 13); g.fill();
+      g.fillStyle = p.place === 1 ? '#ffbf47' : '#6fe3a1'; roundRect(g, 700, y - 4, Math.max(26, 300 * cleared), 26, 13); g.fill();
+      g.font = font(600, 26); g.fillStyle = 'rgba(255,255,255,0.8)'; g.textAlign = 'right';
+      g.fillText(p.stockLeft ? `${p.stockLeft} left` : 'cleared!', 1000, y + 50);
+      g.textAlign = 'left';
+      y += 150;
+    }
+    // Highlights.
+    g.font = font(600, 36); g.fillStyle = '#ffe08a';
+    for (const h of hl) { g.fillText(h, 80, y + 10); y += 64; }
+    // Footer.
+    g.fillStyle = 'rgba(255,255,255,0.65)'; g.font = font(500, 32); g.textAlign = 'center';
+    g.fillText(`Play free at ${location.host}`, W / 2, H - 55);
+    return new Promise((res) => c.toBlob(res, 'image/png'));
+  }
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  async function shareRecap(room, s) {
+    const blob = await recapImage(room, s);
+    if (!blob) return toast("Couldn't make the picture.");
+    const file = new File([blob], `wildstack-round-${room.round}.png`, { type: 'image/png' });
+    const text = `Our Wildstack round! Play at ${location.origin}`;
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], text });
+        return;
+      }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = file.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('Picture saved. Share it with your friends!', 'info');
+  }
+
   // ---------- quick reactions ----------
   const REACTIONS = ['👏', '😂', '😮', '😱', '🔥', '😤', '🎉', '👋'];
   $('reactBar').replaceChildren(...REACTIONS.map((e) => {

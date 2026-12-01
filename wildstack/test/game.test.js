@@ -358,3 +358,20 @@ test('hot streaks: several stockpile cards in one turn', () => {
   g.applyMove(game, p.id, { type: 'hand', index: p.hand.length - 1 }, { type: 'discard', index: 0 });
   assert.strictEqual(game.turnStock, 0);
 });
+
+test('round recap: per-player stats and timing once the round is over', () => {
+  const g = require('../server/game');
+  const game = g.createGame([{ id: 'a', name: 'Ann' }, { id: 'b', name: 'Ben' }], { rng: () => 0.1 });
+  assert.strictEqual(g.viewFor(game, 'a').summary, null, 'no recap while playing');
+  const cur = game.players[game.turn];
+  cur.stock = ['W'];
+  const r = g.applyMove(game, cur.id, { type: 'stock' }, { type: 'build', index: 0 });
+  assert.ok(r.ok && game.over);
+  const s = g.viewFor(game, 'a').summary;
+  assert.strictEqual(s.turns, 1);
+  assert.strictEqual(s.stockSize, 30);
+  assert.ok(s.minutes >= 1);
+  const me = s.players.find((p) => p.id === cur.id);
+  assert.deepStrictEqual([me.place, me.stockLeft, me.stockPlayed, me.wildsPlayed, me.cardsPlayed], [1, 0, 1, 1, 1]);
+  assert.strictEqual(s.players.find((p) => p.id !== cur.id).stockLeft, 30);
+});

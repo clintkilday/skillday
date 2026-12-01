@@ -122,6 +122,8 @@ function createGame(players, opts = {}) {
     over: false,
     rng,
     log: [],
+    startedAt: Date.now(),
+    turns: 0, // turns taken this round (for the end-of-round recap)
   };
   addLog(
     game,
@@ -153,6 +155,7 @@ function drawCards(game, player, n) {
 function startTurn(game) {
   const p = currentPlayer(game);
   game.bombsThisTurn = 0;
+  game.turns = (game.turns || 0) + 1;
   game.turnStock = 0; // stockpile cards played this turn (for hot streaks)
   drawCards(game, p, game.settings.handSize - p.hand.length);
   addLog(game, `${p.name}'s turn.`);
@@ -189,6 +192,7 @@ function ordinal(n) {
 
 function endGame(game) {
   game.over = true;
+  game.endedAt = Date.now();
   if (game.places.length > 1) {
     addLog(game, 'Final standings: ' + game.places.map((x, i) => `${ordinal(i + 1)} ${x.name}`).join(', ') + '.');
   }
@@ -331,6 +335,7 @@ function applyMove(game, playerId, source, target) {
     if (source.type === 'stock' && game.turnStock >= 2) addLog(game, `🔥 ${p.name}: ${game.streak.name}! ${game.turnStock} stockpile cards this turn.`);
 
     if (pile.length === MAX_VALUE) {
+      p.pilesCompleted = (p.pilesCompleted || 0) + 1;
       game.completed.push(...pile.splice(0));
       addLog(game, `Build pile ${target.index + 1} reached 12 and was cleared.`);
     }
@@ -463,6 +468,30 @@ function viewFor(game, playerId) {
     bombsUsed: game.bombsUsed || 0,
     log: game.log.slice(-15),
     logTotal: game.logTotal || 0,
+    summary: game.over ? summaryOf(game) : null,
+  };
+}
+
+/** The end-of-round recap everyone sees: how each player did, and the round's highlights. */
+function summaryOf(game) {
+  const size = game.settings.stockSize;
+  return {
+    minutes: game.endedAt && game.startedAt ? Math.max(1, Math.round((game.endedAt - game.startedAt) / 60_000)) : null,
+    turns: game.turns || 0,
+    stockSize: size,
+    players: game.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      place: game.places.findIndex((x) => x.id === p.id) + 1 || null,
+      stockLeft: p.stock.length,
+      stockPlayed: p.stockPlayed || 0,
+      cardsPlayed: p.cardsPlayed || 0,
+      wildsPlayed: p.wildsPlayed || 0,
+      bombsPlayed: p.bombsPlayed || 0,
+      biggestBomb: p.biggestBomb || 0,
+      bestTurn: p.bestStreakTurn || 0,
+      pilesCompleted: p.pilesCompleted || 0,
+    })),
   };
 }
 

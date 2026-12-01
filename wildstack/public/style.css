@@ -2504,3 +2504,21 @@ body.large-cards .opp { --cw: 52px; --ch: 74px; --radius: 7px; }
 }
 /* Cards with a count badge in the top-right (stockpiles): put the shape in the other corner. */
 body.cb-on .card:has(> .badge) .cb-mark { right: auto; left: 6%; }
+
+/* End-of-round recap */
+.recap { text-align: left; margin: 4px 0 16px; }
+.recap.hidden { display: none; }
+.recap-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.recap-head h3 { margin: 0; font-size: 1rem; }
+.recap-head .recap-share { margin-left: auto; width: auto; }
+.recap-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.recap-list li { padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.25); }
+.recap-list li.mine { outline: 1px solid var(--accent); }
+.recap-top { display: flex; align-items: center; gap: 8px; }
+.recap-top .avatar { --size: 28px; flex: none; }
+.recap-top small { margin-left: auto; color: var(--muted); white-space: nowrap; }
+.recap-bar { height: 8px; margin: 8px 0 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.recap-bar span { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #6fe3a1, #ffbf47); }
+.recap-chips { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+.recap-chips span { padding: 2px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.07); }
+.recap-highlights { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; font-weight: 600; color: #ffe08a; }

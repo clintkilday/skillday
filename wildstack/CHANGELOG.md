@@ -2,6 +2,11 @@
 
 The version shows next to the Wildstack logo. Tap it to see what's new (and the exact build code). After an update, players see the new entries in a **What's new** popup. Each `- ` line under a `## x.y.z` heading becomes one bullet in that popup, so write them for players.
 
+## 2.26.0
+
+- 📊 **Round recap.** At the end of each round, see how everyone did: stockpile progress, best turn, cards played, bombs and the round's highlights (like who was just 2 cards away from winning).
+- 📤 **Share it.** One tap turns the recap into a picture to send to your friends.
+
 ## 2.25.0
 
 - 🎨 **Colour-blind friendly cards.** Turn it on in Settings to show a shape on every card for its colour group (◆ 1–4, ● 5–8, ▲ 9–12), in every deck.

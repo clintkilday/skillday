@@ -119,6 +119,10 @@ From 1 December to 6 January (game time zone), Wildstack dresses up: snow falls 
 
 **Presents:** during the festive season, signed-in players get a wrapped present after every round they finish (not the tutorial, and not rounds a computer player finished for them). Tap it to unwrap it for bonus XP. The server picks the tier at random when the round ends: a red **Small present** (60%, 20–35 XP), a green **Big present** (30%, 60–90 XP) or a glowing **Golden present** (10%, 150–220 XP). The XP is added when the present is opened. An unopened present waits on the home screen, and if it's still wrapped when the next round ends, its XP is added automatically so it's never lost.
 
+## Round recap
+
+When a round ends, everyone sees a **📊 Round recap**: each player's stockpile progress, cards played, best turn, piles taken to 12, wilds and bombs, plus up to three highlights (biggest turn, closest call, biggest bomb, piles finished, or a win without wilds) and how long the round took. **📤 Share** turns it into a picture (names and emoji avatars only, never photos) to send through the phone's share sheet, or downloads it on computers.
+
 ## Quick reactions
 
 During a game, the **😀** button above the chat button opens eight one-tap reactions (👏 😂 😮 😱 🔥 😤 🎉 👋). The emoji floats up from your avatar on everyone's screen; spectators' reactions show with their name. Guests can react too (it's a fixed set, so there's nothing to moderate), but it's rate-limited, and muting someone in chat hides their reactions as well.
