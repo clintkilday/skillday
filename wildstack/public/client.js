@@ -631,6 +631,7 @@
 
   function renderLobby(room) {
     showScreen('lobby');
+    renderPublicBar();
     setTimeout(() => fetchRecent(), 0);
     $('lobbyCode').textContent = room.code;
     const list = $('memberList');
@@ -3369,6 +3370,42 @@
     if (!requireName()) return;
     sendMsg({ type: 'create', name: playerName(), avatar: guestAvatar() });
   };
+  // ---------- quick match ----------
+  $('quickBtn').onclick = () => {
+    if (!requireName()) return;
+    sendMsg({ type: 'quickMatch', name: playerName(), avatar: guestAvatar() });
+  };
+  async function refreshQuickInfo() {
+    if (me.code) return;
+    try {
+      const s = await (await fetch('/api/public-tables')).json();
+      $('quickInfo').textContent = s.waiting
+        ? `· ${s.waiting} ${s.waiting === 1 ? 'player is' : 'players are'} waiting`
+        : s.playing ? `· ${s.playing} playing now` : '· play with anyone';
+    } catch { /* ignore */ }
+  }
+  refreshQuickInfo();
+  setInterval(() => { if (!document.hidden) refreshQuickInfo(); }, 15_000);
+  $('publicToggle').addEventListener('change', (e) => sendMsg({ type: 'setPublic', public: e.target.checked }));
+  function renderPublicBar() {
+    const room = state && state.room;
+    const bar = $('publicBar');
+    if (!room || room.status !== 'lobby') return;
+    const isHost = room.hostId === me.playerId;
+    $('publicRow').classList.toggle('hidden', !isHost || room.tutorial);
+    $('publicToggle').checked = !!room.public;
+    bar.classList.toggle('hidden', !room.public);
+    if (!room.public) return;
+    const humans = room.members.filter((m) => !m.isBot && m.connected).length;
+    const left = room.autoStartAt ? Math.max(0, Math.ceil((room.autoStartAt - serverNow()) / 1000)) : null;
+    const line = left !== null
+      ? `Starting in ${left}s…${isHost ? ' Tap Start game to begin now.' : ' (the host can start sooner)'}`
+      : humans < 2 ? `Waiting for another player to find this table.${isHost ? ' Add a computer player to start now.' : ''}` : '';
+    // The host already sees the Public table switch, so they just get the status line.
+    bar.replaceChildren(...(isHost ? [] : [el('b', null, '🌍 Public table')]), el('span', null, line));
+    bar.classList.toggle('hidden', isHost && !line);
+  }
+  setInterval(() => { if (state && state.room && state.room.status === 'lobby' && state.room.autoStartAt) renderPublicBar(); }, 1000);
   $('joinBtn').onclick = () => {
     if (!requireName()) return;
     const code = $('codeInput').value.trim().toUpperCase();

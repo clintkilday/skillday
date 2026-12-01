@@ -125,6 +125,7 @@ function broadcastRoom(room) {
   room.lastActive = Date.now();
   trackTurn(room);
   scheduleBot(room);
+  updateAutoStart(room);
   for (const m of room.members) {
     if (!m.connected) continue;
     send(m.ws, {
@@ -138,6 +139,8 @@ function broadcastRoom(room) {
         rematch: room.rematch,
         wins: room.wins,
         tutorial: !!room.tutorial,
+        public: !!room.public,
+        autoStartAt: room.autoStartAt,
         serverNow: Date.now(),
         turnInfo: room.status === 'playing' ? {
           idleSince: room.turnIdleSince || Date.now(),
@@ -526,14 +529,61 @@ function newRoom() {
     code, hostId: null, status: 'lobby', members: [], game: null, lastActive: Date.now(),
     settings: { ...game.DEFAULT_SETTINGS },
     round: 0,
+    createdAt: Date.now(),
     rematch: {}, // memberId -> true once they've said "play again"
     wins: {}, // memberId -> rounds won in this room
     botTimer: null,
     tutorial: false,
     chat: [], // last CHAT_HISTORY messages
+    public: false, // listed for "Find a game"
+    autoStartAt: null, // public tables start by themselves once two people are waiting
   };
   rooms.set(code, room);
   return room;
+}
+
+// ---------- quick match ----------
+const AUTO_START_MS = Number(process.env.AUTO_START_MS ?? 30_000);
+const humansWaiting = (room) => room.members.filter((m) => !m.isBot && m.connected && !m.left).length;
+/** The best public table for someone using "Find a game": the fullest one still waiting, then the oldest. */
+function findOpenTable(ws) {
+  const open = [...rooms.values()].filter((r) => r.public && !r.tutorial && r.status === 'lobby' &&
+    r.members.length < game.MAX_PLAYERS && humansWaiting(r) > 0 &&
+    !(ws.userId && r.members.some((m) => m.accountId === ws.userId)) && !isBlockedFrom(ws.userId, r));
+  open.sort((a, b) => humansWaiting(b) - humansWaiting(a) || a.createdAt - b.createdAt);
+  return open[0] || null;
+}
+/** Hook for blocked players (filled in by the blocking feature). */
+function isBlockedFrom() { return false; }
+/** Public tables start by themselves 30 seconds after a second person sits down. */
+function updateAutoStart(room) {
+  const ready = room.public && room.status === 'lobby' && humansWaiting(room) >= 2;
+  if (ready && !room.autoStartAt) room.autoStartAt = Date.now() + AUTO_START_MS;
+  if (!ready) room.autoStartAt = null;
+}
+function checkAutoStarts() {
+  const now = Date.now();
+  for (const room of rooms.values()) {
+    if (!room.autoStartAt || now < room.autoStartAt || room.status !== 'lobby') continue;
+    room.autoStartAt = null;
+    const problem = startRound(room, room.members);
+    if (problem) {
+      for (const m of room.members) if (m.connected) send(m.ws, { type: 'error', error: `Couldn't start: ${problem}` });
+    } else game.addLog(room.game, 'The table started automatically.');
+    broadcastRoom(room);
+  }
+}
+/** For the home screen: how many people are waiting at public tables. */
+function publicStats() {
+  let tables = 0; let waiting = 0;
+  for (const r of rooms.values()) {
+    if (!r.public || r.tutorial || r.status !== 'lobby' || r.members.length >= game.MAX_PLAYERS) continue;
+    const h = humansWaiting(r);
+    if (h) { tables++; waiting += h; }
+  }
+  let playing = 0;
+  for (const r of rooms.values()) if (r.public && r.status !== 'lobby') playing += humansWaiting(r);
+  return { tables, waiting, playing };
 }
 
 function deleteRoom(room) {
@@ -682,6 +732,19 @@ function handle(ws, msg) {
     }
     case 'create': {
       return joinRoom(ws, newRoom(), msg.name, null, msg.avatar);
+    }
+    case 'quickMatch': {
+      // "Find a game": sit at a public table that's waiting for players, or open a new one.
+      if (ws.ctx && rooms.get(ws.ctx.code)) return err('Leave your current table first.');
+      const room = findOpenTable(ws) || Object.assign(newRoom(), { public: true });
+      return joinRoom(ws, room, msg.name, null, msg.avatar);
+    }
+    case 'setPublic': {
+      if (!me) return err('You are not in a game.');
+      if (ctxRoom.hostId !== me.id) return err('Only the host can change this.');
+      if (ctxRoom.tutorial) return err("The tutorial can't be public.");
+      ctxRoom.public = !!msg.public;
+      return broadcastRoom(ctxRoom);
     }
     case 'createSolo': {
       // One player against N computer players, starting straight away.
@@ -1042,6 +1105,10 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
     return res.end(JSON.stringify({ version: VERSION.version, entries: whatsNew(url.searchParams.get('since')) }));
   }
+  if (url.pathname === '/api/public-tables') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify(publicStats()));
+  }
   if (url.pathname === '/api/resume') {
     // "Is my game still going?" for a player reopening the app. Needs the seat token they were given.
     const room = rooms.get(String(url.searchParams.get('code') || '').toUpperCase());
@@ -1193,6 +1260,7 @@ wss.on('connection', (ws) => {
 
 // Heartbeat + idle room cleanup
 setInterval(checkIdlePlayers, 2000).unref();
+setInterval(checkAutoStarts, 1000).unref();
 
 setInterval(() => {
   for (const ws of wss.clients) {

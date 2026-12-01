@@ -2522,3 +2522,11 @@ body.cb-on .card:has(> .badge) .cb-mark { right: auto; left: 6%; }
 .recap-chips { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.8rem; color: var(--muted); }
 .recap-chips span { padding: 2px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.07); }
 .recap-highlights { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; font-weight: 600; color: #ffe08a; }
+
+/* Quick match */
+.quick-btn { margin-top: 10px; }
+.quick-btn small { font-weight: 500; opacity: 0.75; }
+.public-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 12px; margin: 6px 0 10px; border-radius: 12px;
+  background: rgba(77, 150, 255, 0.14); border: 1px solid rgba(77, 150, 255, 0.45); }
+.public-bar.hidden { display: none; }
+.public-bar span { color: var(--muted); }

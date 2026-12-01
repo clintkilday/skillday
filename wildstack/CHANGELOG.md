@@ -2,6 +2,11 @@
 
 The version shows next to the Wildstack logo. Tap it to see what's new (and the exact build code). After an update, players see the new entries in a **What's new** popup. Each `- ` line under a `## x.y.z` heading becomes one bullet in that popup, so write them for players.
 
+## 2.27.0
+
+- 🌍 **Find a game.** No friends online? Tap Find a game to join a table with other players looking for a game, or open one for them to find. Public tables start by themselves 30 seconds after a second player joins.
+- Hosts can make any table public or private from the waiting room.
+
 ## 2.26.0
 
 - 📊 **Round recap.** At the end of each round, see how everyone did: stockpile progress, best turn, cards played, bombs and the round's highlights (like who was just 2 cards away from winning).

@@ -119,6 +119,10 @@ From 1 December to 6 January (game time zone), Wildstack dresses up: snow falls 
 
 **Presents:** during the festive season, signed-in players get a wrapped present after every round they finish (not the tutorial, and not rounds a computer player finished for them). Tap it to unwrap it for bonus XP. The server picks the tier at random when the round ends: a red **Small present** (60%, 20–35 XP), a green **Big present** (30%, 60–90 XP) or a glowing **Golden present** (10%, 150–220 XP). The XP is added when the present is opened. An unopened present waits on the home screen, and if it's still wrapped when the next round ends, its XP is added automatically so it's never lost.
 
+## Quick match
+
+**🌍 Find a game** on the home screen seats you at a public table that's waiting for players (the fullest one first), or opens a new public table if there isn't one. The button shows how many people are waiting. Public tables start by themselves 30 seconds after a second person sits down, so strangers aren't stuck waiting for someone to press Start; the host can start sooner, or add computer players and start straight away. Hosts can make any table public or private with the **🌍 Public table** switch in the waiting room. Games in progress aren't joined by Find a game. Chat is still for signed-in players only.
+
 ## Round recap
 
 When a round ends, everyone sees a **📊 Round recap**: each player's stockpile progress, cards played, best turn, piles taken to 12, wilds and bombs, plus up to three highlights (biggest turn, closest call, biggest bomb, piles finished, or a win without wilds) and how long the round took. **📤 Share** turns it into a picture (names and emoji avatars only, never photos) to send through the phone's share sheet, or downloads it on computers.
